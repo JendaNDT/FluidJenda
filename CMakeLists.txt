@@ -4,6 +4,8 @@ project(FluidJenda LANGUAGES CXX)
 set(plugin_source Plugins/FluidJenda/Source)
 add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/KnownLevel.cpp
+    ${plugin_source}/FluidJendaCore/Private/Flow.cpp
+    ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
 target_compile_features(FluidJendaCore PUBLIC cxx_std_17)
@@ -20,5 +22,13 @@ if(BUILD_TESTING)
     )
     foreach(suite IN ITEMS KnownLevel Bounds Validity Units)
         add_test(NAME FluidJenda.${suite} COMMAND FluidJendaTests ${suite})
+    endforeach()
+endif()
+
+if(BUILD_TESTING)
+    add_executable(FlowTests Tests/Core/FlowTests.cpp)
+    target_link_libraries(FlowTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Breach Rotated)
+        add_test(NAME FluidJenda.${suite} COMMAND FlowTests ${suite})
     endforeach()
 endif()
