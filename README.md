@@ -12,6 +12,8 @@ Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem z
 
 V přehledu zvol **Brod · 12,5 cm** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.
 
+V záložce **Vliv dna** porovnej dvě sítě s buňkami 12,5 cm. Jedna přebírá výšky dna z původní sítě 25 cm, druhá je vypočítá znovu. [Výsledky pokusu](docs/protokoly/E04-dno.md) ukazují, proč se při stejném přítoku liší čas otevření brodu.
+
 **[Porovnání sítí 1 m, 50 cm a 25 cm](docs/protokoly/E04-site.md)** · **[Ovládání, uložení a měření E04](docs/protokoly/E04.md)** · **[Sestavení a testy E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
 
 ## Vývoj pluginu

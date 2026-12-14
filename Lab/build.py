@@ -40,19 +40,34 @@ def ford_data():
     reference = root / 'Tests/Reference'
     with (reference / 'FordSummary.csv').open(encoding='utf-8', newline='') as source:
         samples = {float(row['dx_m']): row for row in csv.DictReader(source) if row['domain'] == 'local'}
-    with (reference / 'FordTrace.csv').open(encoding='utf-8', newline='') as source:
-        trace = list(csv.DictReader(source))
-    if [int(row['tick']) for row in trace] != list(range(601)):
-        raise ValueError('Missing ford measurements')
-    grids = []
-    for dx in (.5, .25, .125):
-        sample = samples[dx]
-        depths = [round(100*float(row[f'B_{int(1000*dx)}mm_m']), 5) for row in trace]
+    with (reference / 'BedSummary.csv').open(encoding='utf-8', newline='') as source:
+        bed = {(row['domain'], float(row['dx_m'])): row for row in csv.DictReader(source)}
+
+    def trace_file(name):
+        with (reference / name).open(encoding='utf-8', newline='') as source:
+            rows = list(csv.DictReader(source))
+        if [int(row['tick']) for row in rows] != list(range(601)):
+            raise ValueError(f'Missing measurements in {name}')
+        return rows
+
+    def series(sample, rows, key):
+        depths = [round(100*float(row[key]), 5) for row in rows]
         events = {limit: [round(10*float(sample[f'{action}{limit}_s']))
                           for action in ('close', 'below', 'open')] for limit in (20, 30)}
-        grids.append(dict(cm=dx*100, depths=depths, events=events, seconds=float(sample['time_s'])))
+        grid = dict(cm=100*float(sample['dx_m']), depths=depths, events=events)
+        if 'time_s' in sample:
+            grid['seconds'] = float(sample['time_s'])
+        return grid
+
+    trace, controls = trace_file('FordTrace.csv'), trace_file('BedTrace.csv')
+    grids = [series(samples[dx], trace, f'B_{int(1000*dx)}mm_m') for dx in (.5, .25, .125)]
+    parent = series(bed['parent', .125], controls, 'parent_m')
+    fixed = [series(bed['fixed', .25], controls, 'fixed250_m'),
+             series(bed['parent_fixed', .125], controls, 'parent_fixed_m'),
+             series(bed['fixed', .125], controls, 'fixed125_m')]
     rates = [float(row['Q_m3_s']) for row in trace[1:201]]
-    return json.dumps(dict(grids=grids, rates=rates), allow_nan=False, separators=(',', ':'))
+    return json.dumps(dict(grids=grids, parent=parent, fixed=fixed, rates=rates),
+                      allow_nan=False, separators=(',', ':'))
 
 
 out = root / 'build/web'

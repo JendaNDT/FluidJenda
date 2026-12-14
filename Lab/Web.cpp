@@ -13,9 +13,15 @@ extern "C"
 {
 // The optional local study runs in a separate worker/wasm instance. It
 // never modifies the caller's full valley or its checkpoint.
-const double* fordStep(double rate)
+const double* fordStep(double rate, int mode)
 {
-    static Lab::Channel local(8);
+    // One instance per job. A run cannot switch beds or time steps mid-wave.
+    using Lab::Channel;
+    if (mode<0 || mode>2) return nullptr;
+    static const int initial=mode;
+    if (mode!=initial) return nullptr;
+    static Channel local(8,Channel::Extent::Local,mode==0?Channel::Bed::Native:Channel::Bed::Parent25,
+                         mode==2?Channel::Timing::Fixed4ms:Channel::Timing::Adaptive);
     if (local.tick>=600 || !local.Tick(rate)) return nullptr;
     metrics[0]=local.ford;
     metrics[1]=local.routes[0].closed;

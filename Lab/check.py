@@ -1,4 +1,4 @@
-"""Build first with Lab/build.py. Use --full-ford to recompute the 60 s study in Chromium."""
+"""Build with Lab/build.py. Use --full-ford or --full-bed for full 60 s replays."""
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +15,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--full-ford', action='store_true')
+parser.add_argument('--full-bed', action='store_true')
 options = parser.parse_args()
 html = Path(__file__).resolve().parents[1] / 'build/web/FluidJenda.html'
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.parent)) as server, \
@@ -148,11 +149,39 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     page.tap('#compute')
     assert page.is_hidden('#fordProgress') and 'zastaven' in page.inner_text('#computeInfo')
     assert page.inner_text('#computeTime') == ''
-    if options.full_ford:
+
+    def check_replay():
         page.tap('#compute')
         page.wait_for_function("by('fordProgress').hidden", timeout=360000)
         assert page.evaluate("by('fordProgress').value===600")
         assert 'shoduje' in page.inner_text('#computeInfo') and 'pod 0,001' in page.inner_text('#computeInfo')
+
+    if options.full_ford:
+        check_replay()
+    page.tap('#showBed')
+    assert page.input_value('#fordTick') == '600' and page.is_visible('#bedOptions')
+    page.select_option('#fordLimit', value='20')
+    page.tap('#fall')
+    assert page.input_value('#fordTick') == '444'
+    assert states.all_text_contents() == ['Prodleva', 'Prodleva', 'Volno']
+    assert '0,3' in page.inner_text('#fordConclusion') and '4,7' in page.inner_text('#bedDelta')
+    assert '44,7' in page.inner_text('#fordData')
+    page.tap('#rise')
+    page.locator('#fordTick').press('ArrowLeft')
+    assert page.input_value('#fordTick') == '79'
+    assert states.all_text_contents() == ['Volno', 'Zavřeno', 'Volno']
+    page.tap('#compute')
+    page.wait_for_function("by('fordProgress').value>0 && !by('fordProgress').hidden")
+    page.tap('#fixedStep')
+    assert page.is_hidden('#fordProgress') and page.inner_text('#computeTime') == ''
+    assert page.get_attribute('#fixedStep', 'aria-pressed') == 'true' and page.input_value('#fordTick') == '79'
+    if options.full_bed:
+        check_replay()
+    page.tap('#adaptive')
+    page.select_option('#fordLimit', value='30')
+    page.tap('#fall')
+    assert page.input_value('#fordTick') == '403'
+    assert states.all_text_contents() == ['Volno', 'Prodleva', 'Volno']
     page.tap('#showValley')
     assert page.inner_text('#intervals').count('Stále volno') == 3
     page.tap('#dismiss')
@@ -183,6 +212,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
         page.tap('#showFord')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#showBed')
+        assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
         page.tap('#dismiss')
     page.close()
 
@@ -201,4 +232,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, comparison, budget, drive, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive, culvert, storage, files, touch and layout')

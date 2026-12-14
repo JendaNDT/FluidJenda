@@ -139,6 +139,7 @@ button,select{touch-action:manipulation}
 #studyTabs button,.fordRanges button{flex:1;background:transparent;color:var(--muted);border:0;padding:4px}
 #studyTabs [aria-pressed=true],.fordRanges [aria-pressed=true]{color:var(--mint);background:#294449}
 .fordPicker{margin:12px 0 6px}
+#bedDelta{color:var(--mint);font-size:13px;margin:9px 0}
 #fordTime{color:var(--mint);font-size:21px;font-weight:650}
 #fordPlot{width:100%;height:174px;display:block;background:#0e1e24;border-radius:10px}
 #fordTick{display:block;width:100%;margin:0;height:40px;accent-color:var(--mint)}
@@ -251,6 +252,7 @@ button,select{touch-action:manipulation}
 <div id="studyTabs" role="group" aria-label="Rozsah měření">
 <button id="showValley" aria-controls="valleyStudy" aria-pressed="true">Celé údolí</button>
 <button id="showFord" aria-controls="fordStudy" aria-pressed="false">Brod · 12,5 cm</button>
+<button id="showBed" aria-controls="fordStudy" aria-pressed="false">Vliv dna</button>
 </div>
 <div id="valleyStudy">
 <p class="small">Výsledky minutového testu s původním brodem. Tvoje scéna zůstane v pauze.</p>
@@ -271,7 +273,12 @@ button,select{touch-action:manipulation}
 <p class="help">Plocha zahrnuje místa za hrází s alespoň 2 cm vody. Čas výpočtu je medián tří běhů na cloudovém CPU bez grafiky. Výkon telefonu se může lišit.</p>
 </div>
 <div id="fordStudy" hidden>
-<p class="small">Brod B · výřez 60 × 32 m. Všechny tři sítě mají stejný přítok po dobu 20 s. Posuvník má krok 0,1 s.</p>
+<p class="small" id="fordIntro">Brod B · výřez 60 × 32 m. Všechny tři sítě mají stejný přítok po dobu 20 s. Posuvník má krok 0,1 s.</p>
+<div id="bedOptions" hidden>
+<p class="small">Voda / dno v cm. Prostřední řádek kombinuje jemnou síť vody s hrubším dnem.</p>
+<div class="fordRanges" role="group" aria-label="Časový krok">
+<button id="adaptive" aria-pressed="true">Proměnný krok</button><button id="fixedStep" aria-pressed="false">Pevný krok 4 ms</button>
+</div></div>
 <div class="row fordPicker"><select id="fordLimit" aria-label="Vůz ve výřezu"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
 <output id="fordTime" for="fordTick"></output></div>
 <div class="fordRanges" role="group" aria-label="Úsek grafu">
@@ -280,8 +287,9 @@ button,select{touch-action:manipulation}
 <canvas id="fordPlot" aria-label="Hloubka v brodu pro tři sítě v čase"></canvas>
 <input type="range" id="fordTick" min="0" max="600" step="1" aria-label="Čas v záznamu brodu">
 <table id="fordTable" aria-label="Průjezdnost ve zvoleném čase">
-<thead><tr><th>Buňka</th><th>Hloubka</th><th>Stav</th><th id="fordEvent">Otevření</th></tr></thead>
+<thead><tr><th id="fordHeader">Buňka</th><th>Hloubka</th><th>Stav</th><th id="fordEvent">Otevření</th></tr></thead>
 <tbody id="fordData"></tbody></table>
+<p id="bedDelta" hidden></p>
 <p id="fordConclusion"></p>
 <p class="help" id="fordCost"></p>
 <div class="row" id="computeRow"><button id="compute">Přepočítat 12,5 cm</button><span id="computeTime" class="small"></span></div>

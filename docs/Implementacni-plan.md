@@ -176,7 +176,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **Výsledek první série** · Po otevření na 20 s se na sítích 1 m, 50 cm a 25 cm nízký vůz dočká obnovení brodu v 50,1, 46,8 a 44,9 s. Při shodném přítoku zůstává mezi posledními dvěma sítěmi rozdíl 1,8 s.
 
-**[Výřez brodu na 12,5 cm](protokoly/E04-brod.md)** · Po oříznutí mapy zůstaly při stejném rozlišení časy i prodlevy shodné. Zjemnění z 25 na 12,5 cm posunulo otevření pro nízký vůz z 44,9 na 44,4 s a pro vysoký z 40,1 na 40,3 s. Minuta simulace ve výřezu stála 8,2krát více výpočetního času. Přesnost pro hru zůstává otevřená. Další pokus má oddělit vliv vzorkování dna tak, že jemná síť převezme výšky buněk hrubší sítě.
+**[Výřez brodu na 12,5 cm](protokoly/E04-brod.md)** · Po oříznutí mapy zůstaly při stejném rozlišení časy i prodlevy shodné. Zjemnění z 25 na 12,5 cm posunulo otevření pro nízký vůz z 44,9 na 44,4 s a pro vysoký z 40,1 na 40,3 s. Minuta simulace ve výřezu stála 8,2krát více výpočetního času. Přesnost pro hru zůstává otevřená.
+
+**[Vliv dna](protokoly/E04-dno.md)** · Po zjemnění výpočtu vody na původním dně se nízkému vozu otevřel brod ve 44,7 s, po zjemnění dna ve 44,4 s. Výsledek potvrdil i pevný krok 4 ms. Při sjednocení dna, časového kroku a ploch přítoku i měření zbývá mezi sítěmi rozdíl otevření 0,2 s. Další krok E04.3 má porovnat dokončené a zastavené jízdy při stejných odjezdech a zaznamenat hloubky pod všemi koly.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

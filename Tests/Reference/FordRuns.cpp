@@ -1,5 +1,6 @@
 // Controlled spatial refinement downstream of the closed dam. Run with
-// one output CSV path. Only the local domain is refined to 12.5 cm.
+// one output CSV path. --bed isolates terrain, time step, inlet and gauge
+// effects in the local domain using the original 25 cm discharge series.
 #include "Channel.h"
 #include <algorithm>
 #include <chrono>
@@ -49,7 +50,7 @@ bool compare(const Trace& a,const Trace& b)
 }
 
 template<class Domain>
-bool run(Domain& v, std::string_view name, int rep, const Hydrograph& q, Trace& trace, std::ostream& out)
+bool run(Domain& v, std::string_view name, int rep, const Hydrograph& q, Trace& trace, std::ostream& out, bool blocks=false)
 {
     {
         Domain warm=v;
@@ -65,7 +66,10 @@ bool run(Domain& v, std::string_view name, int rep, const Hydrograph& q, Trace& 
         long long ns=0;
         if (t>0) {
             const auto start=Clock::now();
-            if (!step(v,rate)) return false;
+            if (!step(v,rate)) {
+                std::cerr << name << " dx=" << f.dx << " failed at tick " << t << '\n';
+                return false;
+            }
             ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count();
             elapsed+=static_cast<double>(ns)*1e-9;
             expected+=rate*.1;
@@ -88,20 +92,49 @@ bool run(Domain& v, std::string_view name, int rep, const Hydrograph& q, Trace& 
             << rate << ',' << row.depth << ',' << row.low.closed << ',' << row.low.clearFrom << ','
             << row.high.closed << ',' << row.high.clearFrom << ',' << f.added << ',' << volume << ','
             << f.lost << ',' << error << ',' << banks << ',' << f.crossed << ',' << sectionError << ','
-            << f.steps << ',' << ns << '\n';
+            << f.steps << ',' << ns;
+        if constexpr (std::is_same_v<Domain,Channel>) {
+            if (blocks) out << ',' << v.BlockDepth();
+        }
+        out << '\n';
     }
     out.flush();
     std::cerr << name << " dx=" << f.dx << " pass " << rep << " took " << elapsed << " s\n";
     return out.good();
 }
 
-bool experiment(std::ostream& out)
+bool bedStudy(std::ostream& out, const Hydrograph& q)
+{
+    using Bed=Channel::Bed;
+    using Extent=Channel::Extent;
+    using Timing=Channel::Timing;
+    using Inlet=Channel::Inlet;
+    Trace base,other;
+    auto measure=[&](Channel channel,std::string_view name,Trace& trace,int rep=1) {
+        return run(channel,name,rep,q,trace,out,true);
+    };
+    return measure(Channel(8,Extent::Local,Bed::Parent25),"parent",base) &&
+           measure(Channel(4),"native",other) &&
+           measure(Channel(8),"native",other) &&
+           measure(Channel(8,Extent::Extended,Bed::Parent25),"parent_extended",other) &&
+           compare(base,other) &&
+           measure(Channel(4,Extent::Local,Bed::Native,Timing::Fixed4ms),"fixed",other) &&
+           measure(Channel(8,Extent::Local,Bed::Parent25,Timing::Fixed4ms),"parent_fixed",other) &&
+           measure(Channel(8,Extent::Local,Bed::Native,Timing::Fixed4ms),"fixed",other) &&
+           measure(Channel(8,Extent::Local,Bed::Parent25,Timing::Fixed4ms,Inlet::Width25),
+                   "parent_wide_fixed",other) &&
+           measure(Channel(8,Extent::Local,Bed::Parent25),"parent",other,2) && compare(base,other);
+}
+
+bool experiment(std::ostream& out, bool bed)
 {
     out << std::setprecision(17)
         << "domain,run,dx_m,nx,ny,tick,Q_m3_s,B_m,closed20,clear20_s,closed30,clear30_s,"
-           "added_m3,storage_change_m3,out_m3,budget_error_m3,bank_m,section_m3,section_error_m3,steps,elapsed_ns\n";
+           "added_m3,storage_change_m3,out_m3,budget_error_m3,bank_m,section_m3,section_error_m3,steps,elapsed_ns"
+        << (bed ? ",block_m\n" : "\n");
     Hydrograph q{};
     if (!Lab::RecordPulse(q)) return false;
+    if (bed) return bedStudy(out,q);
     Trace full,local,extended;
     {
         Valley v(4);
@@ -128,7 +161,8 @@ bool experiment(std::ostream& out)
 
 int main(int argc,char** argv)
 {
-    if (argc!=2) { std::cerr << "Usage: FordRuns output.csv\n"; return 2; }
-    std::ofstream out(argv[1]);
-    return out && experiment(out)?0:1;
+    const bool bed=argc>1 && std::string_view(argv[1])=="--bed";
+    if (argc!=(bed?3:2)) { std::cerr << "Usage: FordRuns [--bed] output.csv\n"; return 2; }
+    std::ofstream out(argv[argc-1]);
+    return out && experiment(out,bed)?0:1;
 }

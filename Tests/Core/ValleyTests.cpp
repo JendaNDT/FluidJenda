@@ -92,6 +92,37 @@ void channel()
     a.cells[cell].east=a.cells[cell].north=a.cells[cell-1].east=a.cells[cell-a.nx].north=100;
     require(crop.Tick(0) && crop.routes[0].closed && !crop.routes[1].closed,"local wheel tracks");
 }
+void inheritedBed()
+{
+    using Lab::Channel;
+    for (auto extent:{Channel::Extent::Local,Channel::Extent::Extended}) {
+        Channel coarse(4,extent),fine(8,extent,Channel::Bed::Parent25);
+        auto& f=fine.field;
+        const auto& c=coarse.field;
+        require(f.nx==2*c.nx && f.ny==2*c.ny && fine.top==coarse.top,"parent alignment");
+        for (int j=0;j<f.ny;++j) for (int i=0;i<f.nx;++i)
+            require(f.cells[j*f.nx+i].bed==c.cells[(j/2)*c.nx+i/2].bed,"inherited bed");
+        // The two tracks intersect parent columns 112 and 119.
+        f.cells[30*f.nx+224].water.h=.8;
+        f.cells[30*f.nx+226].water.h=2;
+        require(fine.BlockDepth()==.2,"average on 25 cm footprint only");
+        f.cells[31*f.nx+239].water.h=1.;
+        require(fine.BlockDepth()==.25,"maximum of both aligned tracks");
+    }
+    Channel control(8,Channel::Extent::Local,Channel::Bed::Parent25,
+                    Channel::Timing::Fixed4ms,Channel::Inlet::Width25);
+    auto& f=control.field;
+    require(!Lab::SetInflow(f,f.nx-1,control.top,0,10,2) &&
+            !Lab::SetInflow(f,0,control.top,0,10,0),"reject invalid inlet width");
+    require(control.Tick(12) && f.sources.size()==96 && f.steps==25 && f.time==.1,
+            "fixed first interval and wide inlet");
+    for (const auto& source:f.sources)
+        require(source.cell%f.nx<2 && source.first==.125 && source.last==.125,"source density");
+    require(control.Tick(0) && f.steps==50 && f.time==.2 &&
+            std::abs(f.Volume()-1.2)<1e-10,"fixed second interval and budget");
+    f.cells[0].water.h=100.;
+    require(!control.Tick(0),"fixed control must reject CFL shortening");
+}
 void fineGrid()
 {
     Lab::Valley v(4);
@@ -216,6 +247,7 @@ int main()
 {
     orifice();
     channel();
+    inheritedBed();
     fineGrid();
     road();
     resume(true);

@@ -66,9 +66,9 @@ Medián tří běhů na jednom vlákně AMD EPYC 9V74, Debian 13, GCC 14.2, Rele
 
 Na 12,5 cm má výřez čtyřikrát více buněk než na 25 cm a výpočet trval 8,2krát déle. Celé údolí by při 12,5 cm mělo 524 288 buněk. Výřez jich potřebuje 23,4 %. Čas celé mapy na 12,5 cm, výkon fyzického telefonu a čas snímku v Unreal Enginu jsme zde neměřili.
 
-## Další pokus
+## Vliv výšek dna
 
-Na síti 12,5 cm přiřadit každé čtveřici buněk výšku dna její původní buňky 25 cm. Porovnat průběh se současným jemným dnem při stejném přítoku, rozlišení a pravidlech časového kroku. Změna ukáže vliv vzorkování terénu na příchod vlny a zbývající půlsekundový rozdíl při otevření brodu. Zbytek rozdílu může souviset i s časovým krokem a numerickým tlumením.
+[Navazující pokus](E04-dno.md) přiřadil čtveřicím jemných buněk výšky dna původní sítě 25 cm. Brod se pro nízký vůz otevřel ve 44,7 s. Výsledek potvrdil i kontrolní běh s pevným časovým krokem 4 ms.
 
 ## Jak měření zopakovat bez UE
 
