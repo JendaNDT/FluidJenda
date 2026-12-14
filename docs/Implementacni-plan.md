@@ -4,9 +4,9 @@
 
 **První hratelný výsledek je Údolí v E04.** Hráč otevře stavidlo a podle stavu dvou cest se rozhodne, zda projet brodem, zvolit objížďku, nebo počkat. Po načtení uložené hry musí dostat stejné doporučení ze stejných důvodů. Každý přesun vody musí být dohledatelný.
 
-**Stav při sepsání.** V [revizi efdc7a4](https://github.com/JendaNDT/FluidJenda/tree/efdc7a4ea93e28cfb8b1513e04c8434efc2ef258) je návrh a jednorozměrný příklad. V Pythonu byly ověřeny dvě metody na rovném kanálu. Všechny položky E01–E13 níže teprve čekají na implementaci. Názvy souborů, rozhraní a příkazy pro sestavení popisují cílový stav. Prahy průjezdnosti slouží pouze pro herní testy.
+**Stav při sepsání.** V [revizi efdc7a4](https://github.com/JendaNDT/FluidJenda/tree/efdc7a4ea93e28cfb8b1513e04c8434efc2ef258) je návrh a jednorozměrný příklad. V Pythonu byly ověřeny dvě metody na rovném kanálu. Aktuální stav uvádějí zaškrtávací políčka a [protokol E01](protokoly/E01.md). Nezaškrtnuté položky popisují cílový stav. Prahy průjezdnosti slouží pouze pro herní testy.
 
-**Začít úkolem [E01.1](#e01).** První změna má projít bez vozidla, částic, GPU a placených doplňků. Výpočet bude možné spustit i na počítači bez Unreal Engine.
+**Začátek vývoje je v [E01](#e01).** První změna se obejde bez vozidla, částic, GPU a placených doplňků. Výpočet bude možné spustit i na počítači bez Unreal Engine.
 
 [Architektura](#architektura) · [Krok simulace](#krok) · [Průjezdnost](#trasy) · [Přejímací testy](#testy) · [Měření A/B](#mereni) · [Odevzdání a rizika](#overeni) · [Opakování pokusu](#pokus)
 
@@ -110,7 +110,7 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 **Vstup** · [Mapa a měřítko](FluidJenda.md#k05), [moduly](FluidJenda.md#k27) a [jednotky](FluidJenda.md#k29). Vývojář může ověřit výpočetní část samostatně. Integrace s UE vyžaduje instalaci vybrané verze.
 
 - [ ] **E01.1** Zapsat do návodu dostupný překladač, CMake, OS a přesnou stabilní opravu UE 5.x pro první sestavení. Rozlišit vývojovou a cílovou platformu. Připravit pravidla pro generované adresáře UE, sestavení a binární mapy. Nevkládat soubory enginu.
-- [ ] **E01.2** Založit přenositelné jádro, CMake a CTest. Zavést scénář `KnownLevel`, metrické souřadnice, typ výsledku `SampleWater` a převody. Zkontrolovat také 36 km/h → 10 m/s → 1 000 cm/s a 250 l/s po dobu 40 s → 10 m³.
+- [x] **E01.2** Založit přenositelné jádro, CMake a CTest. Zavést scénář `KnownLevel`, metrické souřadnice, typ výsledku `SampleWater` a převody. Zkontrolovat také 36 km/h → 10 m/s → 1 000 cm/s a 250 l/s po dobu 40 s → 10 m³.
 - [ ] **E01.3** Vytvořit hostitelský projekt, plugin a pouze moduly Core a Runtime. Připojit jádro bez kopírování souborů. Vystavit první dotaz pro Blueprint a testovat vznik i zánik světa.
 - [ ] **E01.4** Vytvořit `Udoli` o rozměru 128 × 64 m, s buňkou 0,5 m a sítí 256 × 128. Vyznačit nádrž, hráz, koryto, brod a louku. Přidat měrky A, B, C a přepínatelný pohled na mřížku. Zatím použít konstantní hladinu.
 - [ ] **E01.5** Z čistého stažení sestavit výpočetní testy, editor a samostatnou hru. Zapsat skutečné příkazy a verze včetně řešení pro stroj bez UE.
@@ -337,7 +337,7 @@ Následují naměřené hodnoty z Pythonu 3.12.14 a NumPy 2.3.5. Průměr je abs
 
 ### Spouštění testů
 
-V E01 připravit z kořene repozitáře následující rozhraní pro samostatné testy. Jde o požadavek na budoucí sestavení, v původním návrhu tyto cíle ještě chybějí.
+Samostatné testy z E01.2 lze spustit z kořene repozitáře těmito příkazy.
 
 ```sh
 cmake -S . -B build/core -DCMAKE_BUILD_TYPE=Release

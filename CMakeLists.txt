@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.20)
+project(FluidJenda LANGUAGES CXX)
+
+set(plugin_source Plugins/FluidJenda/Source)
+add_library(FluidJendaCore STATIC
+    ${plugin_source}/FluidJendaCore/Private/KnownLevel.cpp
+)
+target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
+target_compile_features(FluidJendaCore PUBLIC cxx_std_17)
+# Unreal Build Tool supplies this export macro when building the engine module.
+target_compile_definitions(FluidJendaCore PUBLIC FLUIDJENDACORE_API=)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(FluidJendaTests Tests/Core/KnownLevelTests.cpp)
+    target_link_libraries(FluidJendaTests PRIVATE FluidJendaCore)
+    target_include_directories(FluidJendaTests PRIVATE
+        Tests/Scenarios
+        ${plugin_source}/FluidJendaRuntime/Public
+    )
+    foreach(suite IN ITEMS KnownLevel Bounds Validity Units)
+        add_test(NAME FluidJenda.${suite} COMMAND FluidJendaTests ${suite})
+    endforeach()
+endif()

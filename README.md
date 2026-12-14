@@ -4,6 +4,10 @@ Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody,
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## První výpočet bez Unreal Enginu
+
+Samostatné jádro v C++17 zatím měří hloubku při známé hladině. [Návod k sestavení a protokol E01](docs/protokoly/E01.md) obsahuje postup pro CMake a CTest. Výpočet proudění a propojení s Unreal Enginem jsou další kroky.
+
 ## Vývoj pluginu
 
 **[Implementační plán E01–E13](docs/Implementacni-plan.md)** rozepisuje úkoly, jejich závislosti a podmínky převzetí. Začíná [měrkou známé hladiny v E01](docs/Implementacni-plan.md#e01). První hratelnou zkouškou je [volba mezi brodem a objížďkou v E04](docs/Implementacni-plan.md#e04).

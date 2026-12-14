@@ -1,0 +1,14 @@
+# CMake (out-of-source builds)
+/build/
+/out/
+/CMakeUserPresets.json
+
+# Unreal Engine and IDE output. Keep Content, Config, Source and plugin descriptors.
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.xcodeproj/
+*.xcworkspace/
