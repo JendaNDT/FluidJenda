@@ -166,14 +166,17 @@ function setupFord(module){
    job.postMessage({module,rates,mode})
   }catch{failed()}finally{if(url)URL.revokeObjectURL(url)}
  }
+ const resetDrives=setupDrives();
  function select(tab,next=original){
-  const local=tab!=='showValley';
+  const local=tab==='showBed'||tab==='showFord';
   const keepTime=local&&!panel.hidden;
   if(keepTime&&grids===next)return;
   grids=next;
   stop(hint);
-  panel.hidden=!local;by('valleyStudy').hidden=local;
-  for(const name of ['showValley','showFord','showBed'])by(name).setAttribute('aria-pressed',name===tab);
+  panel.hidden=!local;
+  by('valleyStudy').hidden=tab!=='showValley';
+  by('tripStudy').hidden=tab!=='showTrips';
+  for(const name of ['showValley','showFord','showBed','showTrips'])by(name).setAttribute('aria-pressed',name===tab);
   by('fordIntro').hidden=by('fordCost').hidden=bedStudy();
   by('bedOptions').hidden=by('bedDelta').hidden=!bedStudy();
   by('adaptive').setAttribute('aria-pressed',grids===adaptive);
@@ -184,7 +187,7 @@ function setupFord(module){
  }
  function reset(){
   by('fordLimit').selectedIndex=by('profile').selectedIndex;
-  range='fall';select('showValley')
+  range='fall';select('showValley');resetDrives()
  }
  for(const name of ranges)by(name).onclick=()=>view(name);
  slider.oninput=showTime;
@@ -194,6 +197,7 @@ function setupFord(module){
  by('showBed').onclick=()=>select('showBed',bedStudy()?grids:adaptive);
  by('adaptive').onclick=()=>select('showBed',adaptive);
  by('fixedStep').onclick=()=>select('showBed',fixed);
+ by('showTrips').onclick=()=>select('showTrips');
  by('showValley').onclick=()=>select('showValley');
  by('comparison').addEventListener('close',()=>stop(hint));
  window.addEventListener('resize',plot);

@@ -135,26 +135,31 @@ double Valley::Depth(double x,double y) const
 bool Valley::StartDrive(int route,int profile)
 {
     if (drive.phase==Drive::Moving || route<0 || route>1 || profile<0 || profile>1) return false;
-    drive={Drive::Moving,route,profile,8,0,field.time,0};
+    drive={Drive::Moving,route,profile,Drive::Start,0,field.time,0};
     CheckWheels();
     return true;
 }
 
-void Valley::CheckWheels()
+void Drive::Observe(const Depths& h,double time)
 {
-    if (drive.phase!=Drive::Moving) return;
-    const double x=drive.route?102:65;
-    // Travelling south (+y), the driver's left is east (+x).
+    if (phase!=Moving) return;
     for (int k=0;k<4;++k) {
-        const double h=Depth(x+(k%2==0?.8:-.8),drive.y+(k<2?1.2:-1.2))-(drive.route?.65:0);
-        if (h>drive.peak) {
-            drive.peak=h;
-            drive.peakTime=field.time;
-            drive.wheel=k;
+        if (h[k]>peak) {
+            peak=h[k];
+            peakTime=time;
+            wheel=k;
         }
     }
-    if (drive.peak>=(drive.profile?.30:.20)) drive.phase=Drive::Stopped;
-    else if (drive.y>=56) drive.phase=Drive::Arrived;
+    if (peak>=Limit()) phase=Stopped;
+    else if (y>=Finish) phase=Arrived;
+}
+
+void Valley::CheckWheels()
+{
+    Drive::Depths h;
+    for (int k=0;k<4;++k)
+        h[k]=std::max(0.,Depth(drive.WheelX(k),drive.WheelY(k))-(drive.route?.65:0));
+    drive.Observe(h,field.time);
 }
 
 void Valley::Measure()
@@ -219,16 +224,7 @@ bool Valley::Tick()
         gate=opening+std::clamp(target-opening,-change,change);
         if (std::abs(gate-target)<1.e-12) gate=target;
         MoveWater(f.time-old);
-        // The car travels 0.4 m per tick. On the 25 cm grid also sample
-        // inside the tick without changing the water solver's time step.
-        if (drive.phase==Drive::Moving && (f.dx<.4 || f.time==end)) {
-            const double goal=std::min(56.,startY+(f.time==end?.4:4.*(f.time-start)));
-            while (drive.phase==Drive::Moving && drive.y<goal) {
-                drive.y=std::min(goal,drive.y+f.dx);
-                if (drive.y>56.-1.e-9) drive.y=56.;
-                CheckWheels();
-            }
-        }
+        drive.Advance(startY,start,end,f.time,f.dx,[&]() { CheckWheels(); return true; });
     }
     ++tick;
     UpdateBreach();

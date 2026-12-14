@@ -6,7 +6,7 @@
 
 ## Co ukazuje mobilní verze
 
-Pod mapou otevři **Porovnat sítě → Brod · 12,5 cm**. Zvol **Nízký · 20 cm** a **Otevření**. V čase 44,4 s dává každá síť jinou odpověď.
+Pod mapou otevři **Porovnat sítě → Brod**. Zvol **Nízký · 20 cm** a **Otevření**. V čase 44,4 s dává každá síť jinou odpověď.
 
 | Buňka | Hloubka v čase 44,4 s | Stav brodu pro nízký vůz |
 |---|---:|---|

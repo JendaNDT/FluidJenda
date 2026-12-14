@@ -1,5 +1,7 @@
 #pragma once
 #include "FluidJenda/Flow.h"
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -20,6 +22,24 @@ struct Drive {
     int route = 0, profile = 0;
     double y = 8, peak = 0, peakTime = 0;
     int wheel = 0;
+    using Depths=std::array<double,4>; // front left/right, rear left/right
+    static constexpr double Start=8, Finish=56, Speed=4;
+    double WheelX(int k) const { return (route?102.:65.)+(k%2==0?.8:-.8); }
+    double WheelY(int k) const { return y+(k<2?1.2:-1.2); }
+    double Limit() const { return profile?.30:.20; }
+    void Observe(const Depths& h, double time);
+    // Shared by the live scene and parallel departures in the test harness.
+    template<class Read> bool Advance(double startY,double start,double end,double now,
+                                      double dx,Read read) {
+        if (phase!=Moving || (dx>=.4 && now!=end)) return true;
+        const double goal=std::min(Finish,startY+(now==end?.4:Speed*(now-start)));
+        while (phase==Moving && y<goal) {
+            y=std::min(goal,y+dx);
+            if (y>Finish-1.e-9) y=Finish;
+            if (!read()) return false;
+        }
+        return true;
+    }
 };
 
 class Valley {

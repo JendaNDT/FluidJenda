@@ -70,6 +70,22 @@ def ford_data():
                       allow_nan=False, separators=(',', ':'))
 
 
+def drive_data():
+    # Keep the phone data compact. Display rounding never decides a journey.
+    data = {limit: {name: [] for name in ('coarse', 'parent', 'fine')} for limit in (20, 30)}
+    with (root/'Tests/Reference/DriveTrace.csv').open(encoding='utf-8', newline='') as source:
+        for r in csv.DictReader(source):
+            series = data[int(r['limit_cm'])][r['grid']]
+            if int(r['start_tick']) != len(series):
+                raise ValueError('Missing or duplicate departure')
+            depths = [round(10000*float(r['at_'+wheel+'_m'])) for wheel in ('fl', 'fr', 'rl', 'rr')]
+            series.append([int(r['closed']), int(r['stopped']), round(1000*float(r['peak_s'])),
+                           int(r['wheel']), *depths])
+    if not all(len(rows) == 601 for grids in data.values() for rows in grids.values()):
+        raise ValueError('Incomplete drive series')
+    return json.dumps({k:list(v.values()) for k,v in data.items()}, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
@@ -86,5 +102,8 @@ template = template.replace('__MEASUREMENTS__', comparison_data())
 ford = (lab / 'Ford.js').read_text(encoding='utf-8')
 assert template.count('__FORD_SCRIPT__') == ford.count('__FORD_DATA__') == 1
 template = template.replace('__FORD_SCRIPT__', ford.replace('__FORD_DATA__', ford_data()))
+drives = (lab / 'Drives.js').read_text(encoding='utf-8')
+assert template.count('__DRIVE_SCRIPT__') == drives.count('__DRIVE_DATA__') == 1
+template = template.replace('__DRIVE_SCRIPT__', drives.replace('__DRIVE_DATA__', drive_data()))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))
 (out / 'FluidJenda.html').write_text(compiled, encoding='utf-8')

@@ -1,6 +1,7 @@
 #pragma once
 #include "Valley.h"
 #include <array>
+#include <functional>
 
 namespace Lab
 {
@@ -16,7 +17,7 @@ class Channel {
 public:
     static constexpr int West=36, East=96, North=16, South=48;
     static constexpr int Ford=65;
-    enum class Extent { Local, Extended };
+    enum class Extent { Local, Extended, Crossing };
     enum class Bed { Native, Parent25 };
     enum class Timing { Adaptive, Fixed4ms };
     enum class Inlet { FirstColumn, Width25 };
@@ -29,7 +30,9 @@ public:
     Closure routes[2];
     double ford=0;
     int tick=0;
-    bool Tick(double inflow);
+    // Called after every accepted solver step, before incrementing tick.
+    using Observer=std::function<bool(const Channel&)>;
+    bool Tick(double inflow, const Observer& observe={});
     double BankDepth() const;
     // Maximum after averaging fine depths over the original 25 cm footprints.
     double BlockDepth() const;

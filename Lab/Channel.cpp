@@ -41,9 +41,9 @@ int resolution(int requested)
 }
 
 Channel::Channel(int res, Extent area, Bed bed, Timing clock, Inlet source)
-    : timing(clock), inlet(source), top(area==Extent::Local?North:North-4),
-      field(((area==Extent::Local?East:Valley::Width)-West)*resolution(res),
-            ((area==Extent::Local?South:South+4)-top)*resolution(res),resolution(res)?1./res:1.)
+    : timing(clock), inlet(source), top(area==Extent::Crossing?6:area==Extent::Local?North:North-4),
+      field(((area==Extent::Extended?Valley::Width:East)-West)*resolution(res),
+            (Valley::Height-2*top)*resolution(res),resolution(res)?1./res:1.)
 {
     auto& f=field;
     if (!resolution(res)) return;
@@ -58,7 +58,7 @@ Channel::Channel(int res, Extent area, Bed bed, Timing clock, Inlet source)
         f.cells[j*f.nx+i].bed=RiverBed(West+(i/stride+.5)*spacing,top+(j/stride+.5)*spacing);
 }
 
-bool Channel::Tick(double inflow)
+bool Channel::Tick(double inflow, const Observer& observe)
 {
     auto& f=field;
     const int columns=inlet==Inlet::Width25 && f.dx==.125 ? 2 : 1;
@@ -68,13 +68,15 @@ bool Channel::Tick(double inflow)
     // lower bound to both characteristic speeds, even with its gate shut.
     const double speed=std::sqrt(9.81*2.4);
     if (timing==Timing::Adaptive) {
-        while (f.time<end) if (!f.Step(end,speed)) return false;
+        while (f.time<end) {
+            if (!f.Step(end,speed) || (observe && !observe(*this))) return false;
+        }
     } else {
         // Keep CFL and positivity checks active. Reject a shortened step in
         // this control so all grids reach exactly the same 25 endpoints.
         for (int k=1;k<=25;++k) {
             const double target=k==25 ? end : tick*.1+k*.004;
-            if (!f.Step(target,speed) || f.time!=target) return false;
+            if (!f.Step(target,speed) || f.time!=target || (observe && !observe(*this))) return false;
         }
     }
     ++tick;

@@ -152,6 +152,42 @@ button,select{touch-action:manipulation}
 #fordProgress{height:7px;width:100%;accent-color:var(--mint)}
 @media(max-width:620px){#fordPlot{height:151px}#fordLimit{font-size:14px}.fordRanges{margin-bottom:7px}}
 @media(max-width:355px){#studyTabs button,.fordRanges button,#compute{font-size:12px}#fordPlot{height:131px}}
+.tripPicker{margin:12px 0 5px}
+.tripPicker label{font-size:13px;color:var(--muted)}
+#tripTime{color:var(--mint);font-size:20px;font-weight:650;margin-left:4px}
+.tripSlider{gap:9px}
+.tripSlider button{font-size:20px;min-height:44px;min-width:44px}
+#departure{width:100%;min-width:0;accent-color:var(--mint);height:44px;margin:0}
+.tripNav{margin:7px 0 12px;gap:6px}
+#tripCount{text-align:right}
+#jumpTrip{color:var(--mint);background:#122e2f;border-color:#3e6e67}
+.tripColumns{display:grid;grid-template-columns:1.04fr .9fr .95fr 1fr;width:100%;align-items:center;text-align:right;font-size:13px;padding:8px;gap:3px}
+.tripColumns span:first-child{text-align:left}
+#tripLabels{font-size:12px;color:var(--muted);padding-bottom:5px}
+#tripRows button{margin-bottom:4px;min-height:44px;background:transparent;border-color:var(--line)}
+#tripRows [aria-pressed=true]{border-color:#67b7ab;background:#203d40}
+#tripRows button:hover{background:#264449}
+#tripRows .pass{color:var(--mint)}
+#tripRows .stop{color:var(--alert)}
+#wheelCard{margin-top:12px;background:#0e1e24;border:1px solid var(--line);border-radius:11px;padding:12px}
+#wheelView{display:grid;grid-template-columns:1fr 84px 1fr;margin:6px 0;align-items:stretch}
+#wheelView svg{width:100%}
+.wheelValues{display:flex;flex-direction:column;justify-content:space-around;font-size:12px;color:var(--muted)}
+.wheelValues:first-child{text-align:right}
+.wheelValues b{display:block;color:var(--text);font-size:15px}
+#tripNote{border-top:1px solid var(--line);padding-top:8px}
+#tripConclusion{color:var(--sand)}
+@media(max-width:500px){
+ #studyTabs .extra{display:none}
+ #tripLimit{font-size:14px;padding-inline:7px}
+ .tripPicker{gap:4px}
+}
+@media(max-width:365px){
+ #tripTime{font-size:16px;margin-left:0}
+ #jumpTrip,.tripColumns{font-size:12px;padding:6px 4px}
+ #tripCount,#tripLabels{font-size:11px}
+ #wheelCard{padding:9px}#tripStatus,.wheelValues b{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -250,9 +286,10 @@ button,select{touch-action:manipulation}
 <dialog id="comparison" aria-labelledby="compareTitle">
 <div class="row"><h2 id="compareTitle">Porovnání sítí</h2><button id="dismiss" autofocus>Zavřít</button></div>
 <div id="studyTabs" role="group" aria-label="Rozsah měření">
-<button id="showValley" aria-controls="valleyStudy" aria-pressed="true">Celé údolí</button>
-<button id="showFord" aria-controls="fordStudy" aria-pressed="false">Brod · 12,5 cm</button>
+<button id="showValley" aria-controls="valleyStudy" aria-pressed="true"><span class="extra">Celé </span>Údolí</button>
+<button id="showFord" aria-controls="fordStudy" aria-pressed="false">Brod<span class="extra"> · 12,5 cm</span></button>
 <button id="showBed" aria-controls="fordStudy" aria-pressed="false">Vliv dna</button>
+<button id="showTrips" aria-controls="tripStudy" aria-pressed="false">Průjezdy</button>
 </div>
 <div id="valleyStudy">
 <p class="small">Výsledky minutového testu s původním brodem. Tvoje scéna zůstane v pauze.</p>
@@ -295,6 +332,41 @@ button,select{touch-action:manipulation}
 <div class="row" id="computeRow"><button id="compute">Přepočítat 12,5 cm</button><span id="computeTime" class="small"></span></div>
 <progress id="fordProgress" hidden max="600" aria-label="Průběh nového výpočtu"></progress>
 <p class="help" id="computeInfo" role="status"></p>
+</div>
+<div id="tripStudy" hidden>
+<div class="row tripPicker">
+ <select id="tripLimit" aria-label="Vůz při průjezdu"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
+ <label for="departure">Odjezd <output id="tripTime" for="departure"></output></label>
+</div>
+<div class="row tripSlider">
+ <button id="earlier" aria-label="O 0,1 s dříve">−</button>
+ <input id="departure" type="range" min="0" max="600" step="1" value="0" aria-label="Čas odjezdu">
+ <button id="later" aria-label="O 0,1 s později">+</button>
+</div>
+<div class="row tripNav"><button id="jumpTrip">Další rozdíl</button><span class="small" id="tripCount"></span></div>
+<p class="small" id="tripHint">Brod B · 4 m/s. Voda / dno v cm. Klepnutím na řádek vybereš jízdu.</p>
+<div id="tripLabels" class="tripColumns"><span>Voda / dno</span><span>Při startu</span><span>Výsledek</span><span>Maximum</span></div>
+<div id="tripRows" role="group" aria-label="Výběr jízdy podle rozlišení"></div>
+<div id="wheelCard">
+ <div class="row"><strong id="tripStatus"></strong><small id="tripDistance"></small></div>
+ <div id="wheelView">
+  <div class="wheelValues"><div>Levé přední<b id="wheel0"></b></div><div>Levé zadní<b id="wheel2"></b></div></div>
+  <svg viewBox="0 0 84 120" aria-hidden="true">
+   <g fill="#20343b" stroke="#698a90" stroke-width="1.5">
+    <path d="M22 7 Q42 2 62 7 L68 19 68 101 Q68 113 58 113 H26 Q16 113 16 101 L16 19 Z"/>
+    <path fill="#0b1c21" d="M21 36 Q42 29 63 36 L58 52 26 52 Z M25 85 H59 L63 98 Q42 103 21 98Z"/>
+    <path d="M20 50 L23 55 V80 L20 85Z M64 50 L61 55 V80 L64 85Z"/>
+   </g>
+   <path d="M22 15 L32 13 M52 13 L62 15" stroke="#ffe2a6" stroke-width="4" stroke-linecap="round"/>
+   <path d="M22 106 H31 M53 106 H62" stroke="#e98d7a" stroke-width="3" stroke-linecap="round"/>
+   <g fill="#426d72"><rect id="tyre0" x="6" y="19" width="12" height="22" rx="4"/><rect id="tyre1" x="66" y="19" width="12" height="22" rx="4"/>
+   <rect id="tyre2" x="6" y="81" width="12" height="22" rx="4"/><rect id="tyre3" x="66" y="81" width="12" height="22" rx="4"/></g>
+  </svg>
+  <div class="wheelValues"><div>Pravé přední<b id="wheel1"></b></div><div>Pravé zadní<b id="wheel3"></b></div></div>
+ </div>
+ <p class="small" id="tripNote"></p>
+</div>
+<p id="tripConclusion" class="help"></p>
 </div>
 </dialog>
 
@@ -713,6 +785,7 @@ function compareGrids(){
   for(const sample of samples)append(tr,'td',fmt(sample[key],places))
  }
 }
+__DRIVE_SCRIPT__
 __FORD_SCRIPT__
 function setupComparison(module){
  const study=setupFord(module);

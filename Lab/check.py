@@ -182,6 +182,28 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     page.tap('#fall')
     assert page.input_value('#fordTick') == '403'
     assert states.all_text_contents() == ['Volno', 'Prodleva', 'Volno']
+    page.tap('#showTrips')
+    outcomes = page.locator('#tripRows button span:nth-child(3)')
+    assert page.is_hidden('#fordStudy') and page.input_value('#departure') == '342'
+    assert outcomes.all_text_contents() == ['Zastavil', 'Zastavil', 'Projel']
+    assert '19,87' in page.inner_text('#wheel0') and '34,2' in page.inner_text('#tripConclusion')
+    page.tap('#jumpTrip')
+    assert page.input_value('#departure') == '343'
+    assert outcomes.all_text_contents() == ['Projel', 'Zastavil', 'Projel']
+    page.tap('#tripRows button:nth-child(2)')
+    assert '20,07' in page.inner_text('#wheel0') and 'Zastavil' in page.inner_text('#tripStatus')
+    page.tap('#jumpTrip')
+    assert page.input_value('#departure') == '342'
+    page.select_option('#tripLimit', value='30')
+    assert page.input_value('#departure') == '289' and '8 z 601' in page.inner_text('#tripCount')
+    assert outcomes.all_text_contents() == ['Projel', 'Zastavil', 'Zastavil']
+    page.tap('#earlier')
+    assert outcomes.all_text_contents() == ['Zastavil']*3
+    page.tap('#later')
+    page.locator('#departure').press('Home')
+    assert page.is_disabled('#earlier') and 'bylo volno' in page.inner_text('#tripConclusion')
+    page.locator('#departure').press('End')
+    assert page.is_disabled('#later') and outcomes.all_text_contents() == ['Projel']*3
     page.tap('#showValley')
     assert page.inner_text('#intervals').count('Stále volno') == 3
     page.tap('#dismiss')
@@ -214,6 +236,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
         page.tap('#showBed')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#showTrips')
+        assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        assert page.locator('#tripRows button').first.bounding_box()['height'] >= 44
         page.tap('#dismiss')
     page.close()
 
@@ -232,4 +257,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, culvert, storage, files, touch and layout')

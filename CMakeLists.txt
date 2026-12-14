@@ -40,4 +40,23 @@ if(BUILD_TESTING)
     add_executable(FordRuns EXCLUDE_FROM_ALL Tests/Reference/FordRuns.cpp Lab/Valley.cpp Lab/Channel.cpp)
     target_include_directories(FordRuns PRIVATE Lab)
     target_link_libraries(FordRuns PRIVATE FluidJendaCore)
+    add_executable(PassageTests Tests/Core/PassageTests.cpp Lab/Valley.cpp Lab/Channel.cpp)
+    target_include_directories(PassageTests PRIVATE Lab)
+    target_link_libraries(PassageTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Passages COMMAND PassageTests)
+
+    add_executable(DriveRuns EXCLUDE_FROM_ALL Tests/Reference/DriveRuns.cpp Lab/Valley.cpp Lab/Channel.cpp)
+    target_include_directories(DriveRuns PRIVATE Lab)
+    target_link_libraries(DriveRuns PRIVATE FluidJendaCore)
+    # The full minute of departures takes several minutes of CPU time.
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
+        add_custom_target(CheckDrives
+            COMMAND $<TARGET_FILE:DriveRuns> "${drive_root}/auto"
+            COMMAND $<TARGET_FILE:DriveRuns> --fixed "${drive_root}/fixed"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareDrives.py"
+                    "${drive_root}/auto" "${drive_root}/fixed" --out "${drive_root}/report" --check
+            DEPENDS DriveRuns USES_TERMINAL VERBATIM)
+    endif()
 endif()

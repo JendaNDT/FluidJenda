@@ -70,6 +70,6 @@ python3 Tests/Reference/CompareBed.py build/bed/raw.csv --out build/report
 
 [Vyhodnocení](../../Tests/Reference/CompareBed.py) kontroluje počet kroků a odečtů, soulad přítoku a původních časových řad, opakování, hranice, zásobu vody, přenos přes řez v brodu i průběh časovačů. Ověřené tabulky `BedTrace.csv` a `BedSummary.csv` v `Tests/Reference` používá [webová laboratoř](E02-E04.md#sestavení-ze-zdrojů). Po sestavení lze přehrát kontrolu s pevným krokem v Chromiu pomocí `python3 Lab/check.py --full-bed`.
 
-## Další vývoj
+## Automatické průjezdy
 
-Přehrát stejnou jízdu přes brod na všech třech variantách s odjezdy po 0,1 s. Při zkušební rychlosti 4 m/s ujede vůz za 0,5 s dva metry. Zaznamenat stav každého kola a rozlišit, kdy se liší pouze doporučení trasy a kdy jedna simulace vůz zastaví a druhá jej nechá projet.
+[Navazující test jízd](E04-prujezdy.md) sleduje všechna čtyři kola při odjezdech po 0,1 s. Při zkušební rychlosti 4 m/s změní výběr sítě výsledek u 2 ze 601 odjezdů nízkého vozu a u 8 ze 601 odjezdů vysokého vozu.
