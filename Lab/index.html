@@ -102,6 +102,39 @@ button,select{touch-action:manipulation}
 #notice:not(:empty){position:fixed;top:66px;right:3vw;padding:10px 14px;background:#102123;border:1px solid #536259;border-radius:9px;max-width:92vw;box-shadow:0 6px 25px #0006;z-index:2;pointer-events:none}
 @media(min-width:1000px){#tools{min-height:316px}}
 @media(max-width:620px){#notice:not(:empty){top:9px;left:2vw;right:auto;padding:10px 8px}#drivePanel button:disabled{opacity:.75}.tabs{margin-bottom:10px}#tools{padding:10px 12px 14px}.tabs button{font-size:14px}}
+#fineNote{padding:0 16px 12px;color:var(--sand);font-size:13px}
+#res{padding:4px 6px}
+.spacing{border-top:1px solid var(--line);padding:10px 18px;gap:6px}
+.spacing label{font-size:13px;font-weight:600}
+.spacing .small{display:block;font-size:11px}
+#compare{-webkit-tap-highlight-color:transparent;color:var(--mint);border-color:#3e6e67;background:#122e2f}
+#compare:hover{background:#1d4745}
+#comparison{width:min(540px,97vw);max-width:97vw;max-height:94vh;max-height:94dvh;padding:18px;border:1px solid #3b555b;border-radius:16px;background:var(--panel);color:var(--text);overscroll-behavior:contain}
+#comparison::backdrop{background:#061115c9;backdrop-filter:blur(4px)}
+#comparison h2{font-size:21px}
+#comparison h3{margin:0;font-size:15px}
+#comparison .small{margin-top:5px}
+.compareControls{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0 17px}
+.compareControls select{min-width:0;width:100%;padding-inline:7px}
+#sampleCase{grid-column:span 2}
+.legend,.axis{display:flex;gap:12px;color:var(--muted);font-size:12px}
+.legend span:before{display:inline-block;content:'';margin-right:5px;background:var(--mint);width:9px;height:9px;border-radius:3px}
+.legend span:last-child:before{background:var(--alert)}
+.axis{justify-content:space-between;margin-top:6px}
+#intervals .row{margin-top:10px;font-size:13px}
+#intervals .track{height:10px;border-radius:4px;position:relative;background:var(--mint);margin-top:4px;overflow:hidden}
+.track i{position:absolute;height:100%;background:var(--alert)}
+.track:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#0d1d2466 calc(25% - 1px) 25%)}
+#compareMessage{font-size:14px;margin:12px 0;padding:10px 12px;border-radius:9px;background:#102123;color:var(--sand)}
+#comparison table{width:100%;border-collapse:collapse;font-size:14px}
+#comparison th,#comparison td{text-align:right;border-bottom:1px solid var(--line);padding:6px 0}
+#comparison th:first-child{text-align:left;font-weight:500;color:var(--muted)}
+#comparison td{min-width:17%;font-weight:600}
+@media(max-width:620px){
+ .spacing{padding:9px 10px}
+ #comparison{padding:13px}.compareControls select{font-size:14px}#comparison table{font-size:13px}
+}
+@media(max-width:355px){.spacing .buttons{gap:4px}#compare{padding:5px 9px}#comparison{padding:10px}#comparison table,.compareControls select{font-size:12px}}
 </style>
 </head>
 <body>
@@ -117,7 +150,12 @@ button,select{touch-action:manipulation}
 <div><span id="state">Pozastaveno</span><span id="clock">0,0 s</span></div></div>
 <canvas id="map" width="1536" height="768" aria-label="Pohled shora na nádrž A, hráz, brod B a objížďku C"></canvas>
 <div class="controls"><div class="buttons"><button class="primary" id="play">Spustit</button><button id="step" title="Krok 0,1 sekundy">+0,1 s</button><button id="reset">↺ Reset</button></div>
-<div class="buttons"><div id="speeds" aria-label="Rychlost simulace"><button aria-pressed="false">1×</button><button aria-pressed="false">2×</button><button aria-pressed="true">4×</button></div><button id="mesh" aria-pressed="false">Mřížka</button></div></div>
+<div class="buttons"><div id="speeds" aria-label="Rychlost simulace"><button aria-pressed="false">1×</button><button aria-pressed="false">2×</button><button aria-pressed="true">4×</button></div><button id="mesh" aria-pressed="false">Mřížka</button>
+</div></div>
+<div class="row spacing"><div class="buttons"><label for="res">Buňka<span class="small">Změna = reset</span></label>
+<select id="res" title="Rozměr buňky · změna obnoví scénu" aria-label="Velikost buňky (změna obnoví scénu)"><option value="1">1 m</option><option value="2">50 cm</option><option value="4">25 cm</option></select></div>
+<button id="compare" aria-haspopup="dialog">Porovnat sítě</button></div>
+<p id="fineNote" hidden>25 cm · 131 072 buněk. Na mobilu může simulace běžet pomaleji.</p>
 </section>
 <section class="baseline">
 <div class="row charthead"><h2>Hloubka v brodu</h2><span id="level">0,0 cm</span></div>
@@ -190,8 +228,28 @@ button,select{touch-action:manipulation}
 </div>
 <div class="row foot"><div><p><strong>Vyzkoušej „Otevřít na 20 s“.</strong> Sleduj, kdy se brod znovu uvolní. V záložce <strong>Brod</strong> postav násep, v <strong>Jízdě</strong> pošli vůz přes řeku. Tlačítko <strong>Uložit stav</strong> si zapamatuje jednu scénu v tomto prohlížeči. Pro přenos na jiné zařízení použij <strong>Soubory</strong>.</p>
 <p class="help">Herní model mělké vody · C++ / WebAssembly · Rozhoduje hloubka ve stopách kol. Objížďka vede 65 cm nad dnem. Pro skutečnou jízdu ani předpověď povodní není model určen.</p></div>
-<label>Buňka <select id="res" aria-label="Velikost buňky (změna obnoví scénu)"><option>1 m</option><option>0,5 m</option></select></label></div>
+</div>
 </main>
+<dialog id="comparison" aria-labelledby="compareTitle">
+<div class="row"><h2 id="compareTitle">Porovnání sítí</h2><button id="dismiss" autofocus>Zavřít</button></div>
+<p class="small">Výsledky minutového testu s původním brodem. Tvoje scéna zůstane v pauze.</p>
+<div class="compareControls">
+<select id="sampleCase" aria-label="Scénář porovnání">
+ <option value="pulse20">Výpust na 20 s</option><option value="breach">Průrva</option><option value="closed">Zavřená hráz</option>
+</select>
+<select id="sampleRoad" aria-label="Porovnat trasu"><option value="B">B · Brod</option><option value="C">C · Objížďka</option></select>
+<select id="sampleLimit" aria-label="Práh uzavření"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
+</div>
+<div class="row"><h3>Průjezdnost</h3><div class="legend"><span>Volno</span><span>Uzavřeno</span></div></div>
+<div id="intervals" aria-live="polite"></div>
+<div class="axis"><span>0 s</span><span>15 s</span><span>30 s</span><span>45 s</span><span>60 s</span></div>
+<p id="compareMessage"></p>
+<table aria-label="Výsledky pro tři velikosti buňky">
+<thead><tr><th scope="col">Buňka</th><th scope="col">1 m</th><th scope="col">50 cm</th><th scope="col">25 cm</th></tr></thead>
+<tbody id="readings"></tbody></table>
+<p class="help">Plocha zahrnuje místa za hrází s alespoň 2 cm vody. Čas výpočtu je medián tří běhů na cloudovém CPU bez grafiky. Výkon telefonu se může lišit.</p>
+</dialog>
+
 <script>
 'use strict';
 const by=id=>document.getElementById(id);
@@ -371,7 +429,7 @@ function graph(){
  c.lineTo(X(m[0]),bot);c.lineTo(l,bot);c.closePath();c.fillStyle='#86e5ce20';c.fill();
  c.beginPath();c.arc(X(m[0]),Y(m[2]*100),4,0,7);c.fillStyle=colors[0];c.fill();
 }
-const slot='FluidJenda.Udoli.v1';
+const slot='FluidJenda.Udoli.v1',fileLimit=4400000;
 function notify(text,duration=4500){
  by('notice').textContent=text;
  clearTimeout(noticeTimeout);noticeTimeout=setTimeout(()=>by('notice').textContent='',duration)
@@ -421,7 +479,8 @@ function displayDrive(){
  'Vyzkoušet lze i uzavřenou cestu. Vůz jede 4 m/s a zastaví, když voda u některého kola dosáhne meze.'
 }
 function gridSize(resolution){
- res=resolution;by('res').selectedIndex=res-1;nx=res*128;ny=res*64;water.width=nx;water.height=ny
+ by('fineNote').hidden=resolution!==4;
+ res=resolution;by('res').value=String(res);nx=res*128;ny=res*64;water.width=nx;water.height=ny
 }
 function checksum(text){
  let hash=2166136261;
@@ -438,7 +497,7 @@ function serialize(){
  return 'FJ1 '+checksum(data)+'\n'+data
 }
 function loadScene(text){
- if(typeof text!=='string'||text.length>1500000)throw Error();
+ if(typeof text!=='string'||text.length>fileLimit)throw Error();
  const i=text.indexOf('\n'),data=text.slice(i+1);
  if(i<0||text.slice(0,i)!=='FJ1 '+checksum(data))throw Error();
  const state=JSON.parse(data);
@@ -448,10 +507,10 @@ function loadScene(text){
     !state.events.every(e=>Array.isArray(e)&&e.length<=2&&e.every(x=>typeof x==='string'&&x.length<64))||
     !Array.isArray(state.points)||!state.points.length||state.points.length>602||
     !state.points.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(x=>Number.isFinite(x)&&x>=0&&x<=1e7)))throw Error();
- const bytes=Uint8Array.from(atob(state.water),c=>c.charCodeAt(0));
- const ptr=sim.buffer(bytes.length);
+ const raw=atob(state.water),ptr=sim.buffer(raw.length);
  if(!ptr)throw Error();
- new Uint8Array(sim.memory.buffer,ptr,bytes.length).set(bytes);
+ const bytes=new Uint8Array(sim.memory.buffer,ptr,raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
  if(!sim.unpack())throw Error();
  measure();gridSize(m[29]/128);
  points=state.points;events=state.events;rate=state.rate;mesh=state.mesh;
@@ -488,7 +547,7 @@ function fileControls(){
   const file=e.target.files[0];e.target.value='';
   if(!file)return;
   try{
-   if(file.size>1500000)throw Error();
+   if(file.size>fileLimit)throw Error();
    loadScene(await file.text())
   }catch{notify('Soubor je poškozený nebo má jinou verzi. Scéna zůstala zachovaná.')}
  }
@@ -542,7 +601,7 @@ function run(n){
 }
 function reset(){
  playing=false;elapsed=0;events=[[],[]];points=[];by('notice').textContent='';by('fail').hidden=true;
- gridSize(by('res').selectedIndex+1);
+ gridSize(+by('res').value);
  sim.reset(res);run(0);update()
 }
 function frame(now){
@@ -551,13 +610,70 @@ function frame(now){
   elapsed+=dt*rate;
   try{
    if(elapsed>=.1){
-    const n=Math.min(5,Math.floor(elapsed*10));elapsed-=n*.1;
+    // A fine-grid tick can take longer than a frame. Yield to touch events
+    // before scheduling the next one rather than growing the backlog.
+    const n=Math.min(res===4?1:5,Math.floor(elapsed*10));elapsed=Math.min(.1,elapsed-n*.1);
     for(let i=0;i<n;++i)run(1);
     update()
    }
   }catch(e){error(e.message)}
  }
  requestAnimationFrame(frame)
+}
+// These fixed measurements describe native runs on the original valley, independent of the live simulation.
+const measurements=__MEASUREMENTS__;
+function compareGrids(){
+ const samples=measurements[by('sampleCase').value],road=by('sampleRoad').value;
+ const route=road+by('sampleLimit').value;
+ const timelines=by('intervals');
+ timelines.replaceChildren();
+ const labels=['1 m','50 cm','25 cm'];
+ function append(parent,tag,text='',cls=''){
+  const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node
+ }
+ const events=samples.map(item=>item[route]);
+ events.forEach((times,i)=>{
+  const row=append(timelines,'div','','row');
+  append(row,'b',labels[i]);
+  append(row,'span',!times.length?'Stále volno':times.length===1?'Uzavřeno od '+fmt(times[0])+' s':
+   'Uzavřeno '+fmt(times[0])+' – '+fmt(times[1])+' s');
+  const track=append(timelines,'div','','track');
+  for(let j=0;j<times.length;j+=2){
+   const segment=append(track,'i');
+   segment.style.left=times[j]/60*100+'%';
+   segment.style.width=((times[j+1]??60)-times[j])/60*100+'%'
+  }
+ });
+ let note='Všechny tři sítě nechávají cestu volnou po celou minutu.';
+ if(events.some(e=>e.length)){
+  if(!events.every(e=>e.length===events[0].length)){
+   note='Sítě se neshodují, zda se cesta do konce minuty znovu otevře.'
+  }else{
+   const i=events[0].length-1;
+   const delta=Math.abs(events[2][i]-events[1][i]);
+   note='Časy '+(i?'znovuotevření':'uzavření')+' na sítích 50 a 25 cm se liší o '+fmt(delta)+' s.'
+  }
+ }
+ by('compareMessage').textContent=note;
+ const body=by('readings');
+ body.replaceChildren();
+ for(const [label,key,places] of [
+  ['Hloubka '+road+' max. (cm)',road,1],['Průtok max. (m³/s)','peak',1],
+  ['Přes hráz (m³)','volume',1],['Plocha max. (m²)','area',1],['Čas výpočtu (s)','seconds',2]
+ ]){
+  const tr=append(body,'tr');append(tr,'th',label).scope='row';
+  for(const sample of samples)append(tr,'td',fmt(sample[key],places))
+ }
+}
+function setupComparison(){
+ by('compare').onclick=()=>{
+  playing=false;elapsed=0;update();
+  by('sampleLimit').selectedIndex=by('profile').selectedIndex;
+  by('sampleCase').value=m[9]>=0?'breach':'pulse20';
+  compareGrids();by('comparison').showModal();by('comparison').scrollTop=0
+ };
+ for(const key of ['sampleCase','sampleRoad','sampleLimit'])by(key).onchange=compareGrids;
+ by('dismiss').onclick=()=>by('comparison').close()
 }
 let previous=0,noticeTimeout;
 async function start(){
@@ -566,7 +682,7 @@ async function start(){
  const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
  sim=instance.exports;
  try{saved=localStorage.getItem(slot)}catch{}
- sim._initialize();hill();reset();fileControls();
+ sim._initialize();hill();reset();fileControls();setupComparison();
  for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>selectTab(b.id);
  by('height').onchange=e=>editRoad(+e.target.value,m[19]&&+e.target.value>=60);
  by('pipe').onclick=()=>editRoad(m[18],!m[19]);

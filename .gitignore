@@ -12,3 +12,6 @@ Saved/
 *.sln
 *.xcodeproj/
 *.xcworkspace/
+
+# Python test scripts
+__pycache__/

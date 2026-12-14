@@ -61,7 +61,7 @@ std::vector<std::uint8_t> Valley::Encode() const
 {
     Writer w;
     w.bytes.reserve(256+field.cells.size()*24);
-    w.put(Magic); w.put(Version); w.put(MapRevision); w.put(field.nx==128?1:2);
+    w.put(Magic); w.put(Version); w.put(MapRevision); w.put(static_cast<Word>(field.nx/Width));
     w.put(tick); w.put(closeAt); w.put(roadCm+30); w.put(culvert);
     w.number(gate); w.number(target); w.number(breachStart); w.number(discharge);
     w.number(pipeFlow); w.number(pipeVolume);
@@ -81,13 +81,13 @@ std::vector<std::uint8_t> Valley::Encode() const
 
 std::unique_ptr<Valley> Valley::Decode(const Bytes& bytes)
 {
-    if (bytes.size()<16 || bytes.size()>800000) return {};
+    if (bytes.size()<16 || bytes.size()>MaxBytes) return {};
     Reader tail{bytes,bytes.size()-4};
     if (tail.word()!=checksum(bytes,bytes.size()-4)) return {};
     Reader r{bytes};
     if (r.word()!=Magic || r.word()!=Version || r.word()!=MapRevision) return {};
-    const int resolution=r.integer(2);
-    if (!resolution) return {};
+    const int resolution=r.integer(MaxResolution);
+    if (!Supports(resolution)) return {};
     auto result=std::make_unique<Valley>(resolution);
     auto& v=*result;
     auto& f=v.field;

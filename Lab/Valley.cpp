@@ -46,9 +46,11 @@ double Outlet(FluidJenda::Cell& l, FluidJenda::Cell& r, double width, double hei
 }
 }
 
-// The preview uses 1 m cells, the full valley uses 0.5 m cells. World extents are identical.
+// Keep world extents and all control coordinates identical at each resolution.
 Valley::Valley(int resolution)
-    : field(resolution==2?256:128, resolution==2?128:64, resolution==2?.5:1.)
+    : field(Width*(Supports(resolution)?resolution:1),
+            Height*(Supports(resolution)?resolution:1),
+            1./(Supports(resolution)?resolution:1))
 {
     auto& f=field;
     f.roughness=.024;
@@ -182,7 +184,7 @@ void Valley::MoveWater(double dt)
         f.crossed+=Outlet(f.cells[idx],f.cells[idx+1],f.dx,gate*.85,dt,area,0);
     }
     // The opening beneath the raised road has its own cross section. Surface
-    // overtopping stays in the grid. Port pairs span 3 m at either resolution.
+    // overtopping stays in the grid. Port pairs span 3 m at every resolution.
     if (culvert) for (int j=0;j<f.ny;++j) {
         const double y=(j+.5)*f.dx;
         if (y<35 || y>=38) continue;
@@ -208,7 +210,7 @@ bool Valley::Tick()
     auto& f=field;
     const double end=(tick+1)*.1;
     const double before=f.crossed, pipeBefore=pipeVolume;
-    const double start=f.time, opening=gate;
+    const double start=f.time, opening=gate, startY=drive.y;
     while (f.time<end) {
         const double old=f.time;
         UpdateBreach();
@@ -217,6 +219,16 @@ bool Valley::Tick()
         gate=opening+std::clamp(target-opening,-change,change);
         if (std::abs(gate-target)<1.e-12) gate=target;
         MoveWater(f.time-old);
+        // The car travels 0.4 m per tick. On the 25 cm grid also sample
+        // inside the tick without changing the water solver's time step.
+        if (drive.phase==Drive::Moving && (f.dx<.4 || f.time==end)) {
+            const double goal=std::min(56.,startY+(f.time==end?.4:4.*(f.time-start)));
+            while (drive.phase==Drive::Moving && drive.y<goal) {
+                drive.y=std::min(goal,drive.y+f.dx);
+                if (drive.y>56.-1.e-9) drive.y=56.;
+                CheckWheels();
+            }
+        }
     }
     ++tick;
     UpdateBreach();
@@ -224,11 +236,6 @@ bool Valley::Tick()
     discharge=(f.crossed-before)/.1;
     pipeFlow=(pipeVolume-pipeBefore)/.1;
     Measure();
-    if (drive.phase==Drive::Moving) {
-        drive.y=std::min(56.,drive.y+.4); // 4 m/s, no step longer than a fine cell
-        if (drive.y>56.-1.e-9) drive.y=56.;
-        CheckWheels();
-    }
     return true;
 }
 }

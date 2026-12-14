@@ -6,7 +6,7 @@ namespace
 std::unique_ptr<Lab::Valley> sim;
 std::vector<std::uint8_t> bytes;
 double metrics[30];
-float map[256*128*4];
+float map[Lab::Valley::MaxCells*4];
 }
 
 extern "C"
@@ -31,7 +31,7 @@ int pack() {
     return static_cast<int>(bytes.size());
 }
 std::uint8_t* buffer(int size) {
-    if (size<1 || size>800000) return nullptr;
+    if (size<1 || size>Lab::Valley::MaxBytes) return nullptr;
     bytes.resize(static_cast<std::size_t>(size));
     return bytes.data();
 }

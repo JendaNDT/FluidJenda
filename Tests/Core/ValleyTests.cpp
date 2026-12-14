@@ -52,6 +52,55 @@ void compare(Lab::Valley& v,Lab::Valley& other)
         require(v.field.cells[i].bed==other.field.cells[i].bed &&
                 v.field.cells[i].east==other.field.cells[i].east,"T09 map and breach");
 }
+void fineGrid()
+{
+    Lab::Valley v(4);
+    auto& f=v.field;
+    require(f.nx==512 && f.ny==256 && f.dx==.25 && f.section==144,"25 cm geometry");
+    require(v.SetRoad(120,true),"25 cm culvert");
+    v.Pulse();
+    advance(v,2);
+    auto loaded=Lab::Valley::Decode(v.Encode());
+    require(loaded && loaded->field.nx==512 && loaded->closeAt==200 && loaded->culvert,
+            "25 cm checkpoint geometry");
+    compare(v,*loaded);
+    advance(v,1);
+    advance(*loaded,1);
+    compare(v,*loaded);
+
+    // One isolated cell between the front wheel's y=9.2 and y=9.6 samples.
+    // The finer grid must not allow the car to jump over it.
+    const int cell=37*f.nx+263;
+    auto& puddle=f.cells[cell];
+    puddle.water.h=.31;
+    v.initial+=.31*f.dx*f.dx;
+    puddle.east=puddle.north=f.cells[cell-1].east=f.cells[cell-f.nx].north=100;
+    require(v.StartDrive(0,0) && v.drive.phase==Lab::Drive::Moving,"fine dry start");
+    advance(v,1);
+    require(v.drive.phase==Lab::Drive::Stopped && v.drive.wheel==0 &&
+            v.drive.y<8.4 && v.drive.peakTime<f.time,"25 cm wheel substep");
+}
+void orifice()
+{
+    for (int direction:{-1,1}) {
+        Lab::Valley v;
+        auto& f=v.field;
+        f.openEast=false;
+        for (int row=0;row<f.ny;++row) for (int i=0;i<f.nx;++i) {
+            auto& c=f.cells[row*f.nx+i];
+            c.bed=0;
+            c.water.h=((i<f.section)==(direction>0))?.15:.05;
+        }
+        v.initial=f.Volume();
+        v.Open(.10);
+        advance(v,1);
+        // Flat pools at rest. The 0.1 s step is short enough that neither
+        // supply nor head limits the nominal 6 m by 0.085 m opening.
+        const double expected=direction*.62*6.*.085*std::sqrt(2.*9.81*.10);
+        require(f.steps==1 && std::abs(v.discharge-expected)<1.e-12,"orifice both directions");
+        require(std::abs(f.crossed-.1*expected)<1.e-12,"integrated orifice volume");
+    }
+}
 void resume(bool breach)
 {
     Lab::Valley v;
@@ -125,6 +174,8 @@ void road()
 
 int main()
 {
+    orifice();
+    fineGrid();
     road();
     resume(true);
     resume(false);

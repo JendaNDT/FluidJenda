@@ -8,7 +8,9 @@ Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody,
 
 Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová laboratoř používá stejný výpočet přes WebAssembly. Otevři v distribučním balíčku **FluidJenda.html**, zvol **Otevřít na 20 s** a sleduj brod a objížďku. Kolem 11. sekundy dej pauzu, ulož stav a v záložce **Jízda** vyzkoušej brod. Načti stejný stav a zkus objížďku. Záložka **Brod** mění výšku cesty a ovládá propustek. Ze zdrojů se stránka vytváří pomocí `Lab/build.py`.
 
-**[Ovládání, uložení a měření E04](docs/protokoly/E04.md)** · **[Sestavení a testy E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
+Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
+
+**[Porovnání sítí 1 m, 50 cm a 25 cm](docs/protokoly/E04-site.md)** · **[Ovládání, uložení a měření E04](docs/protokoly/E04.md)** · **[Sestavení a testy E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
 
 ## Vývoj pluginu
 

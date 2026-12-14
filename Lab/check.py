@@ -52,6 +52,35 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         assert page.evaluate('m[0]===5 && m[17]===20 && !playing')
         assert state == advance(500)
         page.click('#reset')
+    # Fine grid uses a non-sequential value (4 cells/m). Exercise both a local
+    # save and the larger file with route events containing Czech text.
+    page.select_option('#res', value='4')
+    assert page.evaluate('nx===512 && ny===256 && m[29]===512')
+    page.evaluate("by('pulse').click();by('play').click()")
+    fine = advance(100)
+    assert fine[10] == 1 and page.evaluate('events[0]') == ['Zavřeno 8,3 s']
+    page.click('#save')
+    assert page.evaluate('localStorage.getItem(slot)===saved')
+    page.click('#storageTab')
+    with page.expect_download() as downloaded:
+        page.click('#download')
+    fine_file = downloaded.value.path().read_bytes()
+    assert 4000000 < len(fine_file) < 4400000
+    following = advance(1)
+    page.select_option('#res', value='1')
+    page.set_input_files('#sceneFile', dict(name='fine.fj', mimeType='application/octet-stream',
+                                            buffer=fine_file))
+    page.wait_for_function('m[29]===512')
+    assert page.input_value('#res') == '4' and advance(1) == following
+    page.reload()
+    page.wait_for_selector('body[data-ready="true"]')
+    page.click('#restore')
+    assert page.evaluate('m') == fine
+    for _ in range(4):
+        advance(100)
+    assert page.evaluate('events[0]') == ['Zavřeno 8,3 s', 'Otevřeno 44,9 s']
+    end = advance(100)
+    assert abs(end[4]+end[5]-end[6]) < 1.e-7 and abs(end[5]-207.139301677)<1.e-6
     page.select_option('#res', index=0)
     page.evaluate("by('break').click();by('play').click()")
     advance(15)
@@ -87,6 +116,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     page = open_page(is_mobile=True, has_touch=True, viewport=dict(width=390, height=844))
     assert page.is_disabled('#restore')
     page.tap('#save')
+    page.evaluate("by('pulse').click();by('compare').click()")
+    before = page.evaluate('m')
+    assert not page.evaluate('playing')
+    assert '44,9 s' in page.inner_text('#intervals') and '1,9 s' in page.inner_text('#compareMessage')
+    page.select_option('#sampleCase', value='breach')
+    page.select_option('#sampleRoad', value='C')
+    page.select_option('#sampleLimit', value='30')
+    assert '58,0 s' in page.inner_text('#intervals') and 'neshodují' in page.inner_text('#compareMessage')
+    page.select_option('#sampleCase', value='closed')
+    assert page.inner_text('#intervals').count('Stále volno') == 3
+    page.tap('#dismiss')
+    assert page.evaluate('m') == before
     page.tap('#storageTab')
     page.set_input_files('#sceneFile', dict(name='test.fj', mimeType='application/octet-stream',
                                             buffer=file))
@@ -109,6 +150,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
             page.tap('#'+button)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.locator('#pulse').bounding_box()['height'] >= 44
+        page.tap('#compare')
+        assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#dismiss')
     page.close()
 
     # A browser with storage blocked must still support the in-memory slot.
@@ -126,4 +170,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, two grids, budget, drive, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, comparison, budget, drive, culvert, storage, files, touch and layout')
