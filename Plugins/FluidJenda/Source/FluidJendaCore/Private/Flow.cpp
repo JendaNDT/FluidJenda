@@ -86,7 +86,7 @@ bool Flow::Step(double end)
     if (!(end > time) || !std::isfinite(end) || !(dx > 0) || !std::isfinite(dx) ||
         nx <= 0 || ny <= 0 || cells.size() != next.size() ||
         cells.size() != static_cast<std::size_t>(nx)*ny || !std::isfinite(dry) || dry < 0 ||
-        !std::isfinite(roughness) || roughness < 0) return false;
+        !std::isfinite(downstreamLevel) || !std::isfinite(roughness) || roughness < 0) return false;
     double ax = 0, ay = 0;
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
@@ -98,6 +98,12 @@ bool Flow::Step(double end)
         const double wave = std::sqrt(g*w.h);
         if (nx > 1) ax = std::max(ax, std::abs(speed(w.qx,w.h,dry))+wave);
         if (ny > 1) ay = std::max(ay, std::abs(speed(w.qy,w.h,dry))+wave);
+    }
+    if (openEast) {
+        for (int row = 0; row < ny; ++row) {
+            const double h = std::max(0., downstreamLevel-cells[(row+1)*nx-1].bed);
+            ax = std::max(ax,std::sqrt(g*h));
+        }
     }
     for (const auto& f : sources) {
         if (!(f.end > f.begin) || !std::isfinite(f.begin) || !std::isfinite(f.end) ||
@@ -127,11 +133,14 @@ bool Flow::Step(double end)
                 if (x+1 < nx) {
                     const double q = face<false>(c,cells[i+1],n,next[i+1],dry,k);
                     if (x+1 == section) flow += q*dx*dt;
-                } else if (openEast && c.water.h > 0) {
+                } else if (openEast) {
                     Cell downstream;
                     downstream.bed = c.bed;
                     State unused;
-                    exit += face<false>(c,downstream,n,unused,dry,k)*dx*dt;
+                    downstream.water.h = std::max(0., downstreamLevel-c.bed);
+                    const double amount = face<false>(c,downstream,n,unused,dry,k)*dx*dt;
+                    if (amount < 0) incoming -= amount;
+                    else exit += amount;
                 } else n.qx -= k*p;
                 if (y+1 < ny) face<true>(c,cells[i+nx],n,next[i+nx],dry,k);
                 else n.qy -= k*p;
@@ -143,7 +152,7 @@ bool Flow::Step(double end)
             const double amount = (f.first + (f.last-f.first)*a)*dt;
             if (f.cell < 0) {
                 for (auto& n : next) n.h += amount;
-                incoming += amount*dx*dx*next.size();
+                incoming += amount*dx*dx*static_cast<double>(next.size());
             } else {
                 next[f.cell].h += amount/(dx*dx);
                 incoming += amount;

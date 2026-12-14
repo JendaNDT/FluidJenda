@@ -94,6 +94,128 @@ void rotated()
     for (int j=0;j<m;++j) for (int i=n/2;i<n;++i) v+=x.cells[j*n+i].water.h*.25;
     near(x.crossed,v,1e-9,"cross section");
 }
+void lakes()
+{
+    Flow f(12,7,.5);
+    for (std::size_t i=0;i<f.cells.size();++i) {
+        auto& c=f.cells[i];
+        c.bed = 310.+static_cast<double>(i%8)*.16;
+        c.water.h = std::max(0.,311.-c.bed);
+    }
+    const double v0=f.Volume();
+    double drift=0, motion=0;
+    while (f.time<600) {
+        require(f.Step(600),"T01");
+        for (auto c : f.cells) {
+            const auto w=c.water;
+            if (c.bed>=311) near(w.h,0,1e-12,"dry shore");
+            else {
+                drift=std::max(drift,std::abs(c.bed+w.h-311));
+                motion=std::max(motion,std::hypot(w.qx,w.qy)/w.h);
+            }
+        }
+    }
+    near(f.Volume(),v0,1e-8,"T01 volume");
+    require(drift<.001 && motion<.001,"T01 level and velocity");
+    Flow wave(13,6,1);
+    channel(wave);
+    const double initial=wave.Volume();
+    double budget=0;
+    while (wave.time<600) {
+        require(wave.Step(600),"T02");
+        budget=std::max(budget,std::abs(wave.Volume()-initial));
+        for (auto c:wave.cells) require(c.water.h>=0,"T02 positivity");
+    }
+    require(budget<=initial*.0001,"T02 conservation");
+    std::cout << "T01 drift " << drift << " velocity " << motion << " T02 budget " << budget << '\n';
+    Flow invalid(2,2,1);
+    invalid.cells[2].water.qy=std::numeric_limits<double>::quiet_NaN();
+    require(!invalid.Step(1) && invalid.time==0 && invalid.badCell==2,"bad value rollback");
+}
+void sources()
+{
+    constexpr double rain=.024/3600;
+    for (double dry : {.00001,.0001,.001}) {
+        Flow f(5,4,10);
+        f.dry=dry;
+        f.sources={{0,900,rain,rain}};
+        require(f.Advance(12),"dry rain");
+        near(f.Volume(),.16,1e-6,"T18");
+        require(f.Advance(900),"rain");
+        near(f.Volume(),12,.012,"T03");
+        near(f.added,f.Volume(),1e-8,"rain budget");
+    }
+    for (double frame : {.037,.25}) {
+        Flow f(6,4,5);
+        f.sources={{0,30,0,4,1},{30,60,4,0,1}};
+        while (f.time<60) require(f.Advance(std::min(60.,f.time+frame)),"T04 step");
+        near(f.Volume(),120,.12,"T04");
+        near(f.Volume(),f.added,1e-9,"inlet");
+    }
+    for (double fps : {30.,60.,120.}) {
+        Flow f(4,4,1);
+        f.sources={{.37,.83,1,1,3}};
+        for (int i=1;i<=fps/2;++i) require(f.Advance(i/fps),"T19 before");
+        near(f.Volume(),.13,1e-6,"T19 mid");
+        Flow restored=f;
+        for (int i=static_cast<int>(fps/2)+1;i<=fps;++i) require(f.Advance(i/fps),"T19 after");
+        require(restored.Advance(1),"T19 restore");
+        near(restored.Volume(),.46,1e-6,"T19 restored");
+        near(f.Volume(),.46,1e-6,"T19 continuous");
+    }
+}
+void sinks()
+{
+    std::array<int,3> order{0,1,2};
+    do {
+        for (double first : {2.,10.}) {
+            std::vector<Transfer> jobs;
+            for (int id:order) jobs.push_back({0,static_cast<std::size_t>(id),id==0?8.:6.});
+            require(Allocate(jobs,{10},{first,10,10}),"T16-17");
+            double left=10;
+            for (auto j:jobs) {
+                near(j.accepted,j.destination==0?std::min(first,4.):3.,1e-12,"split");
+                left-=j.accepted;
+            }
+            near(left,first==2?2:0,1e-12,"remaining stock");
+        }
+    } while (std::next_permutation(order.begin(),order.end()));
+    std::vector<Transfer> jobs{{0,0,4},{1,0,6}};
+    require(Allocate(jobs,{4,6},{5}),"shared sink");
+    near(jobs[0].accepted,2,1e-12,"sink limit");
+    near(jobs[1].accepted,3,1e-12,"sink limit");
+}
+void shores()
+{
+    Flow f(6,3,1);
+    f.openEast=true;
+    for (int cycle=0;cycle<10;++cycle) {
+        const double now=f.time;
+        f.sources={{now,now+1,.05,.05}};
+        require(f.Advance(now+1) && f.Volume()>.6,"T06 fill");
+        require(f.Advance(now+180) && f.Volume()<.01,"T06 drain");
+        near(f.Volume()+f.lost,f.added,1e-8,"T06 balance");
+    }
+    for (int tilt:{0,1}) {
+        Flow w(14,8,1);
+        for (int y=0;y<8;++y) for (int x=0;x<14;++x) {
+            auto& c=w.cells[y*14+x];
+            if (x+y*tilt<10) c.water.h=1;
+            if (x+y*tilt==9) {
+                c.east=1.5;
+                if (tilt) c.north=1.5;
+            }
+        }
+        require(w.Advance(20),"T20");
+        for (int y=0;y<8;++y) for (int x=0;x<14;++x)
+            if (x+y*tilt>=10) near(w.cells[y*14+x].water.h,0,0,"T20 no leak");
+    }
+    Flow back(6,3,1);
+    back.openEast=true;
+    back.downstreamLevel=.5;
+    require(back.Advance(4) && back.Volume()>0,"downstream backwater");
+    near(back.Volume(),back.added-back.lost,1e-9,"backwater budget");
+}
 }
 int main(int argc,char** argv)
 {
@@ -101,5 +223,9 @@ int main(int argc,char** argv)
     std::string_view s(argv[1]);
     if (s=="Breach") breach();
     else if (s=="Rotated") rotated();
+    else if (s=="Lakes") lakes();
+    else if (s=="Sources") sources();
+    else if (s=="Sinks") sinks();
+    else if (s=="Shores") shores();
     else return 2;
 }

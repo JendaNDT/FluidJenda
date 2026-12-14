@@ -37,6 +37,7 @@ public:
     double time = 0, added = 0, lost = 0;
     double roughness = 0, dry = 1.e-10;
     bool openEast = false;
+    double downstreamLevel = -1.e100; // stage at rest, below bed by default (free outlet)
     int section = -1; // x index of first column to the right of a gauged cross section
     double crossed = 0;
     std::size_t steps = 0, evaluations = 0, retries = 0, badCell = 0;
