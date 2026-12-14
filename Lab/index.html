@@ -66,9 +66,28 @@ nav{gap:7px}
 @media(min-width:1000px){.mainpanel{display:grid;grid-template-rows:auto 1fr}.grid{align-items:stretch}aside{display:flex;flex-direction:column}#stats{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}#chart{height:calc(100% - 50px);min-height:115px;max-height:202px}}
 @media(max-width:999px){.grid{grid-template-columns:1fr}.mainpanel{display:contents}aside{grid-row:2;display:grid;grid-template-columns:1fr 1fr}#stats{grid-column:span 2}section.baseline{margin-top:0}.foot{display:block}}
 @media(max-width:620px){.brand small,.meta{display:none}header{height:60px;margin-bottom:10px}.brand{font-size:18px;gap:6px}.brand svg{width:26px}nav button{padding:6px 9px;font-size:12px;min-height:33px}h1{font-size:22px}.controls,.maphead{padding:10px}#state{margin-right:3px}#clock{font-size:16px}.controls{gap:8px}.controls button,#speeds button{padding:4px 8px}#play{min-width:85px}.grid{gap:10px}aside{display:block}aside>div{padding:14px}.charthead{padding:13px 10px 0}main,header{width:96vw}#chart{height:136px}#notice{display:none}}
+button,select{touch-action:manipulation}
+@media (pointer:coarse),(max-width:620px){
+ button,select,nav button,#speeds button{min-height:44px}
+ select{font-size:16px}
+ #gate{min-height:32px;margin:6px 0 10px}
+ #speeds button{min-width:44px}
+}
+@media(max-width:620px){
+ .controls .buttons{flex:1 1 100%;gap:6px}
+ .controls .buttons>button{flex:auto}
+ #speeds{flex:1}
+ #speeds button{flex:1}
+ aside>div:first-child{display:flex;flex-direction:column}
+ #pulse{order:-1;background:var(--mint);color:#102d2b;font-size:15px;margin:0 0 10px!important}
+ #open{background:#21343b;color:var(--text);border-color:#42565d}
+ nav:has(#notice:not(:empty)) #notice{display:block;position:absolute;top:56px;right:4vw;background:#142833;padding:6px 10px;border-radius:6px;z-index:2}
+ header{min-height:60px;height:auto;flex-wrap:wrap;gap:4px;padding-block:6px}
+}
 </style>
 </head>
 <body>
+<noscript>Pro spuštění simulace otevři tento odkaz v Safari nebo v Chromu s povoleným JavaScriptem.</noscript>
 <div id="fail" role="alert" hidden></div>
 <header><div class="brand"><svg width="37" height="32" viewBox="0 0 38 32" fill="none" stroke="#86e5ce" stroke-width="3.3" stroke-linecap="round"><path d="M3 9Q11 2 19 8T35 7 M3 17Q11 10 19 16T35 15 M3 25Q11 18 19 24T35 23"/></svg>FluidJenda <small>Vodní laboratoř</small></div>
 <nav><span id="notice" role="status"></span><button id="save">Uložit stav</button><button id="restore" disabled>Načíst stav</button></nav></header>
@@ -172,9 +191,13 @@ function trail(c,path,w=23){
  line(c,path,'#3f433380',w+8);line(c,path,'#8a7959',w+3);line(c,path,'#d7c49b',w);
  line(c,path,'#f3e5be',2,[9,15])
 }
+function rounded(c,x,y,w,h,r){
+ if(c.roundRect)c.roundRect(x,y,w,h,r);
+ else c.rect(x,y,w,h)
+}
 function marker(x,y,name,val,offset){
  const c=ctx,X=x*pix,Y=y*pix;
- const scale=clamp(890/map.clientWidth,1,1.45);
+ const scale=clamp(890/map.clientWidth,1,1.88);
  c.save();c.translate(X,Y);
  c.scale(scale,scale);
  const p=offset;
@@ -182,7 +205,7 @@ function marker(x,y,name,val,offset){
  c.fillStyle='#fbfbf4';c.beginPath();c.arc(0,0,6,0,7);c.fill();
  c.fillStyle='#0d2028ef';c.font='600 22px system-ui';c.textAlign='center';
  const width=Math.max(c.measureText(name).width,100)+34;
- c.beginPath();c.roundRect(-width/2,p-35,width,70,12);c.fill();
+ c.beginPath();rounded(c,-width/2,p-35,width,70,12);c.fill();
  c.fillStyle='white';c.fillText(name,0,p-6);
  c.fillStyle='#8fead6';c.font='650 22px system-ui';c.fillText(val,0,p+21);c.restore();
 }
@@ -235,7 +258,7 @@ function drawMap(){
  marker(19,32,'A · Nádrž',fmt(m[1],2)+' m',-90);
  marker(65,36,'B · Brod',fmt(m[2]*100)+' cm',-102);
  marker(102,25,'C · Objížďka',fmt(m[3]*100)+' cm',106);
- c.save();c.translate(36*pix,14*pix);c.fillStyle='#152526e8';c.beginPath();c.roundRect(-46,-22,92,42,10);c.fill();
+ c.save();c.translate(36*pix,14*pix);c.fillStyle='#152526e8';c.beginPath();rounded(c,-46,-22,92,42,10);c.fill();
  c.fillStyle='#ffe2a6';c.textAlign='center';c.font='650 22px system-ui';c.fillText('Hráz',0,7);c.restore();
  c.fillStyle='#0c191dbf';c.fillRect(24,map.height-62,170,44);c.fillStyle='white';c.font='500 18px system-ui';c.fillText('10 m',36,map.height-39);
  c.fillRect(36,map.height-34,120,3);
@@ -330,11 +353,12 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-let previous=0;
-function start(){
+let previous=0,noticeTimeout;
+async function start(){
  const stub=()=>8;
- const wasm=new WebAssembly.Module(Uint8Array.from(atob('__WASM__'),x=>x.charCodeAt(0)));
- sim=new WebAssembly.Instance(wasm,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}}).exports;
+ const bytes=Uint8Array.from(atob('__WASM__'),x=>x.charCodeAt(0));
+ const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
+ sim=instance.exports;
  sim._initialize();hill();reset();
  by('play').onclick=()=>{playing=!playing;elapsed=0;update()};
  by('step').onclick=()=>{run(1);update()};by('reset').onclick=reset;
@@ -349,13 +373,18 @@ function start(){
   rate=parseInt(b.textContent);for(const q of by('speeds').children)q.setAttribute('aria-pressed',q===b);
  };
  by('save').onclick=()=>{sim.save();saved={stopAt,events:events.map(e=>e.slice()),points:points.slice(),profile:by('profile').selectedIndex};
-  by('notice').textContent='Uloženo v '+fmt(m[0])+' s';update()};
+  by('notice').textContent='Uloženo v '+fmt(m[0])+' s';
+  clearTimeout(noticeTimeout);noticeTimeout=setTimeout(()=>by('notice').textContent='',2500);update()};
  by('restore').onclick=()=>{if(!saved)return;sim.restore();stopAt=saved.stopAt;events=saved.events.map(e=>e.slice());points=saved.points.slice();playing=false;elapsed=0;
   by('profile').selectedIndex=saved.profile;measure();update()};
  window.addEventListener('resize',update);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=false;update()}});
  previous=performance.now();requestAnimationFrame(frame)
 }
-try{start()}catch(e){error('Tato ukázka vyžaduje prohlížeč s WebAssembly. '+e.message)}
+by('state').textContent='Načítání…';
+start().then(()=>{document.body.dataset.ready='true'}).catch(e=>{
+ by('state').textContent='Nenačteno';
+ error('Simulaci se nepodařilo spustit. Otevři odkaz přímo v Safari nebo v Chromu s podporou WebAssembly. '+e.message)
+})
 </script>
 </body></html>

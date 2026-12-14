@@ -14,6 +14,7 @@ with sync_playwright() as driver:
     def advance(ticks):
         return page.evaluate('(n) => {for(let i=0;i<n;++i) run(1);update();return m}', ticks)
 
+    page.wait_for_selector('body[data-ready="true"]')
     assert page.locator('#fail').is_hidden()
     page.click('#step')
     assert page.evaluate('m[0]') == 0.1
