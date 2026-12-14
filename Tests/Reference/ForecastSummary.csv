@@ -1,0 +1,13 @@
+mode,grid,limit_cm,runs,passed,false_pass,false_stop,current_disagrees,different_wheel,max_depth_error_m,max_time_error_s,max_position_error_m
+auto,coarse,20,601,258,0,0,189,0,0,0,0
+auto,coarse,30,601,312,0,0,199,0,0,0,0
+auto,parent,20,601,257,0,0,182,0,0,0,0
+auto,parent,30,601,304,0,0,190,0,0,0,0
+auto,fine,20,601,259,0,0,182,0,0,0,0
+auto,fine,30,601,305,0,0,191,0,0,0,0
+fixed,coarse,20,601,258,0,0,189,0,0,0,0
+fixed,coarse,30,601,312,0,0,199,0,0,0,0
+fixed,parent,20,601,257,0,0,182,0,0,0,0
+fixed,parent,30,601,304,0,0,190,0,0,0,0
+fixed,fine,20,601,259,0,0,182,0,0,0,0
+fixed,fine,30,601,305,0,0,191,0,0,0,0

@@ -66,6 +66,6 @@ python3 Tests/Reference/CompareDrives.py Mereni/prujezdy/auto Mereni/prujezdy/fi
 | `wheels.csv` | Souběžné hloubky kol při startu, po 0,1 s, při maximech jednotlivých kol a při zastavení. Zbylé mezikroky se vyhodnocují za běhu. Poloha středu je v `y_m`. |
 | `DriveTrace.csv` | Data pro mobil. Sloupce `fl_m` až `rr_m` obsahují maxima každého kola. Sloupce s předponou `at_` zachycují současné hloubky v okamžiku celkového maxima. |
 
-## Další vývoj
+## Navazující zkouška
 
-Vyhodnotit odjezd teď pomocí zkušební jízdy nad kopií stavu na dalších 12 s. Ukázat předpoklad dalšího ovládání hráze, změřit čas výpočtu a ověřit předpovědi na této sérii. Živá scéna musí zůstat beze změny. Při zásahu do hráze nebo terénu musí stará předpověď pozbýt platnosti.
+[Předpověď průjezdu na 12 sekund](E04-predpoved.md) používá tuto sérii ke kontrole výsledku, času, polohy a hloubek pod koly. V živém Údolí počítá také objížďku C.

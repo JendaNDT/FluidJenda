@@ -36,6 +36,55 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     def advance(ticks):
         return page.evaluate('(n) => {for(let i=0;i<n;++i) run(1);update();return m}', ticks)
 
+    # Stop exactly one second into the pulse. The ford is still open, but
+    # a departing vehicle will meet the wave before reaching the far bank.
+    page = open_page(is_mobile=True, has_touch=True, viewport=dict(width=320, height=640))
+    page.tap('#driveTab')
+    page.evaluate("by('pulse').click();by('play').click()")
+    advance(10)
+    page.tap('#save')
+    page.tap('#forecast')
+    page.wait_for_selector('#outlook')
+    assert page.evaluate('serialize()===saved && localStorage.getItem(slot)===saved && m[0]===1 && !playing')
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && by('driveC').classList.contains('primary')")
+    assert page.inner_text('#statusB') == 'Volno' and page.inner_text('#forecastChoice') == 'Zvolit objížďku C'
+    assert '8,40' in page.inner_text('#forecastB') and '26,93' in page.inner_text('#peakB')
+    assert 'Projede' in page.inner_text('#forecastC') and '20,0' in page.inner_text('#forecastInfo')
+    page.select_option('#profile', index=1)
+    assert '8,80' in page.inner_text('#forecastB') and '31,09' in page.inner_text('#peakB')
+    page.select_option('#profile', index=0)
+    page.evaluate("by('driveB').click();by('play').click()")
+    assert page.is_hidden('#outlook') and page.is_disabled('#forecast')
+    actual = advance(120)
+    assert actual[22] == 3 and abs(actual[25]-41.6) < 1e-8 and actual[27] == 9.4 and actual[28] == 3
+    assert page.is_enabled('#forecast')
+    # Stale jobs must also disappear on edits made before their first reply.
+    page.evaluate("by('forecast').click();by('forecast').click()")
+    assert page.is_hidden('#forecastProgress') and page.is_hidden('#outlook')
+    for action in ["editRoad(60,true)", "by('gate').dispatchEvent(new Event('input'))",
+                   "by('step').click()", "by('reset').click()", "by('restore').click()"]:
+        page.evaluate("by('forecast').click();" + action)
+        assert page.evaluate("by('forecastProgress').hidden && by('outlook').hidden")
+    page.tap('#driveTab')
+    page.tap('#forecast')
+    page.wait_for_selector('#outlook')
+    assert '8,40' in page.inner_text('#forecastB')
+    page.evaluate("editRoad(60,false)")
+    assert page.is_hidden('#outlook')
+    page.evaluate("by('reset').click();by('break').click();by('forecast').click()")
+    page.wait_for_selector('#outlook')
+    assert 'Průrva' in page.inner_text('#forecastInfo') and page.evaluate('!playing && m[0]===0')
+    page.select_option('#res', value='2')
+    assert page.is_hidden('#outlook')
+    page.evaluate("by('pulse').click();by('forecast').click()")
+    page.wait_for_selector('#outlook')
+    assert '50 cm' in page.inner_text('#forecastInfo') and 'objížďku' in page.inner_text('#forecastChoice')
+    page.select_option('#profile', index=1)
+    assert 'brodem' in page.inner_text('#forecastChoice')
+    page.tap('#step')
+    assert page.is_hidden('#outlook')
+    page.close()
+
     page = open_page()
     page.click('#step')
     assert page.evaluate('m[0]') == 0.1
@@ -257,4 +306,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, culvert, storage, files, touch and layout')

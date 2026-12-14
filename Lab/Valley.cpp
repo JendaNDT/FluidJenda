@@ -210,7 +210,7 @@ void Valley::UpdateBreach()
     }
 }
 
-bool Valley::Tick()
+bool Valley::Tick(const Observer& observe)
 {
     auto& f=field;
     const double end=(tick+1)*.1;
@@ -224,6 +224,7 @@ bool Valley::Tick()
         gate=opening+std::clamp(target-opening,-change,change);
         if (std::abs(gate-target)<1.e-12) gate=target;
         MoveWater(f.time-old);
+        if (observe && !observe(f)) return false;
         drive.Advance(startY,start,end,f.time,f.dx,[&]() { CheckWheels(); return true; });
     }
     ++tick;

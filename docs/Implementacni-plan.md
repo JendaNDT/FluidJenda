@@ -180,7 +180,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Vliv dna](protokoly/E04-dno.md)** · Po zjemnění výpočtu vody na původním dně se nízkému vozu otevřel brod ve 44,7 s, po zjemnění dna ve 44,4 s. Výsledek potvrdil i pevný krok 4 ms. Při sjednocení dna, časového kroku a ploch přítoku i měření zbývá mezi sítěmi rozdíl otevření 0,2 s.
 
-**[Automatické průjezdy E04.3](protokoly/E04-prujezdy.md)** · Dva profily a tři varianty brodu při 601 odjezdech v každém ze dvou režimů časového kroku daly 7 212 jízd. Výběr sítě změnil výsledek u dvou odjezdů nízkého a osmi odjezdů vysokého vozu. Ověřit předpověď na dalších 12 s nad kopií stavu. Porovnat její rozhodnutí, cenu a dobu platnosti s uloženými jízdami.
+**[Automatické průjezdy E04.3](protokoly/E04-prujezdy.md)** · Dva profily a tři varianty brodu při 601 odjezdech v každém ze dvou režimů časového kroku daly 7 212 jízd. Výběr sítě změnil výsledek u dvou odjezdů nízkého a osmi odjezdů vysokého vozu.
+
+**[Předpověď na 12 sekund](protokoly/E04-predpoved.md)** · Laboratoř před odjezdem vyhodnotí B i C na kopii scény. Změna času, hráze či terénu výhled zruší. V kontrolním výřezu se všech 7 212 předpovědí shodlo se zaznamenanými jízdami po stejné síti. V celém Údolí se už při odjezdu v okamžiku otevření výpusti liší výsledky mezi sítěmi 1 m, 50 cm a 25 cm. Další zkouška má porovnat obě trasy na těchto sítích v celém rozsahu odjezdů a označit intervaly s rozdílným výsledkem.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

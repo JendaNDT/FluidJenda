@@ -1,9 +1,11 @@
 #include "Channel.h"
+#include "Forecast.h"
 #include <memory>
 
 namespace
 {
 std::unique_ptr<Lab::Valley> sim;
+std::unique_ptr<Lab::ValleyForecast> forecast;
 std::vector<std::uint8_t> bytes;
 double metrics[30];
 float map[Lab::Valley::MaxCells*4];
@@ -59,6 +61,36 @@ int unpack() {
     if (!restored) return 0;
     sim=std::move(restored);
     return 1;
+}
+// A worker supplies the checkpoint via buffer(). It never needs a live sim.
+int forecastStart()
+{
+    forecast.reset();
+    auto copy=Lab::Valley::Decode(bytes);
+    if (!copy || copy->drive.phase==Lab::Drive::Moving) return 0;
+    forecast=std::make_unique<Lab::ValleyForecast>(std::move(*copy));
+    return Lab::RouteForecast::Horizon;
+}
+
+const double* forecastStep()
+{
+    if (!forecast || !forecast->Step()) return nullptr;
+    metrics[0]=forecast->Elapsed();
+    if (forecast->Elapsed()==Lab::RouteForecast::Horizon) {
+        double* out=metrics+1;
+        for (int p=0;p<2;++p) for (int r=0;r<2;++r) {
+            const auto* prediction=forecast->Result(r,p);
+            if (!prediction) return nullptr;
+            const auto& d=prediction->car;
+            *out++=d.phase==Lab::Drive::Stopped;
+            *out++=prediction->endTime;
+            *out++=d.y-Lab::Drive::Start;
+            *out++=d.peak;
+            *out++=d.peakTime;
+            *out++=d.wheel;
+        }
+    }
+    return metrics;
 }
 const double* measure()
 {

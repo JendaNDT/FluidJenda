@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 
 namespace Lab
@@ -65,7 +66,9 @@ public:
     void Breach();
     bool SetRoad(int heightCm, bool withCulvert);
     bool StartDrive(int route, int profile);
-    bool Tick(); // one tenth of a simulated second, independent of rendering
+    // One tenth of a second. Sample only after all water transfers in a substep.
+    using Observer=std::function<bool(const FluidJenda::Flow&)>;
+    bool Tick(const Observer& observe={});
     std::vector<std::uint8_t> Encode() const;
     static std::unique_ptr<Valley> Decode(const std::vector<std::uint8_t>& bytes);
 private:

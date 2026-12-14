@@ -188,6 +188,19 @@ button,select{touch-action:manipulation}
  #tripCount,#tripLabels{font-size:11px}
  #wheelCard{padding:9px}#tripStatus,.wheelValues b{font-size:13px}
 }
+#forecast{width:100%;margin-top:12px;min-height:44px;background:#133434;color:var(--mint);border-color:#49887d}
+#forecast:hover{background:#1b4545}
+#forecastInfo{margin:7px 0 0;line-height:1.4}
+#forecastProgress{width:100%;accent-color:var(--mint);height:8px;margin-top:8px}
+#outlook{padding:12px;margin:10px 0 0;background:#0d1e22;border:1px solid #335054;border-radius:12px}
+#outlook h3{margin:4px 0 2px;font-size:19px}
+#outlook .leg{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);font-size:14px}
+#outlook .leg .row{flex-wrap:wrap}
+#outlook small{display:block;margin-top:3px}
+#outlook .label{font-size:10px}
+#forecastTime{font-size:12px;color:var(--muted)}
+#drivePanel .now{margin:14px 0 0}
+#drivePanel .now+.buttons{margin-top:7px}
 </style>
 </head>
 <body>
@@ -247,7 +260,17 @@ button,select{touch-action:manipulation}
 <div id="drivePanel" hidden>
 <label for="profile"><b>Zkušební jízda</b></label>
 <div id="vehicle"></div>
-<div class="buttons wide"><button id="driveB" class="primary">B · Brod<span id="statusB"></span></button><button id="driveC">C · Objížďka<span id="statusC"></span></button></div>
+<button id="forecast" aria-controls="outlook">Předpovědět průjezd · 12 s</button>
+<progress id="forecastProgress" max="120" value="0" aria-label="Průběh předpovědi" hidden></progress>
+<div id="outlook" role="status" hidden>
+ <div class="row"><span class="label">Předpověď</span><span id="forecastTime"></span></div>
+ <h3 id="forecastChoice"></h3>
+ <div class="leg"><div class="row"><b>B · Brod</b><strong id="forecastB"></strong></div><small id="peakB"></small></div>
+ <div class="leg"><div class="row"><b>C · Objížďka</b><strong id="forecastC"></strong></div><small id="peakC"></small></div>
+</div>
+<p class="small" id="forecastInfo" aria-live="polite"></p>
+<div class="label now">Vyjet · stav při odjezdu</div>
+<div class="buttons wide"><button id="driveB">B · Brod<span id="statusB"></span></button><button id="driveC">C · Objížďka<span id="statusC"></span></button></div>
 <div id="driveState" role="status"></div>
 <progress id="travel" max="48" value="0" aria-label="Ujetá vzdálenost"></progress>
 <p id="driveReport" class="small"></p>
@@ -583,6 +606,7 @@ function displayRoad(){
  'Otvor 3 × 0,4 m pod náspem. Záporný průtok znamená, že se voda vrací k hrázi.'
 }
 function displayDrive(){
+ forecastUI.render();
  const phase=m[22],name=m[23]?'C':'B';
  for(const [r,route] of ['B','C'].entries()){
   const closed=m[10+2*by('profile').selectedIndex+r]===1;
@@ -673,6 +697,7 @@ function fileControls(){
  }
 }
 function update(){
+ if(playing)forecastUI.invalidate();
  displayRoad();displayDrive();
  const p=by('profile').selectedIndex, closed=m[10+2*p],detour=m[11+2*p],status=closed?(detour?2:1):0;
  by('clock').textContent=fmt(m[0])+' s';
@@ -691,9 +716,9 @@ function update(){
  by('pulse').textContent=m[17]?'Zavření za '+fmt(m[17]-m[0])+' s':'Otevřít na 20 s';
  const evt=events[p]||[];
  by('change').textContent=evt.length?evt.join('  ·  '):'Brod se otevře po 2 s pod '+(p?27:17)+' cm.';
- by('recommend').textContent=['Projet brodem','Zvolit objížďku','Počkat'][status];
+ by('recommend').textContent=['Brod je volný','Volná objížďka','Počkat'][status];
  by('recommend').style.color=colors[status];
- by('explain').textContent=['Brod je pro vybraný vůz průjezdný.','Brod je uzavřený. Trasa C je volná.','Obě trasy jsou uzavřené.'][status];
+ by('explain').textContent=['Během jízdy se může hladina změnit.','Brod je uzavřený. Trasa C je volná.','Obě trasy jsou uzavřené.'][status];
  if(closed && m[2]*100<(p?30:20))by('explain').textContent='Čeká se na 2 s pod '+(p?27:17)+' cm.';
  for(const [id,bad] of [['bd',closed],['cd',detour]]){
   by(id).style.background=colors[bad?2:0];
@@ -703,10 +728,13 @@ function update(){
  drawMap();graph()
 }
 function measure(){
+ // All successful mutations (including restore and edits at the same time)
+ // refresh the measured state. Drop both pending and displayed forecasts.
+ forecastUI.invalidate();
  m=Array.from(new Float64Array(sim.memory.buffer,sim.measure(),30))
 }
 function run(n){
- if(!sim.advance(n))throw Error('Výpočet se zastavil. Obnov scénu tlačítkem Reset.');
+ if(!sim.advance(n)){forecastUI.invalidate();throw Error('Výpočet se zastavil. Obnov scénu tlačítkem Reset.')}
  const prev=m;
  measure();
  if(prev&&n)for(let p=0;p<2;++p){
@@ -785,6 +813,7 @@ function compareGrids(){
   for(const sample of samples)append(tr,'td',fmt(sample[key],places))
  }
 }
+__FORECAST_SCRIPT__
 __DRIVE_SCRIPT__
 __FORD_SCRIPT__
 function setupComparison(module){
@@ -805,7 +834,7 @@ async function start(){
  const {instance,module}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
  sim=instance.exports;
  try{saved=localStorage.getItem(slot)}catch{}
- sim._initialize();hill();reset();fileControls();setupComparison(module);
+ sim._initialize();forecastUI=setupForecast(module);hill();reset();fileControls();setupComparison(module);
  for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>selectTab(b.id);
  by('height').onchange=e=>editRoad(+e.target.value,m[19]&&+e.target.value>=60);
  by('pipe').onclick=()=>editRoad(m[18],!m[19]);

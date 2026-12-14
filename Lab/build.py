@@ -89,7 +89,7 @@ def drive_data():
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
-exports = 'fordStep reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
+exports = 'forecastStart forecastStep fordStep reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
 subprocess.run([sys.executable, '-m', 'ziglang', 'c++', '-target', 'wasm32-wasi',
                 '-std=c++17', '-O3', '-s', '-fno-exceptions', '-fno-rtti', '-mexec-model=reactor',
                 '-DFLUIDJENDACORE_API=', '-I', core / 'Public',
@@ -105,5 +105,7 @@ template = template.replace('__FORD_SCRIPT__', ford.replace('__FORD_DATA__', for
 drives = (lab / 'Drives.js').read_text(encoding='utf-8')
 assert template.count('__DRIVE_SCRIPT__') == drives.count('__DRIVE_DATA__') == 1
 template = template.replace('__DRIVE_SCRIPT__', drives.replace('__DRIVE_DATA__', drive_data()))
+assert template.count('__FORECAST_SCRIPT__') == 1
+template = template.replace('__FORECAST_SCRIPT__', (lab / 'Forecast.js').read_text(encoding='utf-8'))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))
 (out / 'FluidJenda.html').write_text(compiled, encoding='utf-8')

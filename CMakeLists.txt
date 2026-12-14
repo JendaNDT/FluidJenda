@@ -48,6 +48,14 @@ if(BUILD_TESTING)
     add_executable(DriveRuns EXCLUDE_FROM_ALL Tests/Reference/DriveRuns.cpp Lab/Valley.cpp Lab/Channel.cpp)
     target_include_directories(DriveRuns PRIVATE Lab)
     target_link_libraries(DriveRuns PRIVATE FluidJendaCore)
+    add_executable(ForecastTests Tests/Core/ForecastTests.cpp Lab/Valley.cpp Lab/Checkpoint.cpp)
+    target_include_directories(ForecastTests PRIVATE Lab)
+    target_link_libraries(ForecastTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Forecast COMMAND ForecastTests)
+
+    add_executable(ForecastRuns EXCLUDE_FROM_ALL Tests/Reference/ForecastRuns.cpp Lab/Valley.cpp Lab/Channel.cpp)
+    target_include_directories(ForecastRuns PRIVATE Lab)
+    target_link_libraries(ForecastRuns PRIVATE FluidJendaCore)
     # The full minute of departures takes several minutes of CPU time.
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
@@ -58,5 +66,13 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareDrives.py"
                     "${drive_root}/auto" "${drive_root}/fixed" --out "${drive_root}/report" --check
             DEPENDS DriveRuns USES_TERMINAL VERBATIM)
+        set(forecast_root "${CMAKE_CURRENT_BINARY_DIR}/forecast")
+        add_custom_target(CheckForecasts
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${forecast_root}"
+            COMMAND $<TARGET_FILE:ForecastRuns> "${forecast_root}/auto.csv"
+            COMMAND $<TARGET_FILE:ForecastRuns> --fixed "${forecast_root}/fixed.csv"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareForecasts.py"
+                    "${forecast_root}" "${drive_root}" --out "${forecast_root}/report"
+            DEPENDS ForecastRuns CheckDrives USES_TERMINAL VERBATIM)
     endif()
 endif()
