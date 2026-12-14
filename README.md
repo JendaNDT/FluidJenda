@@ -4,6 +4,12 @@ Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody,
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## Vývoj pluginu
+
+**[Implementační plán E01–E13](docs/Implementacni-plan.md)** rozepisuje úkoly, jejich závislosti a podmínky převzetí. Začíná [měrkou známé hladiny v E01](docs/Implementacni-plan.md#e01). První hratelnou zkouškou je [volba mezi brodem a objížďkou v E04](docs/Implementacni-plan.md#e04).
+
+Plán zachovává původních 15 testů, rozšiřuje T05 o měření času příchodu vody a přidává sedm scénářů T16–T22. Viz [přehled testů](docs/Implementacni-plan.md#testy) a [srovnání obou metod v Pythonu](docs/Implementacni-plan.md#mereni).
+
 ## Kde začít
 
 | Zajímá mě | Kapitoly |
