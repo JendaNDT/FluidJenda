@@ -186,7 +186,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Spolehlivost volby trasy](protokoly/E04-spolehlivost.md)** · V celém Údolí proběhlo 21 636 jízd na třech sítích. U výpusti a průrvy se volba lišila ve 144 z 2 404 porovnání. U zavřené hráze se všech 1 202 voleb shodovalo. Laboratoř označuje nejisté intervaly pro obě trasy a oba profily.
 
-**[Celé Údolí na 12,5 cm](protokoly/E04-udoli-125.md)** · Z 24 sporných odjezdů se síť 12,5 cm v 19 případech shodla s 25 cm a v pěti s 50 cm. Mezi 25 a 12,5 cm se celkem změnilo 33 voleb trasy z 2 404 odjezdů s vlnou. Z toho 22 připadá na objížďku po průrvě u nízkého vozu. Při odjezdech 57,6–59,8 s porovnat nepřerušené odečty pod všemi koly ve stejných místech a časech, aby se oddělil vliv vzorkování a vývoje vlny.
+**[Celé Údolí na 12,5 cm](protokoly/E04-udoli-125.md)** · Z 24 sporných odjezdů se síť 12,5 cm v 19 případech shodla s 25 cm a v pěti s 50 cm. Mezi 25 a 12,5 cm se celkem změnilo 33 voleb trasy z 2 404 odjezdů s vlnou. Z toho 22 připadá na objížďku po průrvě u nízkého vozu.
+
+**[Hloubky pod koly na objížďce](protokoly/E04-objizdka.md)** · Při odečtu na stejné ploše 25 × 25 cm zbývá 17 z 22 neshod. Interpolace mezi středy buněk vede k 26 neshodám. Zachovat stávající pravidlo jízdy. Na síti 12,5 cm zopakovat průrvu s výškami dna pod hrází převzatými z 25 cm a změřit vliv této jediné změny.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

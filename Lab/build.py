@@ -140,6 +140,35 @@ def reliability_data():
                       allow_nan=False, separators=(',', ':'))
 
 
+def bypass_data():
+    """Only peaks and simultaneous samples are needed on the phone."""
+    cases = {m: {g: [] for g in (250, 125)} for m in ('cell', 'linear', 'area')}
+    path = root/'Tests/Reference/BypassPeaks.csv'
+    with path.open(encoding='utf-8', newline='') as source:
+        for row in csv.DictReader(source):
+            series = cases[row['method']][int(row['grid_mm'])]
+            if int(row['start_tick']) != 540+len(series):
+                raise ValueError('Missing or duplicated bypass run')
+            peaks = [float(row[w+'_m']) for w in ('fl', 'fr', 'rl', 'rr')]
+            matched = [float(row['matched_'+w+'_m']) for w in ('fl', 'fr', 'rl', 'rr')]
+            step, hit = int(row['peak_step']), int(row['hit_step'])
+            if not (all(0 <= v <= h < 100 for v, h in zip(matched, peaks))
+                    and 0 <= step <= 4800 and -1 <= hit <= step
+                    and (hit >= 0) == (max(peaks) >= .2)
+                    and peaks[int(row['wheel'])] == max(peaks) == float(row['peak_m'])):
+                raise ValueError('Inconsistent bypass peak')
+            series.append(dict(peak=peaks, matched=matched, step=step, hit=hit,
+                               anchor=int(row['matched_step'])))
+    for grids in cases.values():
+        for series in grids.values():
+            if len(series) != 61 or any(r['anchor'] != ref['step']
+                    for r, ref in zip(series, cases['cell'][125])):
+                raise ValueError('Mismatched bypass sample time')
+    if cases['cell'][250] != cases['area'][250]:
+        raise ValueError('Inconsistent 25 cm area')
+    return json.dumps(cases, allow_nan=False, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
@@ -162,6 +191,9 @@ template = template.replace('__DRIVE_SCRIPT__', drives.replace('__DRIVE_DATA__',
 study = (lab / 'Reliability.js').read_text(encoding='utf-8')
 assert template.count('__RELIABILITY_SCRIPT__') == study.count('__RELIABILITY_DATA__') == 1
 template = template.replace('__RELIABILITY_SCRIPT__', study.replace('__RELIABILITY_DATA__', reliability_data()))
+bypass = (lab / 'Bypass.js').read_text(encoding='utf-8')
+assert template.count('__BYPASS_SCRIPT__') == bypass.count('__BYPASS_DATA__') == 1
+template = template.replace('__BYPASS_SCRIPT__', bypass.replace('__BYPASS_DATA__', bypass_data()))
 assert template.count('__FORECAST_SCRIPT__') == 1
 template = template.replace('__FORECAST_SCRIPT__', (lab / 'Forecast.js').read_text(encoding='utf-8'))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))

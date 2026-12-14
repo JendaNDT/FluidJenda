@@ -242,6 +242,27 @@ button,select{touch-action:manipulation}
 #gridNote{font-size:13px;color:var(--muted);margin:10px 0}
 #gridExplanation{margin:9px 0 13px;font-size:14px;padding:10px 12px;background:#0e1e24;border-radius:9px}
 @media(max-width:355px){#gridVerdict,#gridPeriods button{font-size:12px}#gridTime{font-size:18px}}
+#bypassStudy .fordRanges{margin-bottom:6px}
+#bypassStudy .fordRanges button{min-height:44px}
+#bypassStudy .row{gap:6px}
+#bypassMethod{min-height:38px;margin-bottom:7px}
+#bypassTime{font-weight:680;font-size:19px}
+#bypassPlot{width:100%;display:block;background:#0e1e24;border-radius:10px;touch-action:pan-y}
+#bypassTick{width:100%;min-width:0;margin:0;height:44px;accent-color:var(--mint)}
+#bypassStudy .stop{color:var(--alert)}
+#bypassStudy .pass{color:var(--mint)}
+#bypassStudy .key{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--mint)}
+#bypassStudy .fine{background:var(--sand);border-radius:1px}
+#bypassSummary button{min-height:44px;width:100%;padding:5px 6px}
+#bypassSummary td,#bypassWheels td{white-space:nowrap;min-width:27%}
+#bypassSummary td:nth-child(2){padding-right:5px}
+#bypassStudy .note{font-size:13px;border-radius:9px;padding:10px;margin:9px 0;background:#0e1e24}
+#bypassStudy h3{margin-top:15px}
+#bypassWheels .focus{background:#203d40}
+#bypassWheels .focus th{color:var(--text)}
+#bypassWheels th,#bypassWheels td{padding-inline:3px}
+#bypassMoment{margin:8px 0}
+#bypassStudy [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -362,7 +383,47 @@ button,select{touch-action:manipulation}
 <div class="fordRanges" role="group" aria-label="Co porovnat v Údolí">
 <button id="showStatus" aria-controls="statusStudy" aria-pressed="true">Stav cest</button>
 <button id="showDepartures" aria-controls="departureStudy" aria-pressed="false">Odjezdy</button>
+<button id="showBypass" aria-controls="bypassStudy" aria-pressed="false">Objížďka</button>
 </div>
+<div id="bypassStudy" hidden>
+ <div class="row"><strong>Průrva · Objížďka C</strong><span class="small">Nízký vůz · 20 cm</span></div>
+ <div id="bypassMethods" class="fordRanges" role="group" aria-label="Způsob měření vody nad mostovkou">
+  <button data-method="cell" aria-pressed="true">Buňka</button>
+  <button data-method="linear" aria-pressed="false">Interpolace</button>
+  <button data-method="area" aria-pressed="false">Plocha 25 cm</button>
+ </div>
+ <p class="small" id="bypassMethod"></p>
+ <div class="row"><label for="bypassTick">Odjezd <output id="bypassTime" for="bypassTick"></output></label><span class="small">Maximum za 12 s · cm</span></div>
+ <svg id="bypassPlot" viewBox="0 0 340 142" role="img" aria-label="Největší hloubka pod koly v centimetrech podle času odjezdu"></svg>
+ <div class="row tripSlider">
+  <button id="bypassEarlier" aria-label="Na objížďku o 0,1 s dříve">−</button>
+  <input type="range" id="bypassTick" min="540" max="600" value="576">
+  <button id="bypassLater" aria-label="Na objížďku o 0,1 s později">+</button>
+ </div>
+ <table id="bypassSummary" aria-label="Porovnání průjezdnosti na objížďce">
+  <thead><tr><th>Buňka</th><th><span class="key"></span>25 cm</th><th><span class="key fine"></span>12,5 cm</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">Maximum</th><td id="bpMax250"></td><td id="bpMax125"></td></tr>
+   <tr><th scope="row">Výsledek</th><td id="bpPass250"></td><td id="bpPass125"></td></tr>
+   <tr><th scope="row">První průjezd</th><td><button id="bpFirst250"></button></td><td><button id="bpFirst125"></button></td></tr>
+  </tbody>
+ </table>
+ <p id="bypassDelta" class="note" role="status"></p>
+ <h3>Hloubky pod koly</h3>
+ <div class="fordRanges" role="group" aria-label="Které hloubky zobrazit">
+  <button id="bpPeaks" aria-pressed="true">Maxima kol</button>
+  <button id="bpMatched" aria-pressed="false">Stejný okamžik</button>
+ </div>
+ <p class="small" id="bypassMoment"></p>
+ <table id="bypassWheels" aria-label="Voda nad mostovkou pod každým kolem">
+  <thead><tr><th>Kolo</th><th>25 cm</th><th>12,5 cm</th></tr></thead>
+  <tbody></tbody>
+ </table>
+ <p class="note" id="bypassBreakdown" hidden></p>
+ <p class="small" id="bpOriginal"></p>
+ <p class="small">Měřicí vůz jede i po dosažení 20 cm. Všechny tři způsoby odečtu pracují se záznamem a neovlivní hru.</p>
+</div>
+<div id="valleyOptions">
 <p class="small">Měření s původním brodem. Tvoje scéna zůstane v pauze.</p>
 <div class="compareControls">
 <select id="sampleCase" aria-label="Scénář porovnání">
@@ -370,6 +431,7 @@ button,select{touch-action:manipulation}
 </select>
 <select id="sampleRoad" aria-label="Porovnat trasu"><option value="B">B · Brod</option><option value="C">C · Objížďka</option></select>
 <select id="sampleLimit" aria-label="Práh uzavření"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
+</div>
 </div>
 <div id="departureStudy" hidden>
  <div id="gridFocus" role="group" aria-label="Které sítě porovnat">
@@ -901,19 +963,26 @@ function compareGrids(){
  }
 }
 __RELIABILITY_SCRIPT__
+__BYPASS_SCRIPT__
 __FORECAST_SCRIPT__
 __DRIVE_SCRIPT__
 __FORD_SCRIPT__
 function setupComparison(module){
- const study=setupFord(module),departures=setupDepartures();
- function view(showJourneys){
-  by('statusStudy').hidden=showJourneys;
+ const study=setupFord(module),departures=setupDepartures(),bypass=setupBypass();
+ function view(showJourneys,showBypass=false){
+  const fromBreach=!by('departureStudy').hidden&&by('sampleCase').value==='breach'&&by('sampleLimit').value==='20';
+  by('bypassStudy').hidden=!showBypass;
+  by('valleyOptions').hidden=showBypass;
+  by('showBypass').setAttribute('aria-pressed',showBypass);
+  by('statusStudy').hidden=showJourneys||showBypass;
   by('departureStudy').hidden=!showJourneys;
   by('sampleRoad').hidden=showJourneys;
   by('sampleRoad').parentElement.classList.toggle('departures',showJourneys);
-  by('showStatus').setAttribute('aria-pressed',!showJourneys);
+  by('showStatus').setAttribute('aria-pressed',!showJourneys&&!showBypass);
   by('showDepartures').setAttribute('aria-pressed',showJourneys);
-  if(showJourneys)departures.select();else compareGrids()
+  if(showBypass)bypass.show(fromBreach?Number(by('gridTick').value):576);
+  else if(showJourneys)departures.select();
+  else compareGrids()
  }
  function open(showJourneys){
   playing=false;elapsed=0;update();
@@ -926,6 +995,7 @@ function setupComparison(module){
  }
  by('compare').onclick=()=>open(false);
  by('exploreDepartures').onclick=()=>open(true);
+ by('showBypass').onclick=()=>view(false,true);
  by('showStatus').onclick=()=>view(false);
  by('showDepartures').onclick=()=>view(true);
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])

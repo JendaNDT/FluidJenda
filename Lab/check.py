@@ -96,6 +96,37 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     page.locator('#gridPeriods button').first.tap()
     assert '22 z 601' in page.inner_text('#gridCount') and page.input_value('#gridTick') == '576'
     assert choices.all_text_contents() == ['Počkat', 'Počkat', 'C', 'Počkat']
+    # Unlike the stopped car, the probe continues to the end of the road.
+    # It must not mutate the paused departure comparison or the game.
+    page.tap('#showBypass')
+    assert page.input_value('#bypassTick') == '576' and page.is_hidden('#sampleCase')
+    assert '19,967' in page.inner_text('#bpMax250') and '57,6' in page.inner_text('#bpFirst250')
+    assert '19,963' in page.inner_text('#bpOriginal') and '20,112' in page.inner_text('#bpOriginal')
+    assert page.inner_text('#bpPass250') == 'Projede' and page.inner_text('#bpPass125') == 'Zastaví'
+    assert page.locator('#bypassWheels tbody tr').count() == 4
+    page.tap('#bpMatched')
+    assert 'Pravé přední' in page.inner_text('#bypassWheels tr.focus')
+    assert page.is_visible('#bypassBreakdown')
+    moment = page.inner_text('#bypassMoment')
+    page.tap('[data-method=area]')
+    assert '19,967' in page.inner_text('#bpMax250')
+    assert page.inner_text('#bypassMoment') == moment
+    page.tap('[data-method=linear]')
+    assert '19,590' in page.inner_text('#bpMax250') and page.inner_text('#bypassMoment') == moment
+    page.tap('#bpFirst250')
+    assert page.input_value('#bypassTick') == '571'
+    page.tap('#bypassEarlier')
+    assert page.inner_text('#bpPass250') == 'Zastaví'
+    page.tap('#bypassLater')
+    assert page.inner_text('#bpPass250') == 'Projede'
+    page.tap('#bpPeaks')
+    assert page.is_hidden('#bypassBreakdown')
+    page.locator('#bypassTick').press('Home')
+    assert page.is_disabled('#bypassEarlier') and page.input_value('#bypassTick') == '540'
+    page.locator('#bypassTick').press('End')
+    assert page.is_disabled('#bypassLater')
+    page.tap('#showDepartures')
+    assert page.is_visible('#sampleCase') and page.input_value('#gridTick') == '576'
     page.locator('#gridTick').press('End')
     assert page.is_disabled('#gridLater') and choices.all_text_contents() == ['Počkat', 'C', 'C', 'C']
     assert page.get_attribute('#gridVerdict', 'data-state') == 'match'
@@ -401,6 +432,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         page.tap('#showDepartures')
         assert page.is_visible('#gridTable')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#showBypass')
+        assert page.is_visible('#bypassPlot') and page.is_hidden('#gridTable')
+        assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
         page.tap('#showStatus')
         page.tap('#showFord')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
@@ -427,4 +461,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, culvert, storage, files, touch and layout')

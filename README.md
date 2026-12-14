@@ -12,6 +12,8 @@ Před odjezdem klepni na **Jízda → Předpovědět průjezd · 12 s**. Výpoč
 
 V **Jízda → Porovnat odjezdy na čtyřech sítích** zvol **Průrva**, nízký vůz a **25 a 12,5 cm**. První rozdíl uvidíš při odjezdu v 57,6 s. Rozbal **Hloubky a výkon výpočtu**. [Test celého Údolí na 12,5 cm](docs/protokoly/E04-udoli-125.md) přidal 7 212 jízd a ověřil všech 24 sporných odjezdů z [původního porovnání](docs/protokoly/E04-spolehlivost.md). Na mobilu se 12,5 cm zobrazuje ze záznamu. Úplný přepočet spustíš cílem `CheckRefinement`.
 
+V **Porovnat sítě → Údolí → Objížďka** prozkoumej [měření pod všemi koly po průrvě](docs/protokoly/E04-objizdka.md). Přepni z jedné buňky na interpolaci nebo stejnou plochu 25 × 25 cm. Volba **Stejný okamžik** ukáže obě sítě ve stejné poloze vozu i za místem, kde by běžná jízda skončila.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

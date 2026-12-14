@@ -59,6 +59,13 @@ if(BUILD_TESTING)
     add_executable(ReliabilityRuns EXCLUDE_FROM_ALL Tests/Reference/ReliabilityRuns.cpp Lab/Valley.cpp)
     target_include_directories(ReliabilityRuns PRIVATE Lab)
     target_link_libraries(ReliabilityRuns PRIVATE FluidJendaCore)
+    add_executable(BypassTests Tests/Core/BypassTests.cpp Lab/Valley.cpp)
+    target_include_directories(BypassTests PRIVATE Lab Tests/Reference)
+    target_link_libraries(BypassTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.BypassSampling COMMAND BypassTests)
+    add_executable(BypassRuns EXCLUDE_FROM_ALL Tests/Reference/BypassRuns.cpp Lab/Valley.cpp)
+    target_include_directories(BypassRuns PRIVATE Lab)
+    target_link_libraries(BypassRuns PRIVATE FluidJendaCore)
     # The full minute of departures takes several minutes of CPU time.
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
@@ -95,5 +102,13 @@ if(BUILD_TESTING)
                     "${refinement_root}" --run $<TARGET_FILE:ReliabilityRuns>
                     --out "${refinement_root}/report" --check
             DEPENDS ReliabilityRuns USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.BypassAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/BypassTests.py")
+        set(bypass_root "${CMAKE_CURRENT_BINARY_DIR}/bypass")
+        add_custom_target(CheckBypass
+            COMMAND $<TARGET_FILE:BypassRuns> "${bypass_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareBypass.py"
+                    "${bypass_root}" --out "${bypass_root}/report" --check
+            DEPENDS BypassRuns USES_TERMINAL VERBATIM)
     endif()
 endif()

@@ -87,4 +87,4 @@ python3 Tests/Reference/CompareRefinement.py Mereni/zjemneni --out build/report 
 
 Rozdíly při zjemňování dosud systematicky neklesají. Síť 12,5 cm je další srovnávací běh. Přesnost modelu je stále otevřená. Zkušební profily a meze hloubky slouží pro hru a nehodnotí bezpečnost skutečného přejezdu.
 
-Nejvíc informací teď dá rozbor objížďky po průrvě při odjezdech 57,6–59,8 s. Porovnat nejprve hloubky ve stejných místech a časech pod všemi koly bez předčasného ukončení jízdy. Na témže průběhu vody změnit pouze způsob odečtu v místě kola. Tak lze oddělit vliv vzorkování kol od rozdílného vývoje vlny.
+[Navazující pokus na objížďce](E04-objizdka.md) porovnává hloubky ve stejných místech a časech pod všemi koly bez předčasného ukončení jízdy. Na témže průběhu vody mění způsob odečtu v místě kola.
