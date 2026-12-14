@@ -49,7 +49,7 @@ Překrývající se výhledy sdílejí budoucí průběh vody na dvou stopách k
 
 Hodnoty v tabulce platí samostatně pro adaptivní krok i pevný krok 4 ms. V obou režimech se shodly také časy, koncové polohy, maxima jednotlivých kol a současné hloubky při celkovém maximu. Kontrola připouští odchylku 10⁻⁷ m nebo 10⁻⁷ s, naměřené rozdíly byly nulové.
 
-**Meze výsledku.** Jde o shodu dvou postupů nad stejným modelem a stejnou vlnou. Tato série pokrývá jen brod. Přesnost fyziky, chování skutečného auta a bezpečnost přejezdu z ní nelze odvodit. V celé mapě ovlivňuje změna rozlišení i vznik vlny u hráze. Další zkouška má najít časy odjezdu, při kterých se na obou trasách v Údolí liší doporučení mezi sítěmi.
+**Meze výsledku.** Jde o shodu dvou postupů nad stejným modelem a stejnou vlnou. Tato série pokrývá jen brod. Přesnost fyziky, chování skutečného auta a bezpečnost přejezdu z ní nelze odvodit. V celé mapě ovlivňuje změna rozlišení i vznik vlny u hráze. [Navazující pokus na obou trasách](E04-spolehlivost.md) ukazuje, kdy se doporučení mezi sítěmi liší. V těchto případech se místo jednoznačného doporučení zobrazí **Nejistá volba trasy**.
 
 ## Opakování bez Unreal Enginu
 

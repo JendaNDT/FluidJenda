@@ -155,7 +155,7 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 - [x] **E04.4** Doplnit trvalé uložení a načtení. Přerušit otevírání i rozšiřování průrvy. Zkontrolovat první krok po návratu a dalších 60 s vůči nepřerušenému běhu.
 - [x] **E04.5** Zaznamenat tři samostatné průběhy se stejným počátečním objemem. Uzavřená hráz ponechá cestu suchou. Výpust přenese vodu pod korunou. Průrva změní čas příchodu a maxima u B a C. Uložit geometrii, časový průběh ovládání, objem a referenční odečty.
 
-**Stav mimo UE** · [Protokol Údolí a tři scénáře](protokoly/E04.md) dokládá trvalou obnovu. [Porovnání tří sítí](protokoly/E04-site.md) zaznamenává průtoky, zaplavení, rozdíly v rozhodování a náklady výpočtu. E04.1 až E04.3 mají funkční zkoušku. Zbývají obecné průřezy, vytlačování mimo přímé sousedy, napojení kolize a rozšíření záznamu průjezdu z brodu i na objížďku.
+**Stav mimo UE** · [Protokol Údolí a tři scénáře](protokoly/E04.md) dokládá trvalou obnovu. [Porovnání tří sítí](protokoly/E04-site.md) zaznamenává průtoky, zaplavení, rozdíly v rozhodování a náklady výpočtu. E04.1 až E04.3 mají funkční zkoušku. Zbývají obecné průřezy, vytlačování mimo přímé sousedy, napojení kolize a ověření záznamů obou tras v sestavené hře.
 
 **Převzetí** · T07, T09, T13, T19 a fyzikální část T20. V alespoň jednom řízeném běhu se pro nízký profil doporučení změní z brodu na objížďku a zpět. Po obnovení se shodují pořadí, důvody a časy změn do jednoho fyzikálního kroku. Doložit v sestavené hře bez volitelných efektů. Tím je připravena první hratelná ukázka.
 
@@ -182,7 +182,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Automatické průjezdy E04.3](protokoly/E04-prujezdy.md)** · Dva profily a tři varianty brodu při 601 odjezdech v každém ze dvou režimů časového kroku daly 7 212 jízd. Výběr sítě změnil výsledek u dvou odjezdů nízkého a osmi odjezdů vysokého vozu.
 
-**[Předpověď na 12 sekund](protokoly/E04-predpoved.md)** · Laboratoř před odjezdem vyhodnotí B i C na kopii scény. Změna času, hráze či terénu výhled zruší. V kontrolním výřezu se všech 7 212 předpovědí shodlo se zaznamenanými jízdami po stejné síti. V celém Údolí se už při odjezdu v okamžiku otevření výpusti liší výsledky mezi sítěmi 1 m, 50 cm a 25 cm. Další zkouška má porovnat obě trasy na těchto sítích v celém rozsahu odjezdů a označit intervaly s rozdílným výsledkem.
+**[Předpověď na 12 sekund](protokoly/E04-predpoved.md)** · Laboratoř před odjezdem vyhodnotí B i C na kopii scény. Změna času, hráze či terénu výhled zruší. V kontrolním výřezu se všech 7 212 předpovědí shodlo se zaznamenanými jízdami po stejné síti. V celém Údolí se už při odjezdu v okamžiku otevření výpusti liší výsledky mezi sítěmi 1 m, 50 cm a 25 cm.
+
+**[Spolehlivost volby trasy](protokoly/E04-spolehlivost.md)** · V celém Údolí proběhlo 21 636 jízd na třech sítích. U výpusti a průrvy se volba lišila ve 144 z 2 404 porovnání. U zavřené hráze se všech 1 202 voleb shodovalo. Laboratoř označuje nejisté intervaly pro obě trasy a oba profily. Ověřit 24 neshod mezi 50 a 25 cm a sousední odjezdy na síti 12,5 cm pro celé Údolí.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

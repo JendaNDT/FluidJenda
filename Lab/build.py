@@ -86,6 +86,24 @@ def drive_data():
     return json.dumps({k:list(v.values()) for k,v in data.items()}, separators=(',', ':'))
 
 
+def reliability_data():
+    # Keep both outcomes, even when the preferred route is unchanged.
+    data = {case: {limit: [] for limit in (20, 30)} for case in ('closed', 'pulse20', 'breach')}
+    with (root/'Tests/Reference/ReliabilityWindows.csv').open(encoding='utf-8', newline='') as source:
+        for row in csv.DictReader(source):
+            periods = data[row['case']][int(row['limit_cm'])]
+            start, end = int(row['first_tick']), int(row['last_tick'])
+            if start != (periods[-1][0]+1 if periods else 0) or not start <= end <= 600:
+                raise ValueError('Gap or overlap in full-valley departures')
+            pairs = [[int(row[f'{road}_stop_{size}']) for road in 'BC'] for size in (100, 50, 25)]
+            if any(flag not in (0, 1) for pair in pairs for flag in pair):
+                raise ValueError('Invalid drive outcome')
+            periods.append([end, pairs])
+    if not all(rows and rows[-1][0] == 600 for limits in data.values() for rows in limits.values()):
+        raise ValueError('Missing full-valley departures')
+    return json.dumps(data, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
@@ -105,6 +123,9 @@ template = template.replace('__FORD_SCRIPT__', ford.replace('__FORD_DATA__', for
 drives = (lab / 'Drives.js').read_text(encoding='utf-8')
 assert template.count('__DRIVE_SCRIPT__') == drives.count('__DRIVE_DATA__') == 1
 template = template.replace('__DRIVE_SCRIPT__', drives.replace('__DRIVE_DATA__', drive_data()))
+study = (lab / 'Reliability.js').read_text(encoding='utf-8')
+assert template.count('__RELIABILITY_SCRIPT__') == study.count('__RELIABILITY_DATA__') == 1
+template = template.replace('__RELIABILITY_SCRIPT__', study.replace('__RELIABILITY_DATA__', reliability_data()))
 assert template.count('__FORECAST_SCRIPT__') == 1
 template = template.replace('__FORECAST_SCRIPT__', (lab / 'Forecast.js').read_text(encoding='utf-8'))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))

@@ -51,20 +51,24 @@ function setupForecast(module){
  function render(){
   const moving=m[22]===1;
   button.disabled=moving;
-  const offset=by('profile').selectedIndex*12;
+  const profile=by('profile').selectedIndex,offset=profile*12;
   const values=report?.result;
-  let choice=-1;
-  if(values)choice=!values[offset]?0:!values[offset+6]?1:2;
-  by('driveB').classList.toggle('primary',choice===0);
-  by('driveC').classList.toggle('primary',choice===1);
+  const choice=values?gridChoice([values[offset],values[offset+6]]):-1;
+  const comparison=report&&liveAgreement(report.start,profile,values);
+  by('driveB').classList.toggle('primary',choice===0&&!comparison.split);
+  by('driveC').classList.toggle('primary',choice===1&&!comparison.split);
   button.textContent=worker?'Zrušit výpočet':report?'Přepočítat průjezd':'Předpovědět průjezd · 12 s';
   if(moving){info.textContent='Nový odjezd lze spočítat po skončení jízdy.';return}
   if(!report){
    if(!worker)info.textContent=hint;
    return
   }
-  by('forecastChoice').textContent=['Projet brodem B','Zvolit objížďku C','Počkat'][choice];
-  by('forecastChoice').style.color=colors[choice];
+  const size=by('res').selectedOptions[0].textContent;
+  by('forecastChoice').textContent=comparison.split?'Nejistá volba trasy':['Projet brodem B','Zvolit objížďku C','Počkat'][choice];
+  by('forecastChoice').style.color=comparison.split?'var(--sand)':colors[choice];
+  by('gridAgreement').dataset.state=comparison.state;
+  by('gridAgreement').textContent=comparison.detail;
+  by('gridSizeLabel').textContent='Předpověď na síti '+size;
   by('forecastTime').textContent='Odjezd v '+fmt(report.start)+' s';
   for(const [i,letter] of ['B','C'].entries()){
    const pos=offset+i*6;
@@ -75,8 +79,7 @@ function setupForecast(module){
    const details=depth?'Maximum '+fmt(100*depth,2)+' cm · '+wheels[wheel]+' kolo v čase '+fmt(peak,2)+' s.':'Kola zůstanou suchá.';
    by('peak'+letter).textContent=(stopped?'Ujede '+fmt(distance)+' m. ':'')+details
   }
-  const size=by('res').selectedOptions[0].textContent;
-  info.textContent='Bez dalších zásahů. '+report.gate+' Síť '+size+' · výpočet '+fmt(report.duration,2)+' s.';
+  info.textContent='Bez dalších zásahů. '+report.gate+' Výpočet trval '+fmt(report.duration,2)+' s.';
   panel.hidden=false
  }
  function fail(){

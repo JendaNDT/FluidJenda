@@ -66,6 +66,8 @@ public:
     void Breach();
     bool SetRoad(int heightCm, bool withCulvert);
     bool StartDrive(int route, int profile);
+    // A passive test vehicle samples the same four cells as the live drive.
+    bool CheckWheels(Drive& car) const;
     // One tenth of a second. Sample only after all water transfers in a substep.
     using Observer=std::function<bool(const FluidJenda::Flow&)>;
     bool Tick(const Observer& observe={});
@@ -75,7 +77,6 @@ private:
     void UpdateBreach();
     double Depth(double x, double y) const;
     void Measure();
-    void CheckWheels();
     void MoveWater(double dt);
 };
 }

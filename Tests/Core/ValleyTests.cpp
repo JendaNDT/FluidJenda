@@ -220,7 +220,11 @@ void road()
     const auto volume=f.Volume();
     require(v.SetRoad(-30,false) && v.pipeFlow==0 && f.Volume()==volume,"lower wet road");
     require(v.SetRoad(60,false) && f.Volume()==volume,"raise wet road");
+    Lab::Drive invalid{Lab::Drive::Moving,0,0,std::numeric_limits<double>::quiet_NaN()};
+    require(!v.CheckWheels(invalid),"invalid departure position");
     Lab::Valley low,high;
+    low.field.cells[9*low.field.nx+64].water.h=std::numeric_limits<double>::quiet_NaN();
+    require(!low.StartDrive(0,0) && low.drive.phase==Lab::Drive::Idle,"invalid water at departure");
     for (auto* p:{&low,&high}) {
         p->field.cells[9*p->field.nx+64].water.h=.23;
         p->initial+=.23;

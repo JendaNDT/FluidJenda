@@ -135,8 +135,9 @@ double Valley::Depth(double x,double y) const
 bool Valley::StartDrive(int route,int profile)
 {
     if (drive.phase==Drive::Moving || route<0 || route>1 || profile<0 || profile>1) return false;
-    drive={Drive::Moving,route,profile,Drive::Start,0,field.time,0};
-    CheckWheels();
+    Drive car{Drive::Moving,route,profile,Drive::Start,0,field.time,0};
+    if (!CheckWheels(car)) return false;
+    drive=car;
     return true;
 }
 
@@ -154,12 +155,18 @@ void Drive::Observe(const Depths& h,double time)
     else if (y>=Finish) phase=Arrived;
 }
 
-void Valley::CheckWheels()
+bool Valley::CheckWheels(Drive& car) const
 {
+    if (car.phase!=Drive::Moving || car.route<0 || car.route>1 || car.profile<0 || car.profile>1 ||
+        !(car.y>=Drive::Start && car.y<=Drive::Finish)) return false;
     Drive::Depths h;
-    for (int k=0;k<4;++k)
-        h[k]=std::max(0.,Depth(drive.WheelX(k),drive.WheelY(k))-(drive.route?.65:0));
-    drive.Observe(h,field.time);
+    for (int k=0;k<4;++k) {
+        const double depth=Depth(car.WheelX(k),car.WheelY(k));
+        if (!std::isfinite(depth) || depth<0) return false;
+        h[k]=std::max(0.,depth-(car.route?.65:0));
+    }
+    car.Observe(h,field.time);
+    return true;
 }
 
 void Valley::Measure()
@@ -225,7 +232,7 @@ bool Valley::Tick(const Observer& observe)
         if (std::abs(gate-target)<1.e-12) gate=target;
         MoveWater(f.time-old);
         if (observe && !observe(f)) return false;
-        drive.Advance(startY,start,end,f.time,f.dx,[&]() { CheckWheels(); return true; });
+        if (!drive.Advance(startY,start,end,f.time,f.dx,[&]() { return CheckWheels(drive); })) return false;
     }
     ++tick;
     UpdateBreach();

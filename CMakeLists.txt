@@ -56,6 +56,9 @@ if(BUILD_TESTING)
     add_executable(ForecastRuns EXCLUDE_FROM_ALL Tests/Reference/ForecastRuns.cpp Lab/Valley.cpp Lab/Channel.cpp)
     target_include_directories(ForecastRuns PRIVATE Lab)
     target_link_libraries(ForecastRuns PRIVATE FluidJendaCore)
+    add_executable(ReliabilityRuns EXCLUDE_FROM_ALL Tests/Reference/ReliabilityRuns.cpp Lab/Valley.cpp)
+    target_include_directories(ReliabilityRuns PRIVATE Lab)
+    target_link_libraries(ReliabilityRuns PRIVATE FluidJendaCore)
     # The full minute of departures takes several minutes of CPU time.
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
@@ -74,5 +77,14 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareForecasts.py"
                     "${forecast_root}" "${drive_root}" --out "${forecast_root}/report"
             DEPENDS ForecastRuns CheckDrives USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.Reliability
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ReliabilityTests.py")
+        set(reliability_root "${CMAKE_CURRENT_BINARY_DIR}/reliability")
+        add_custom_target(CheckReliability
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${reliability_root}"
+            COMMAND $<TARGET_FILE:ReliabilityRuns> "${reliability_root}/journeys.csv"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareReliability.py"
+                    "${reliability_root}/journeys.csv" --out "${reliability_root}/report" --check
+            DEPENDS ReliabilityRuns USES_TERMINAL VERBATIM)
     endif()
 endif()

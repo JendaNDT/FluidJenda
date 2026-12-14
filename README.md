@@ -10,6 +10,8 @@ Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová l
 
 Před odjezdem klepni na **Jízda → Předpovědět průjezd · 12 s**. Výpočet na kopii scény zkusí obě trasy pro oba vozy. Ukáže, kde vůz zastaví nebo zda dojede, i hloubku pod nejvíc ponořeným kolem. Po změně hráze, cesty nebo času spusť nový výpočet. [Ověření předpovědi](docs/protokoly/E04-predpoved.md) vysvětluje, proč výsledek závisí na velikosti buňky.
 
+V **Jízda → Porovnat odjezdy na třech sítích** zvol **Průrva** a vysoký vůz. Klepni na **50,7–53,8 s**. Na začátku intervalu vůz projede jen na síti 50 cm. Při neshodě sítí se u příslušné živé předpovědi zobrazí **Nejistá volba trasy**. [Výsledky 21 636 jízd v celém Údolí](docs/protokoly/E04-spolehlivost.md) lze přepočítat cílem `CheckReliability`.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

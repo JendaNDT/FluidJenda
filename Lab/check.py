@@ -36,6 +36,96 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     def advance(ticks):
         return page.evaluate('(n) => {for(let i=0;i<n;++i) run(1);update();return m}', ticks)
 
+    # Departure windows describe the whole valley, independently of the
+    # local ford experiment. A paused game and save slot must stay intact.
+    page = open_page(is_mobile=True, has_touch=True, viewport=dict(width=320, height=640))
+    page.tap('#driveTab')
+
+    def check_view(state):
+        page.tap('#forecast')
+        page.wait_for_selector('#outlook')
+        assert page.get_attribute('#gridAgreement', 'data-state') == state
+
+    check_view('match')
+    page.evaluate("by('pulse').click();by('play').click()")
+    page.tap('#save')
+    check_view('split')
+    assert page.inner_text('#forecastChoice') == 'Nejistá volba trasy'
+    assert page.locator('#drivePanel .primary').count() == 0
+    assert 'jen na síti 1 m' in page.inner_text('#gridAgreement')
+    page.tap('#exploreDepartures')
+    assert page.input_value('#gridTick') == '0' and page.is_disabled('#gridEarlier')
+    assert '44 z 601' in page.inner_text('#gridCount')
+    choices = page.locator('#gridResults tr td:last-child')
+    assert choices.all_text_contents() == ['B', 'C', 'C']
+    page.locator('#gridPeriods button').last.tap()
+    assert page.input_value('#gridTick') == '343' and choices.all_text_contents() == ['C', 'C', 'B']
+    page.tap('#gridEarlier')
+    assert page.input_value('#gridTick') == '342' and choices.all_text_contents() == ['C']*3
+    page.tap('#gridLater')
+    assert page.get_attribute('#gridVerdict', 'data-state') == 'split'
+    page.select_option('#sampleLimit', value='30')
+    assert '28 z 601' in page.inner_text('#gridCount')
+    page.select_option('#sampleCase', value='breach')
+    page.locator('#gridPeriods button').last.tap()
+    assert '39 z 601' in page.inner_text('#gridCount') and page.input_value('#gridTick') == '507'
+    assert choices.all_text_contents() == ['Počkat', 'C', 'Počkat']
+    page.tap('#gridLater')
+    assert choices.all_text_contents() == ['Počkat', 'C', 'Počkat']
+    page.tap('#gridLater')
+    assert choices.all_text_contents() == ['Počkat', 'C', 'C']
+    page.locator('#gridTick').press('End')
+    page.select_option('#sampleLimit', value='20')
+    assert page.is_disabled('#gridLater') and '33 z 601' in page.inner_text('#gridCount')
+    assert choices.all_text_contents() == ['Počkat', 'C', 'C']
+    page.select_option('#sampleCase', value='closed')
+    assert page.locator('#gridPeriods button').count() == 0 and choices.all_text_contents() == ['B']*3
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.tap('#dismiss')
+    assert page.evaluate('serialize()===saved && !playing') and page.is_visible('#outlook')
+    # A history of edits is not a recorded scenario, even after undoing the
+    # road edit. A restored reference scene recovers its own eligibility.
+    page.evaluate('editRoad(60,true);editRoad(0,false)')
+    check_view('unknown')
+    page.tap('#restore')
+    page.tap('#driveTab')
+    # A previous build did not record the scenario. It remains loadable,
+    # but a matching gate position alone cannot identify the original wave.
+    page.evaluate("""() => {
+        const old=JSON.parse(saved.slice(saved.indexOf('{')));
+        delete old.referenceCase;
+        const data=JSON.stringify(old);
+        loadScene('FJ1 '+checksum(data)+String.fromCharCode(10)+data);
+    }""")
+    page.tap('#driveTab')
+    check_view('unknown')
+    page.tap('#restore')
+    page.tap('#driveTab')
+    advance(4)
+    check_view('split')
+    advance(1)
+    check_view('match')
+    page.select_option('#profile', index=1)
+    assert page.get_attribute('#gridAgreement', 'data-state') == 'split'
+    page.select_option('#profile', index=0)
+    advance(338)
+    check_view('split')
+    page.tap('#exploreDepartures')
+    assert page.input_value('#gridTick') == '343'
+    page.tap('#dismiss')
+    advance(257)
+    check_view('match')
+    advance(1)
+    check_view('unknown')
+    assert '60,0' in page.inner_text('#gridAgreement')
+    page.evaluate("reset();run(1);by('pulse').click();by('play').click()")
+    check_view('unknown')
+    page.evaluate("reset();by('break').click();by('play').click()")
+    advance(154)
+    check_view('split')
+    assert 'Objížďka C' in page.inner_text('#gridAgreement')
+    page.close()
+
     # Stop exactly one second into the pulse. The ford is still open, but
     # a departing vehicle will meet the wave before reaching the far bank.
     page = open_page(is_mobile=True, has_touch=True, viewport=dict(width=320, height=640))
@@ -78,9 +168,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.is_hidden('#outlook')
     page.evaluate("by('pulse').click();by('forecast').click()")
     page.wait_for_selector('#outlook')
-    assert '50 cm' in page.inner_text('#forecastInfo') and 'objížďku' in page.inner_text('#forecastChoice')
+    assert '50 cm' in page.inner_text('#gridSizeLabel') and 'Zastaví' in page.inner_text('#forecastB')
+    assert page.get_attribute('#gridAgreement', 'data-state') == 'split'
     page.select_option('#profile', index=1)
-    assert 'brodem' in page.inner_text('#forecastChoice')
+    assert 'Projede' in page.inner_text('#forecastB') and 'Nejistá' in page.inner_text('#forecastChoice')
     page.tap('#step')
     assert page.is_hidden('#outlook')
     page.close()
@@ -281,6 +372,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         assert page.locator('#pulse').bounding_box()['height'] >= 44
         page.tap('#compare')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#showDepartures')
+        assert page.is_visible('#gridTable')
+        assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#showStatus')
         page.tap('#showFord')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
         page.tap('#showBed')
@@ -306,4 +401,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, culvert, storage, files, touch and layout')

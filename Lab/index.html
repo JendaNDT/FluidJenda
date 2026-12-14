@@ -201,6 +201,34 @@ button,select{touch-action:manipulation}
 #forecastTime{font-size:12px;color:var(--muted)}
 #drivePanel .now{margin:14px 0 0}
 #drivePanel .now+.buttons{margin-top:7px}
+#gridAgreement{margin:4px 0 7px;font-size:13px;color:var(--muted)}
+#gridAgreement[data-state=split],#gridVerdict[data-state=split]{color:var(--sand)}
+#gridAgreement[data-state=match],#gridVerdict[data-state=match]{color:var(--mint)}
+#gridSizeLabel{font-size:12px;font-weight:600;color:var(--muted);margin-top:12px}
+#exploreDepartures{width:100%;margin-top:9px;min-height:44px;background:transparent;color:var(--mint)}
+#exploreDepartures:hover{background:#1b4545}
+#valleyStudy .compareControls{margin:10px 0 14px}
+#valleyStudy .compareControls.departures #sampleCase{grid-column:span 1}
+#gridTime{font-weight:680;font-size:20px;margin-left:4px}
+#gridVerdict{font-weight:650;font-size:14px}
+#gridSlider{flex:1;min-width:0}
+#gridTick{appearance:none;display:block;margin:0;height:44px;width:100%;cursor:pointer;background:transparent}
+#gridTick::-webkit-slider-runnable-track{background:var(--bands);height:9px;border-radius:4px}
+#gridTick::-moz-range-track{background:var(--bands);height:9px;border-radius:4px}
+#gridTick::-webkit-slider-thumb{appearance:none;width:15px;height:24px;border:2px solid #14272c;background:var(--text);border-radius:6px;margin-top:-8px}
+#gridTick::-moz-range-thumb{width:12px;height:20px;border:2px solid #14272c;background:var(--text);border-radius:6px}
+#gridSlider .axis{margin:-7px 0 0;font-size:11px}
+@media(max-height:760px){#comparison>.row:first-child{position:sticky;top:0;background:var(--panel);z-index:1;box-shadow:0 -20px var(--panel),0 5px var(--panel)}}
+#gridTable{margin:9px 0 12px}
+#gridTable .pass{color:var(--mint)}
+#gridTable .stop{color:var(--alert)}
+#gridCount{font-size:13px;color:var(--sand);font-weight:650}
+#gridPeriods{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+#gridPeriods button{flex:1;min-height:44px;font-size:14px;padding-inline:5px;color:var(--sand);background:#342e26;border-color:#66563c}
+#gridPeriods button[aria-pressed=true]{border-color:var(--sand);background:#50402b}
+#gridNote{font-size:13px;color:var(--muted);margin:10px 0}
+#gridExplanation{margin:9px 0 13px;font-size:14px;padding:10px 12px;background:#0e1e24;border-radius:9px}
+@media(max-width:355px){#gridVerdict,#gridPeriods button{font-size:12px}#gridTime{font-size:18px}}
 </style>
 </head>
 <body>
@@ -265,10 +293,13 @@ button,select{touch-action:manipulation}
 <div id="outlook" role="status" hidden>
  <div class="row"><span class="label">Předpověď</span><span id="forecastTime"></span></div>
  <h3 id="forecastChoice"></h3>
+ <p id="gridAgreement"></p>
+ <div id="gridSizeLabel"></div>
  <div class="leg"><div class="row"><b>B · Brod</b><strong id="forecastB"></strong></div><small id="peakB"></small></div>
  <div class="leg"><div class="row"><b>C · Objížďka</b><strong id="forecastC"></strong></div><small id="peakC"></small></div>
 </div>
 <p class="small" id="forecastInfo" aria-live="polite"></p>
+<button id="exploreDepartures" aria-haspopup="dialog">Porovnat odjezdy na třech sítích</button>
 <div class="label now">Vyjet · stav při odjezdu</div>
 <div class="buttons wide"><button id="driveB">B · Brod<span id="statusB"></span></button><button id="driveC">C · Objížďka<span id="statusC"></span></button></div>
 <div id="driveState" role="status"></div>
@@ -315,7 +346,11 @@ button,select{touch-action:manipulation}
 <button id="showTrips" aria-controls="tripStudy" aria-pressed="false">Průjezdy</button>
 </div>
 <div id="valleyStudy">
-<p class="small">Výsledky minutového testu s původním brodem. Tvoje scéna zůstane v pauze.</p>
+<div class="fordRanges" role="group" aria-label="Co porovnat v Údolí">
+<button id="showStatus" aria-controls="statusStudy" aria-pressed="true">Stav cest</button>
+<button id="showDepartures" aria-controls="departureStudy" aria-pressed="false">Odjezdy</button>
+</div>
+<p class="small">Měření s původním brodem. Tvoje scéna zůstane v pauze.</p>
 <div class="compareControls">
 <select id="sampleCase" aria-label="Scénář porovnání">
  <option value="pulse20">Výpust na 20 s</option><option value="breach">Průrva</option><option value="closed">Zavřená hráz</option>
@@ -323,6 +358,24 @@ button,select{touch-action:manipulation}
 <select id="sampleRoad" aria-label="Porovnat trasu"><option value="B">B · Brod</option><option value="C">C · Objížďka</option></select>
 <select id="sampleLimit" aria-label="Práh uzavření"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
 </div>
+<div id="departureStudy" hidden>
+ <div class="row"><label for="gridTick">Odjezd <output id="gridTime" for="gridTick"></output></label><span id="gridVerdict"></span></div>
+ <div class="row tripSlider">
+  <button id="gridEarlier" aria-label="Odjezd o 0,1 s dříve">−</button>
+  <div id="gridSlider"><input type="range" id="gridTick" min="0" max="600" step="1" value="0">
+   <div class="axis"><span>0 s</span><span>15 s</span><span>30 s</span><span>45 s</span><span>60 s</span></div></div>
+  <button id="gridLater" aria-label="Odjezd o 0,1 s později">+</button>
+ </div>
+ <table id="gridTable" aria-label="Výsledek celé jízdy podle velikosti buňky">
+  <thead><tr><th>Buňka</th><th>B · Brod</th><th>C · Objížďka</th><th>Volba</th></tr></thead>
+  <tbody id="gridResults"></tbody>
+ </table>
+ <p id="gridExplanation" role="status"></p>
+ <p id="gridCount"></p>
+ <div id="gridPeriods" role="group" aria-label="Přejít na první odjezd v daném intervalu"></div>
+ <p id="gridNote"></p>
+</div>
+<div id="statusStudy">
 <div class="row"><h3>Průjezdnost</h3><div class="legend"><span>Volno</span><span>Uzavřeno</span></div></div>
 <div id="intervals" aria-live="polite"></div>
 <div class="axis"><span>0 s</span><span>15 s</span><span>30 s</span><span>45 s</span><span>60 s</span></div>
@@ -331,6 +384,7 @@ button,select{touch-action:manipulation}
 <thead><tr><th scope="col">Buňka</th><th scope="col">1 m</th><th scope="col">50 cm</th><th scope="col">25 cm</th></tr></thead>
 <tbody id="readings"></tbody></table>
 <p class="help">Plocha zahrnuje místa za hrází s alespoň 2 cm vody. Čas výpočtu je medián tří běhů na cloudovém CPU bez grafiky. Výkon telefonu se může lišit.</p>
+</div>
 </div>
 <div id="fordStudy" hidden>
 <p class="small" id="fordIntro">Brod B · výřez 60 × 32 m. Všechny tři sítě mají stejný přítok po dobu 20 s. Posuvník má krok 0,1 s.</p>
@@ -592,7 +646,8 @@ function styleControls(){
  for(const q of by('speeds').children)q.setAttribute('aria-pressed',parseInt(q.textContent)===rate)
 }
 function editRoad(cm,pipe){
- if(!sim.road(cm,pipe))notify('Změnu cesty nelze provést. Původní stav zůstal zachovaný.');
+ if(sim.road(cm,pipe))referenceCase=null;
+ else notify('Změnu cesty nelze provést. Původní stav zůstal zachovaný.');
  measure();update()
 }
 function displayRoad(){
@@ -637,7 +692,7 @@ function serialize(){
  const bytes=new Uint8Array(sim.memory.buffer,ptr,size);
  let binary='';
  for(let i=0;i<size;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
- const data=JSON.stringify({version:1,profile:by('profile').selectedIndex,rate,mesh,events,points,water:btoa(binary)});
+ const data=JSON.stringify({version:1,referenceCase,profile:by('profile').selectedIndex,rate,mesh,events,points,water:btoa(binary)});
  return 'FJ1 '+checksum(data)+'\n'+data
 }
 function loadScene(text){
@@ -657,6 +712,7 @@ function loadScene(text){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
  if(!sim.unpack())throw Error();
  measure();gridSize(m[29]/128);
+ referenceCase=knownScenario(state.referenceCase);
  points=state.points;events=state.events;rate=state.rate;mesh=state.mesh;
  by('profile').selectedIndex=state.profile;playing=false;elapsed=0;
  by('fail').hidden=true;styleControls();update();
@@ -750,7 +806,7 @@ function run(n){
 function reset(){
  playing=false;elapsed=0;events=[[],[]];points=[];by('notice').textContent='';by('fail').hidden=true;
  gridSize(+by('res').value);
- sim.reset(res);run(0);update()
+ referenceCase='closed';sim.reset(res);run(0);update()
 }
 function frame(now){
  const dt=Math.min(.12,(now-previous)/1000);previous=now;
@@ -813,18 +869,36 @@ function compareGrids(){
   for(const sample of samples)append(tr,'td',fmt(sample[key],places))
  }
 }
+__RELIABILITY_SCRIPT__
 __FORECAST_SCRIPT__
 __DRIVE_SCRIPT__
 __FORD_SCRIPT__
 function setupComparison(module){
- const study=setupFord(module);
- by('compare').onclick=()=>{
+ const study=setupFord(module),departures=setupDepartures();
+ function view(showJourneys){
+  by('statusStudy').hidden=showJourneys;
+  by('departureStudy').hidden=!showJourneys;
+  by('sampleRoad').hidden=showJourneys;
+  by('sampleRoad').parentElement.classList.toggle('departures',showJourneys);
+  by('showStatus').setAttribute('aria-pressed',!showJourneys);
+  by('showDepartures').setAttribute('aria-pressed',showJourneys);
+  if(showJourneys)departures();else compareGrids()
+ }
+ function open(showJourneys){
   playing=false;elapsed=0;update();
   by('sampleLimit').selectedIndex=by('profile').selectedIndex;
-  by('sampleCase').value=m[9]>=0?'breach':'pulse20';
-  study.reset();compareGrids();by('comparison').showModal();by('comparison').scrollTop=0
- };
- for(const key of ['sampleCase','sampleRoad','sampleLimit'])by(key).onchange=compareGrids;
+  const showClosed=showJourneys&&referenceCase==='closed'&&!by('outlook').hidden;
+  by('sampleCase').value=m[9]>=0?'breach':showClosed?'closed':'pulse20';
+  const recorded=referenceCase===by('sampleCase').value&&m[0]<=60;
+  by('gridTick').value=recorded?Math.round(m[0]*10):0;
+  study.reset();view(showJourneys);by('comparison').showModal();by('comparison').scrollTop=0
+ }
+ by('compare').onclick=()=>open(false);
+ by('exploreDepartures').onclick=()=>open(true);
+ by('showStatus').onclick=()=>view(false);
+ by('showDepartures').onclick=()=>view(true);
+ for(const key of ['sampleCase','sampleRoad','sampleLimit'])
+  by(key).onchange=()=>view(!by('departureStudy').hidden);
  by('dismiss').onclick=()=>by('comparison').close()
 }
 let previous=0,noticeTimeout;
@@ -843,11 +917,11 @@ async function start(){
  };
  by('play').onclick=()=>{playing=!playing;elapsed=0;update()};
  by('step').onclick=()=>{run(1);update()};by('reset').onclick=reset;
- by('gate').oninput=e=>{sim.gate(+e.target.value);measure();update()};
- by('open').onclick=()=>{sim.ramp(100);playing=true;measure();update()};
- by('pulse').onclick=()=>{sim.pulse();playing=true;measure();update()};
- by('close').onclick=()=>{sim.ramp(0);playing=true;measure();update()};
- by('break').onclick=()=>{sim.breach();playing=true;measure();update()};
+ by('gate').oninput=e=>{referenceCase=null;sim.gate(+e.target.value);measure();update()};
+ by('open').onclick=()=>{referenceCase=null;sim.ramp(100);playing=true;measure();update()};
+ by('pulse').onclick=()=>{referenceCase=referenceCase==='closed'&&m[0]===0?'pulse20':null;sim.pulse();playing=true;measure();update()};
+ by('close').onclick=()=>{referenceCase=null;sim.ramp(0);playing=true;measure();update()};
+ by('break').onclick=()=>{referenceCase=referenceCase==='closed'&&m[0]===0?'breach':null;sim.breach();playing=true;measure();update()};
  by('profile').onchange=update;by('res').onchange=reset;
  by('mesh').onclick=()=>{mesh=!mesh;styleControls();update()};
  for(const b of by('speeds').children)b.onclick=()=>{rate=parseInt(b.textContent);styleControls()};
