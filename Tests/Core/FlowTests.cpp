@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <iomanip>
 #include <limits>
 #include <string_view>
 
@@ -64,7 +65,7 @@ void breach()
             mean+=err/n;
             maxError=std::max(maxError,err);
         }
-        std::cout << n << (b ? " B " : " A ") << "MAE_mm " << mean << " max_mm " << maxError
+        std::cout << std::setprecision(15) << n << (b ? " B " : " A ") << "MAE_mm " << mean << " max_mm " << maxError
                   << " min_h " << minH << " budget " << budget << " steps " << f.steps
                   << " eval " << f.evaluations << " crossings " << t[0] << " " << t[1] << " " << t[2] << '\n';
         near(mean,reference[row][0],0.001,"T05 Python");

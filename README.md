@@ -4,9 +4,11 @@ Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody,
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
-## První výpočet bez Unreal Enginu
+## Vyzkoušet Údolí bez Unreal Enginu
 
-Samostatné jádro v C++17 zatím měří hloubku při známé hladině. [Návod k sestavení a protokol E01](docs/protokoly/E01.md) obsahuje postup pro CMake a CTest. Výpočet proudění a propojení s Unreal Enginem jsou další kroky.
+Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová laboratoř používá stejný výpočet přes WebAssembly. Otevři v distribučním balíčku **FluidJenda.html**, zvol **Otevřít na 20 s** a sleduj brod a objížďku. Po resetu vyzkoušej průrvu. Ze zdrojů se stránka vytváří pomocí `Lab/build.py`.
+
+**[Návod, testy a omezení E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
 
 ## Vývoj pluginu
 

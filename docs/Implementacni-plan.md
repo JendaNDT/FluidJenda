@@ -4,7 +4,7 @@
 
 **První hratelný výsledek je Údolí v E04.** Hráč otevře stavidlo a podle stavu dvou cest se rozhodne, zda projet brodem, zvolit objížďku, nebo počkat. Po načtení uložené hry musí dostat stejné doporučení ze stejných důvodů. Každý přesun vody musí být dohledatelný.
 
-**Stav při sepsání.** V [revizi efdc7a4](https://github.com/JendaNDT/FluidJenda/tree/efdc7a4ea93e28cfb8b1513e04c8434efc2ef258) je návrh a jednorozměrný příklad. V Pythonu byly ověřeny dvě metody na rovném kanálu. Aktuální stav uvádějí zaškrtávací políčka a [protokol E01](protokoly/E01.md). Nezaškrtnuté položky popisují cílový stav. Prahy průjezdnosti slouží pouze pro herní testy.
+**Stav při sepsání.** V [revizi efdc7a4](https://github.com/JendaNDT/FluidJenda/tree/efdc7a4ea93e28cfb8b1513e04c8434efc2ef258) je návrh a jednorozměrný příklad. V Pythonu byly ověřeny dvě metody na rovném kanálu. Aktuální stav uvádějí zaškrtávací políčka, [protokol E01](protokoly/E01.md) a [výsledky E02–E04](protokoly/E02-E04.md). Nezaškrtnuté položky mohou být rozpracované. Prahy průjezdnosti slouží pouze pro herní testy.
 
 **Začátek vývoje je v [E01](#e01).** První změna se obejde bez vozidla, částic, GPU a placených doplňků. Výpočet bude možné spustit i na počítači bez Unreal Engine.
 
@@ -123,10 +123,10 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 
 **Vstup** · E01 a [reprodukovatelný pokus](#pokus). Začít s rovným dnem bez tření.
 
-- [ ] **E02.1** Převést referenční výpočet do `Tests/Reference`. Uložit vstupy i podrobné výsledky s verzí prostředí. Implementovat v C++ variantu A z [kapitoly 38](FluidJenda.md#k38) se stejnou orientací toku, okraji, limitem 0,45 a přesným koncem v 2 s.
-- [ ] **E02.2** Spustit T05 a T05a pro 160, 320, 640 a 1 280 buněk. Oddělit chybu přepisu Python → C++ od chyby metody vůči analytickému řešení. Zaznamenat i maximum místní chyby, minimální hloubku, počet kroků a objem.
-- [ ] **E02.3** Doplnit druhou složku průtoku, zrcadlové boční stěny a měření průtoku řezem. Vytvořit kanál s identickými příčnými řádky. Použít stejnou časovou posloupnost pro 1D i 2D včetně omezení přísnější 2D mezí. Otočit scénu o 90° a prohodit příslušné složky.
-- [ ] **E02.4** Přidat odděleně volitelnou variantu B pro 1D. Udržet stejná data výstupu a zálohu A. Změřit chybu i počet průchodů přes hrany. Rozšíření B na nerovné dno odložit do E03.
+- [x] **E02.1** Převést referenční výpočet do `Tests/Reference`. Uložit vstupy i podrobné výsledky s verzí prostředí. Implementovat v C++ variantu A z [kapitoly 38](FluidJenda.md#k38) se stejnou orientací toku, okraji, limitem 0,45 a přesným koncem v 2 s.
+- [x] **E02.2** Spustit T05 a T05a pro 160, 320, 640 a 1 280 buněk. Oddělit chybu přepisu Python → C++ od chyby metody vůči analytickému řešení. Zaznamenat i maximum místní chyby, minimální hloubku, počet kroků a objem.
+- [x] **E02.3** Doplnit druhou složku průtoku, zrcadlové boční stěny a měření průtoku řezem. Vytvořit kanál s identickými příčnými řádky. Použít stejnou časovou posloupnost pro 1D i 2D včetně omezení přísnější 2D mezí. Otočit scénu o 90° a prohodit příslušné složky.
+- [x] **E02.4** Přidat odděleně volitelnou variantu B pro 1D. Udržet stejná data výstupu a zálohu A. Změřit chybu i počet průchodů přes hrany. Rozšíření B na nerovné dno odložit do E03.
 
 **Převzetí** · T05 splní původní kritéria, T05a reprodukuje [tabulku obou metod](#mereni). Na společném kroku ověřit shodu každého příčného řádku s 1D a nulový příčný tok. Výchozí požadavek pro CPU ve dvojité přesnosti je rozdíl hloubky do 0,001 mm a příčného průtoku na jednotku šířky do 10⁻⁶ m²/s. Uložit porovnání obou orientací. Chybějící průchod prahem je selhání testu.
 
@@ -136,7 +136,7 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 
 **Vstup** · Referenční A z E02. Výsledek této etapy určí, kterou metodou lze bezpečně simulovat Údolí.
 
-- [ ] **E03.1** Zavést pole `z, h, qx, qy`, plochu a drsnost. Doplnit hydrostatickou rekonstrukci nad vyšším dnem a odpovídající tlakové opravy podle [kapitol 8–11](FluidJenda.md#k08). Otestovat výškový schod ve stojatém jezeře.
+- [x] **E03.1** Zavést pole `z, h, qx, qy`, plochu a drsnost. Doplnit hydrostatickou rekonstrukci nad vyšším dnem a odpovídající tlakové opravy podle [kapitol 8–11](FluidJenda.md#k08). Otestovat výškový schod ve stojatém jezeře.
 - [ ] **E03.2** Implementovat [krok simulace](#krok) včetně suchého startu, Manningova odporu, stěn, předepsaného přítoku, odtoku do dané hladiny a vzdutí. Prověřit práh vyhodnocení rychlosti při 0,01 / 0,1 / 1 mm. Pod prahem zachovat objem.
 - [ ] **E03.3** Doplnit společné omezení odběrů, přehled zásob a izolované zdroje pro déšť a hydrogram. Pro T19 zavést kopii úplného stavu v paměti. Při chybě uložit poslední dobrý a první vadný krok včetně návrhů přenosů.
 - [ ] **E03.4** Pro pokusnou 2D variantu B rekonstruovat hladinu s ohledem na reliéf, kontrolovat nezápornost a CFL v obou stupních. Pokud selže klid, bilance nebo vysychání, ponechat B v laboratoři. S A lze pokračovat po splnění vlastních podmínek.
