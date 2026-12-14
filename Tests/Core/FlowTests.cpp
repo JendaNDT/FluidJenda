@@ -186,6 +186,32 @@ void sinks()
     near(jobs[0].accepted,2,1e-12,"sink limit");
     near(jobs[1].accepted,3,1e-12,"sink limit");
 }
+void terrain()
+{
+    Flow f(3,1,2);
+    f.cells[1].water.h=.5;
+    require(f.EditTerrain({{1,.2}},0),"E04.2 raise");
+    near(f.Volume(),2,0,"E04.2 2 cubic metres on 4 square metres");
+    near(f.cells[1].bed+f.cells[1].water.h,.7,1e-14,"E04.2 level");
+    require(f.EditTerrain({{1,-.1}},0),"E04.2 lower");
+    near(f.Volume(),2,0,"E04.2 lowering");
+    f.cells[0].east=2;
+    require(!f.EditTerrain({{0,.03},{1,.5,true}},.4),"wall and insufficient space");
+    require(f.cells[0].bed==0 && !f.cells[1].solid && f.cells[1].bed==-.1 &&
+            f.cells[1].water.h==.5 && f.cells[2].water.h==0,"atomic rejection");
+    require(!f.EditTerrain({{1,1},{1,2}},.5) && !f.EditTerrain({{3,1}},1) &&
+            !f.EditTerrain({{1,std::numeric_limits<double>::quiet_NaN()}},1),"invalid edits");
+    require(f.EditTerrain({{1,.5,true}},.5),"displace around wall");
+    require(f.cells[0].water.h==0 && f.cells[2].water.h==.5,"reachable cells only");
+    f.sources={{0,1,.01,.01}};
+    require(f.Advance(1) && f.cells[1].water.h==0,"blocked cell stays dry");
+    near(f.cells[2].water.qx,0,1e-14,"solid pressure");
+    near(f.Volume(),2.08,1e-12,"rain on exposed area only");
+    f.sources={{1,2,1,1,1}};
+    require(!f.Step(1.1),"source in blocked cell");
+    require(f.EditTerrain({{1,0}},0) && f.Advance(1.1),"unblock");
+    near(f.Volume(),2.18,1e-12,"unblocked budget");
+}
 void shores()
 {
     Flow f(6,3,1);
@@ -228,5 +254,6 @@ int main(int argc,char** argv)
     else if (s=="Sources") sources();
     else if (s=="Sinks") sinks();
     else if (s=="Shores") shores();
+    else if (s=="Terrain") terrain();
     else return 2;
 }

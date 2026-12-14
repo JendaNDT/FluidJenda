@@ -12,6 +12,12 @@ struct Cell {
     double bed = 0;
     // Crest elevations on the positive x/y faces. Lower than any modelled bed by default.
     double east = -1.e100, north = -1.e100;
+    bool solid = false;
+};
+struct BedEdit {
+    std::size_t cell;
+    double elevation;
+    bool solid = false;
 };
 struct Forcing {
     // Piecewise linear hydrograph active on [begin, end). Negative cell = uniform rain (m/s).
@@ -42,6 +48,8 @@ public:
     double crossed = 0;
     std::size_t steps = 0, evaluations = 0, retries = 0, badCell = 0;
     double Volume() const;
+    // Atomic change. Solid footprints displace water only to accessible adjacent cells.
+    bool EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth);
     // One CFL-limited step towards the absolute end time. The current state survives failure.
     bool Step(double end);
     bool Advance(double end);

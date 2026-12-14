@@ -12,6 +12,12 @@ bool valid(State s)
 {
     return s.h >= 0 && std::isfinite(s.h) && std::isfinite(s.qx) && std::isfinite(s.qy);
 }
+bool validCell(const Cell& c)
+{
+    const auto w=c.water;
+    return valid(w) && (!c.solid || (w.h==0 && w.qx==0 && w.qy==0)) &&
+           std::isfinite(c.bed) && std::isfinite(c.east) && std::isfinite(c.north);
+}
 double speed(double q, double h, double dry) { return h > dry ? q/h : 0; }
 
 // Hydrostatic reconstruction; normal momentum needs a separate bed correction on each side.
@@ -21,6 +27,12 @@ double face(const Cell& a, const Cell& b, State& l, State& r, double dry, double
     const auto& u = a.water;
     const auto& v = b.water;
     if (u.h == 0 && v.h == 0) return 0;
+    if (a.solid || b.solid) {
+        // A solid face behaves like the outer wall, including the pressure reaction.
+        (Y ? l.qy : l.qx) -= factor*pressure(u.h);
+        (Y ? r.qy : r.qx) += factor*pressure(v.h);
+        return 0;
+    }
     const double crest = std::max(std::max(a.bed, b.bed), Y ? a.north : a.east);
     const double hl = std::max(0., u.h - (crest-a.bed));
     const double hr = std::max(0., v.h - (crest-b.bed));
@@ -81,6 +93,46 @@ double Flow::Volume() const
     return sum*dx*dx;
 }
 
+bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth)
+{
+    if (!std::isfinite(maxReceiverDepth) || maxReceiverDepth < 0 ||
+        nx <= 0 || ny <= 0 || cells.size()!=static_cast<std::size_t>(nx)*ny) return false;
+    if (!std::all_of(cells.begin(),cells.end(),validCell)) return false;
+    auto trial = cells;
+    std::vector<bool> changed(cells.size());
+    std::vector<std::size_t> displaced;
+    for (const auto& e : edits) {
+        if (e.cell >= cells.size() || changed[e.cell] || !std::isfinite(e.elevation)) return false;
+        changed[e.cell] = true;
+        trial[e.cell].bed = e.elevation;
+        trial[e.cell].solid = e.solid;
+        if (e.solid && cells[e.cell].water.h > 0) displaced.push_back(e.cell);
+    }
+    // Same cell area throughout. Work in metres of depth and use stable donor order.
+    std::sort(displaced.begin(),displaced.end());
+    const auto stride = static_cast<std::size_t>(nx);
+    for (auto i : displaced) {
+        const auto& c = cells[i];
+        double remaining = c.water.h;
+        const double level = c.bed + remaining;
+        auto move = [&](std::size_t j, double crest) {
+            auto& dst = trial[j];
+            if (dst.solid || crest >= level || dst.bed >= level || remaining <= 0) return;
+            const double take = std::min(remaining,std::max(0.,maxReceiverDepth-dst.water.h));
+            dst.water.h += take;
+            remaining -= take;
+        };
+        if (i%stride > 0) move(i-1,cells[i-1].east);
+        if (i%stride+1 < stride) move(i+1,c.east);
+        if (i >= stride) move(i-stride,cells[i-stride].north);
+        if (i+stride < cells.size()) move(i+stride,c.north);
+        if (remaining > 0) return false;
+        trial[i].water = {};
+    }
+    cells.swap(trial);
+    return true;
+}
+
 bool Flow::Step(double end)
 {
     if (!(end > time) || !std::isfinite(end) || !(dx > 0) || !std::isfinite(dx) ||
@@ -91,7 +143,7 @@ bool Flow::Step(double end)
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
         const auto w = c.water;
-        if (!valid(w) || !std::isfinite(c.bed) || !std::isfinite(c.east) || !std::isfinite(c.north)) {
+        if (!validCell(c)) {
             badCell = i;
             return false;
         }
@@ -108,7 +160,7 @@ bool Flow::Step(double end)
     for (const auto& f : sources) {
         if (!(f.end > f.begin) || !std::isfinite(f.begin) || !std::isfinite(f.end) ||
             !std::isfinite(f.first) || !std::isfinite(f.last) || f.first < 0 || f.last < 0 ||
-            (f.cell >= 0 && static_cast<std::size_t>(f.cell) >= cells.size())) return false;
+            (f.cell >= 0 && (static_cast<std::size_t>(f.cell) >= cells.size() || cells[f.cell].solid))) return false;
         if (f.begin > time) end = std::min(end, f.begin);
         if (f.end > time) end = std::min(end, f.end);
         if (f.begin <= time && time < f.end) end = std::min(end, time+0.1);
@@ -133,7 +185,7 @@ bool Flow::Step(double end)
                 if (x+1 < nx) {
                     const double q = face<false>(c,cells[i+1],n,next[i+1],dry,k);
                     if (x+1 == section) flow += q*dx*dt;
-                } else if (openEast) {
+                } else if (openEast && !c.solid) {
                     Cell downstream;
                     downstream.bed = c.bed;
                     State unused;
@@ -151,8 +203,12 @@ bool Flow::Step(double end)
             const double a = (time-f.begin+dt*0.5)/(f.end-f.begin);
             const double amount = (f.first + (f.last-f.first)*a)*dt;
             if (f.cell < 0) {
-                for (auto& n : next) n.h += amount;
-                incoming += amount*dx*dx*static_cast<double>(next.size());
+                std::size_t exposed = 0;
+                for (std::size_t i=0; i<next.size(); ++i) if (!cells[i].solid) {
+                    next[i].h += amount;
+                    ++exposed;
+                }
+                incoming += amount*dx*dx*static_cast<double>(exposed);
             } else {
                 next[f.cell].h += amount/(dx*dx);
                 incoming += amount;

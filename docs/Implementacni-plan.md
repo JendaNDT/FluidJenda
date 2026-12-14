@@ -152,8 +152,10 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 - [ ] **E04.1** Uložit výšku koruny a otevřenou šířku na hrany. Rozlišit běžný tok, přeliv, spodní výpust, propustek a postupnou průrvu. Vyřešit zpětné vzdutí. Zakázat dvojí započítání stejného průřezu.
 - [ ] **E04.2** Při zvýšení nebo snížení dna zachovat objem. Při zablokování plochy najít dosažitelné příjemce. Pokud kapacita nestačí, ponechat celý původní stav včetně kolize. Přidat zkoušku s 2 m³ vody na 4 m² při zvednutí dna o 0,20 m.
 - [ ] **E04.3** Připravit dvě trasy, dva profily a uložený průjezd podle [pravidel níže](#trasy). Přidat ovládání výpusti, spuštění průrvy, pauzu, krokování, obnovení scénáře a výpis měrek a bilance.
-- [ ] **E04.4** Doplnit trvalé uložení a načtení. Přerušit otevírání i rozšiřování průrvy. Zkontrolovat první krok po návratu a dalších 60 s vůči nepřerušenému běhu.
-- [ ] **E04.5** Zaznamenat tři samostatné průběhy se stejným počátečním objemem. Uzavřená hráz ponechá cestu suchou. Výpust přenese vodu pod korunou. Průrva změní čas příchodu a maxima u B a C. Uložit geometrii, časový průběh ovládání, objem a referenční odečty.
+- [x] **E04.4** Doplnit trvalé uložení a načtení. Přerušit otevírání i rozšiřování průrvy. Zkontrolovat první krok po návratu a dalších 60 s vůči nepřerušenému běhu.
+- [x] **E04.5** Zaznamenat tři samostatné průběhy se stejným počátečním objemem. Uzavřená hráz ponechá cestu suchou. Výpust přenese vodu pod korunou. Průrva změní čas příchodu a maxima u B a C. Uložit geometrii, časový průběh ovládání, objem a referenční odečty.
+
+**Stav mimo UE** · [Protokol Údolí a tři scénáře](protokoly/E04.md) dokládá trvalou obnovu a srovnání obou rozlišení. E04.1 až E04.3 mají funkční zkoušku. Zbývají obecné průřezy, vytlačování mimo přímé sousedy, napojení kolize a úplný záznam průjezdu podle pravidel níže.
 
 **Převzetí** · T07, T09, T13, T19 a fyzikální část T20. V alespoň jednom řízeném běhu se pro nízký profil doporučení změní z brodu na objížďku a zpět. Po obnovení se shodují pořadí, důvody a časy změn do jednoho fyzikálního kroku. Doložit v sestavené hře bez volitelných efektů. Tím je připravena první hratelná ukázka.
 

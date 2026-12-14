@@ -1,21 +1,37 @@
-"""Optional smoke test after build.py. Requires playwright and Chromium."""
+"""Build first with Lab/build.py. Requires playwright and Chromium."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
+from threading import Thread
 from playwright.sync_api import sync_playwright
 
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
 html = Path(__file__).resolve().parents[1] / 'build/web/FluidJenda.html'
-with sync_playwright() as driver:
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.parent)) as server, \
+        sync_playwright() as driver:
+    Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}/{html.name}'
     browser = driver.chromium.launch(executable_path=which('chromium'))
-    page = browser.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
-    page.set_content(html.read_text(encoding='utf-8'))
+
+    def open_page(**options):
+        tab = browser.new_page(**options)
+        tab.on('pageerror', lambda e: errors.append(str(e)))
+        tab.goto(url)
+        tab.wait_for_selector('body[data-ready="true"]')
+        assert tab.locator('#fail').is_hidden()
+        return tab
 
     def advance(ticks):
         return page.evaluate('(n) => {for(let i=0;i<n;++i) run(1);update();return m}', ticks)
 
-    page.wait_for_selector('body[data-ready="true"]')
-    assert page.locator('#fail').is_hidden()
+    page = open_page()
     page.click('#step')
     assert page.evaluate('m[0]') == 0.1
     page.click('#reset')
@@ -30,10 +46,11 @@ with sync_playwright() as driver:
         state = advance(350)
         assert page.evaluate('events[0]') == expected
         assert abs(state[4]+state[5]-state[6]) < 1.e-7
-        if index == 0:
-            page.click('#restore')
-            assert page.evaluate('m[0]') == 5 and page.evaluate('stopAt') == 20
-            assert state == advance(500)
+        page.reload()
+        page.wait_for_selector('body[data-ready="true"]')
+        page.click('#restore')
+        assert page.evaluate('m[0]===5 && m[17]===20 && !playing')
+        assert state == advance(500)
         page.click('#reset')
     page.select_option('#res', index=0)
     page.evaluate("by('break').click();by('play').click()")
@@ -43,11 +60,70 @@ with sync_playwright() as driver:
     assert flooded[10:14] == [1]*4 and page.inner_text('#recommend') == 'Počkat'
     page.click('#restore')
     assert flooded == advance(280)
+    page.click('#reset')
     page.click('#mesh')
     page.select_option('#profile', index=1)
-    for width in [350, 390, 820, 1024, 1440]:
+    page.click('#roadTab')
+    assert page.is_disabled('#pipe')
+    page.select_option('#height', value='60')
+    page.click('#pipe')
+    page.evaluate("by('pulse').click();by('play').click()")
+    assert advance(140)[20] > 0
+    page.click('#driveTab')
+    page.evaluate("by('driveB').click();by('play').click()")
+    driving = advance(23)
+    assert driving[22:25] == [1, 0, 1]
+    page.click('#save')
+    page.click('#storageTab')
+    with page.expect_download() as downloaded:
+        page.click('#download')
+    file = downloaded.value.path().read_bytes()
+    assert file.startswith(b'FJ1 ')
+    stopped = advance(100)
+    assert stopped[22] == 3 and stopped[26] >= .30
+    page.close()
+
+    # Import the file in an isolated browser context with its own local storage.
+    page = open_page(is_mobile=True, has_touch=True, viewport=dict(width=390, height=844))
+    assert page.is_disabled('#restore')
+    page.tap('#save')
+    page.tap('#storageTab')
+    page.set_input_files('#sceneFile', dict(name='test.fj', mimeType='application/octet-stream',
+                                            buffer=file))
+    page.wait_for_function('m[22]===1')
+    assert page.evaluate('m') == driving and page.evaluate('mesh && !playing')
+    assert advance(100) == stopped
+    page.tap('#storageTab')
+    page.set_input_files('#sceneFile', dict(name='bad.fj', mimeType='application/octet-stream',
+                                            buffer=file[:-1]))
+    page.wait_for_function("by('notice').textContent.includes('poškozený')")
+    assert page.evaluate('m') == stopped
+    page.tap('#restore')
+    assert page.evaluate('m[0]===0 && m[22]===0 && !mesh')
+    page.tap('#driveTab')
+    page.evaluate("by('driveC').click();by('play').click()")
+    assert advance(120)[22:24] == [2, 1]
+    for width in [320, 350, 390, 820, 1024, 1440]:
         page.set_viewport_size(dict(width=width, height=800))
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        for button in ['driveTab', 'roadTab', 'storageTab', 'damTab']:
+            page.tap('#'+button)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator('#pulse').bounding_box()['height'] >= 44
+    page.close()
+
+    # A browser with storage blocked must still support the in-memory slot.
+    page = browser.new_page()
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.set_content(html.read_text(encoding='utf-8'))
+    page.wait_for_selector('body[data-ready="true"]')
+    page.evaluate("by('open').click();by('play').click()")
+    moving = advance(5)
+    page.click('#save')
+    assert 'jen do zavření' in page.inner_text('#notice')
+    page.click('#reset')
+    page.click('#restore')
+    assert page.evaluate('m') == moving and advance(15)[8] == 1
     assert not errors, errors
     browser.close()
-    print('OK: gate, breach, two resolutions, volume, restore, controls and layout')
+    server.shutdown()
+    print('OK: gate, breach, two grids, budget, drive, culvert, storage, files, touch and layout')

@@ -54,7 +54,7 @@ bool Flow::StepMuscl(double end)
     std::vector<State> u(nx), f(nx), f2(nx);
     for (int i=0; i<nx; ++i) {
         u[i] = cells[i].water;
-        if (!good(u[i]) || u[i].qy != 0 || cells[i].bed != 0 || cells[i].east > 0) return false;
+        if (cells[i].solid || !good(u[i]) || u[i].qy != 0 || cells[i].bed != 0 || cells[i].east > 0) return false;
     }
     const double a = slopes(u,f);
     ++evaluations;

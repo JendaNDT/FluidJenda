@@ -78,12 +78,30 @@ button,select{touch-action:manipulation}
  .controls .buttons>button{flex:auto}
  #speeds{flex:1}
  #speeds button{flex:1}
- aside>div:first-child{display:flex;flex-direction:column}
+ #damPanel:not([hidden]){display:flex;flex-direction:column}
  #pulse{order:-1;background:var(--mint);color:#102d2b;font-size:15px;margin:0 0 10px!important}
  #open{background:#21343b;color:var(--text);border-color:#42565d}
- nav:has(#notice:not(:empty)) #notice{display:block;position:absolute;top:56px;right:4vw;background:#142833;padding:6px 10px;border-radius:6px;z-index:2}
+ #notice:not(:empty){display:block}
  header{min-height:60px;height:auto;flex-wrap:wrap;gap:4px;padding-block:6px}
 }
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:4px;gap:2px;background:#0e1b21;border-radius:10px;margin-bottom:14px}
+.tabs button{background:transparent;color:var(--muted);border:0;padding:5px 3px}
+.tabs button[aria-pressed=true]{color:var(--mint);background:#294449}
+#tools{min-width:0}
+#tools select,#pipe,#download,#import{width:100%;margin-top:9px}
+#tools .row{gap:4px}
+#tools .buttons.wide button{padding-inline:6px}
+#pipe[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+#drivePanel button[data-closed=true]{background:#4a302b;color:#ffb29c;border-color:#a76149}
+#drivePanel button span{display:block;font-size:12px;font-weight:450}
+#driveState{font-size:16px;font-weight:650;margin:14px 0 6px}
+#travel{width:100%;height:8px;accent-color:var(--mint)}
+#driveReport{margin-top:6px}
+#drivePanel .buttons{margin-top:14px}
+#storagePanel .help:first-child{margin:0}
+#notice:not(:empty){position:fixed;top:66px;right:3vw;padding:10px 14px;background:#102123;border:1px solid #536259;border-radius:9px;max-width:92vw;box-shadow:0 6px 25px #0006;z-index:2;pointer-events:none}
+@media(min-width:1000px){#tools{min-height:316px}}
+@media(max-width:620px){#notice:not(:empty){top:9px;left:2vw;right:auto;padding:10px 8px}#drivePanel button:disabled{opacity:.75}.tabs{margin-bottom:10px}#tools{padding:10px 12px 14px}.tabs button{font-size:14px}}
 </style>
 </head>
 <body>
@@ -107,7 +125,14 @@ button,select{touch-action:manipulation}
 </section>
 </div>
 <aside>
-<div>
+<div id="tools">
+<div class="tabs" role="group" aria-label="Ovládání údolí">
+<button id="damTab" aria-controls="damPanel" aria-pressed="true">Hráz</button>
+<button id="roadTab" aria-controls="roadPanel" aria-pressed="false">Brod</button>
+<button id="driveTab" aria-controls="drivePanel" aria-pressed="false">Jízda</button>
+<button id="storageTab" aria-controls="storagePanel" aria-pressed="false">Soubory</button>
+</div>
+<div id="damPanel">
 <div class="row"><label for="gate"><b>Spodní výpust</b></label><span id="opening">0 %</span></div>
 <input id="gate" type="range" min="0" max="100" step="1" value="0">
 <div class="buttons wide"><button id="close">Zavřít</button><button id="open" class="primary">Otevřít</button></div>
@@ -115,9 +140,40 @@ button,select{touch-action:manipulation}
 <button class="warn" id="break">Vytvořit průrvu</button>
 <div class="row baseline"><small>Průtok · průměr za 0,1 s</small><span id="flow">0,0 m³/s</span></div>
 </div>
+<div id="roadPanel" hidden>
+<label for="height"><b>Výška cesty u brodu B</b></label>
+<select id="height">
+<option value="0">Původní brod</option>
+<option value="-30">Prohloubení o 30 cm</option>
+<option value="60">Násep +60 cm</option>
+<option value="120">Násep +120 cm</option>
+</select>
+<button id="pipe" aria-pressed="false" disabled>Otevřít propustek</button>
+<div class="row baseline"><small>Průtok propustkem</small><b id="pipeFlow"></b></div>
+<div class="row"><small>Celkem od začátku</small><span id="pipeVolume"></span></div>
+<p class="help" id="pipeHint"></p>
+</div>
+<div id="drivePanel" hidden>
+<label for="profile"><b>Zkušební jízda</b></label>
+<div id="vehicle"></div>
+<div class="buttons wide"><button id="driveB" class="primary">B · Brod<span id="statusB"></span></button><button id="driveC">C · Objížďka<span id="statusC"></span></button></div>
+<div id="driveState" role="status"></div>
+<progress id="travel" max="48" value="0" aria-label="Ujetá vzdálenost"></progress>
+<p id="driveReport" class="small"></p>
+</div>
+<div id="storagePanel" hidden>
+<p class="help">Stáhni aktuální scénu jako soubor .fj a otevři ji na jiném zařízení ve stejné verzi Údolí.</p>
+<button id="download" class="primary">Stáhnout scénu</button>
+<button id="import">Otevřít soubor .fj</button>
+<input type="file" id="sceneFile" hidden>
+<p class="help">Po otevření se simulace pozastaví. Uložený stav v prohlížeči zůstane zachovaný.</p>
+</div>
+</div>
 <div>
-<label for="profile" class="label">Průjezdnost</label>
-<select id="profile"><option>Nízký vůz · 20 cm</option><option>Vysoký vůz · 30 cm</option></select>
+<div class="label">Průjezdnost · právě teď</div>
+<div id="profileHome">
+<select id="profile" aria-label="Profil vozu"><option>Nízký vůz · 20 cm</option><option>Vysoký vůz · 30 cm</option></select>
+</div>
 <div id="route"><div id="recommend"></div><p id="explain"></p></div>
 <div class="status"><span>B · Brod</span><b id="b"></b><span id="bd" class="dot"></span>
 <span>C · Objížďka</span><b id="c"></b><span id="cd" class="dot"></span></div>
@@ -132,7 +188,7 @@ button,select{touch-action:manipulation}
 </div>
 </aside>
 </div>
-<div class="row foot"><div><p><strong>Vyzkoušej „Otevřít na 20 s“.</strong> Sleduj, kdy se brod znovu uvolní. Po resetu můžeš místo toho vytvořit průrvu. Uložený stav platí do resetu, změny rozlišení nebo zavření stránky.</p>
+<div class="row foot"><div><p><strong>Vyzkoušej „Otevřít na 20 s“.</strong> Sleduj, kdy se brod znovu uvolní. V záložce <strong>Brod</strong> postav násep, v <strong>Jízdě</strong> pošli vůz přes řeku. Tlačítko <strong>Uložit stav</strong> si zapamatuje jednu scénu v tomto prohlížeči. Pro přenos na jiné zařízení použij <strong>Soubory</strong>.</p>
 <p class="help">Herní model mělké vody · C++ / WebAssembly · Rozhoduje hloubka ve stopách kol. Objížďka vede 65 cm nad dnem. Pro skutečnou jízdu ani předpověď povodní není model určen.</p></div>
 <label>Buňka <select id="res" aria-label="Velikost buňky (změna obnoví scénu)"><option>1 m</option><option>0,5 m</option></select></label></div>
 </main>
@@ -141,7 +197,7 @@ button,select{touch-action:manipulation}
 const by=id=>document.getElementById(id);
 const fmt=(x,n=1)=>x.toLocaleString('cs-CZ',{minimumFractionDigits:n,maximumFractionDigits:n});
 const map=by('map'),ctx=map.getContext('2d'),chart=by('chart');
-let stopAt=0, events=[], sim,m,field,playing=false,rate=4,res=1,nx=128,ny=64,mesh=false,points=[],saved=null,elapsed=0;
+let events=[], sim,m,field,playing=false,rate=4,res=1,nx=128,ny=64,mesh=false,points=[],saved=null,elapsed=0;
 function error(msg){by('fail').hidden=false;by('fail').textContent=msg;playing=false}
 const base=document.createElement('canvas'),water=document.createElement('canvas');
 base.width=map.width;base.height=map.height;
@@ -195,24 +251,45 @@ function rounded(c,x,y,w,h,r){
  if(c.roundRect)c.roundRect(x,y,w,h,r);
  else c.rect(x,y,w,h)
 }
-function marker(x,y,name,val,offset){
+function marker(x,y,name,val,offset,side=0){
  const c=ctx,X=x*pix,Y=y*pix;
  const scale=clamp(890/map.clientWidth,1,1.88);
  c.save();c.translate(X,Y);
  c.scale(scale,scale);
  const p=offset;
- c.strokeStyle='#fcfcf1';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(0,p);c.stroke();
+ const dx=side*119;
+ c.strokeStyle='#fcfcf1';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(dx,p);c.stroke();
  c.fillStyle='#fbfbf4';c.beginPath();c.arc(0,0,6,0,7);c.fill();
+ c.translate(dx,0);
  c.fillStyle='#0d2028ef';c.font='600 22px system-ui';c.textAlign='center';
  const width=Math.max(c.measureText(name).width,100)+34;
  c.beginPath();rounded(c,-width/2,p-35,width,70,12);c.fill();
  c.fillStyle='white';c.fillText(name,0,p-6);
  c.fillStyle='#8fead6';c.font='650 22px system-ui';c.fillText(val,0,p+21);c.restore();
 }
+function drawCar(){
+ const c=ctx;
+ c.save();c.translate((m[23]?102:65)*pix,m[25]*pix);
+ const scale=clamp(670/map.clientWidth,1,1.9);c.scale(scale,scale);
+ const rect=(x,y,w,h,r,color)=>{c.fillStyle=color;c.beginPath();rounded(c,x,y,w,h,r);c.fill()};
+ c.fillStyle='#13222d66';c.beginPath();c.arc(0,0,36,0,7);c.fill();
+ c.strokeStyle=m[22]===3?colors[2]:colors[0];c.lineWidth=3;c.stroke();
+ for(const x of [-16,10])for(const y of [-20,10])rect(x,y,6,12,2,'#0e1920');
+ rect(-13,-26,26,52,6,m[22]===3?'#ff7754':'#ffd36d');
+ rect(-11,-18,22,32,4,'#1d3540');rect(-10,-12,20,16,2,'#fff2c2');
+ for(const x of [-10,4]){rect(x,21,6,4,1,'#fffbe1');rect(x,-25,6,3,1,'#be3729')}
+ c.restore()
+}
 function drawMap(){
  const c=ctx;
  c.drawImage(base,0,0);
  trail(c,road);trail(c,exitRoad);
+ if(m[18]){
+  line(c,[[65,16],[65,54]],'#483c32a8',74);
+  line(c,[[65,16],[65,54]],m[18]>0?'#d9aa70':'#725942',50);
+  for(let y=16;y<54;y+=1.1)for(const d of [-1,1])
+   line(c,[[65+1.6*d,y],[65+2.7*d,y+.35]],'#563b326e',3)
+ }
  trail(c,[[65,8],[65,56]],25);
  const im=wc.createImageData(nx,ny);
  for(let i=0;i<field.length;i+=4){
@@ -242,6 +319,12 @@ function drawMap(){
   const closed=m[10+by('profile').selectedIndex*2+r]>0;
   line(c,[[x,9],[x,55]],closed?'#ff8b67':'#eaffca',4,[12,12]);
  }
+ if(m[19]){
+  const dir=Math.sign(m[20]);
+  line(c,[[62,36.5],[68,36.5]],'#142a32',24);
+  line(c,[[62,36.5],[68,36.5]],'#8ce1e1',9,[7,5]);
+  if(dir)line(c,[[65,35.6],[65+dir*2,36.5],[65,37.4]],'#fff9e6',5)
+ }
  // Dam, sluice and gradually widening breach.
  const gap=m[9]>=0?1+5*clamp((m[0]-m[9])/4,0,1):3*m[8];
  for(const p of [[[36,11],[36,32-gap]],[[36,32+gap],[36,53]]]){
@@ -256,8 +339,9 @@ function drawMap(){
   c.lineWidth=1;c.strokeStyle='#e3f3ff60';c.stroke()
  }
  marker(19,32,'A · Nádrž',fmt(m[1],2)+' m',-90);
- marker(65,36,'B · Brod',fmt(m[2]*100)+' cm',-102);
- marker(102,25,'C · Objížďka',fmt(m[3]*100)+' cm',106);
+ marker(65,36,m[18]>0?'B · Násep':'B · Brod',fmt(m[2]*100)+' cm',-102,m[22]&&m[23]===0?1:0);
+ marker(102,25,'C · Objížďka',fmt(m[3]*100)+' cm',106,m[22]&&m[23]===1?-1:0);
+ if(m[22])drawCar();
  c.save();c.translate(36*pix,14*pix);c.fillStyle='#152526e8';c.beginPath();rounded(c,-46,-22,92,42,10);c.fill();
  c.fillStyle='#ffe2a6';c.textAlign='center';c.font='650 22px system-ui';c.fillText('Hráz',0,7);c.restore();
  c.fillStyle='#0c191dbf';c.fillRect(24,map.height-62,170,44);c.fillStyle='white';c.font='500 18px system-ui';c.fillText('10 m',36,map.height-39);
@@ -287,7 +371,130 @@ function graph(){
  c.lineTo(X(m[0]),bot);c.lineTo(l,bot);c.closePath();c.fillStyle='#86e5ce20';c.fill();
  c.beginPath();c.arc(X(m[0]),Y(m[2]*100),4,0,7);c.fillStyle=colors[0];c.fill();
 }
+const slot='FluidJenda.Udoli.v1';
+function notify(text,duration=4500){
+ by('notice').textContent=text;
+ clearTimeout(noticeTimeout);noticeTimeout=setTimeout(()=>by('notice').textContent='',duration)
+}
+function selectTab(name){
+ for(const b of document.querySelectorAll('.tabs button')){
+  const active=b.id===name;
+  b.setAttribute('aria-pressed',active);
+  by(b.getAttribute('aria-controls')).hidden=!active
+ }
+ by(name==='driveTab'?'vehicle':'profileHome').append(by('profile'));
+ graph()
+}
+function styleControls(){
+ by('mesh').setAttribute('aria-pressed',mesh);
+ by('mesh').classList.toggle('primary',mesh);
+ for(const q of by('speeds').children)q.setAttribute('aria-pressed',parseInt(q.textContent)===rate)
+}
+function editRoad(cm,pipe){
+ if(!sim.road(cm,pipe))notify('Změnu cesty nelze provést. Původní stav zůstal zachovaný.');
+ measure();update()
+}
+function displayRoad(){
+ by('height').value=String(m[18]);
+ by('pipe').disabled=m[18]<60;
+ by('pipe').setAttribute('aria-pressed',!!m[19]);
+ by('pipe').textContent=m[19]?'Zavřít propustek':'Otevřít propustek';
+ by('pipeFlow').textContent=fmt(m[20],2)+' m³/s';
+ by('pipeVolume').textContent=fmt(m[21],2)+' m³';
+ by('pipeHint').textContent=m[18]<60?'Pro propustek nejdřív vyber násep. Změna výšky zachová objem vody.':
+ 'Otvor 3 × 0,4 m pod náspem. Záporný průtok znamená, že se voda vrací k hrázi.'
+}
+function displayDrive(){
+ const phase=m[22],name=m[23]?'C':'B';
+ for(const [r,route] of ['B','C'].entries()){
+  const closed=m[10+2*by('profile').selectedIndex+r]===1;
+  by('drive'+route).dataset.closed=closed;
+  by('status'+route).textContent=closed?'Uzavřeno':'Volno'
+ }
+ by('driveB').disabled=by('driveC').disabled=by('profile').disabled=phase===1;
+ by('travel').value=m[25]-8;
+ by('driveState').textContent=phase?name+' · '+['','Na cestě','V cíli','Vůz zastavil ve vodě'][phase]:'Vyber trasu';
+ by('driveState').style.color=colors[phase===3?2:0];
+ const wheel=['levé přední','pravé přední','levé zadní','pravé zadní'][m[28]];
+ const peak=m[26]>0?'Nejhlouběji bylo '+wheel+' kolo v '+fmt(m[27])+' s ('+fmt(100*m[26])+' cm).':'Kola zůstala suchá.';
+ by('driveReport').textContent=phase?('Mez '+(m[24]?30:20)+' cm · '+fmt(m[25]-8)+' z 48 m. '+peak):
+ 'Vyzkoušet lze i uzavřenou cestu. Vůz jede 4 m/s a zastaví, když voda u některého kola dosáhne meze.'
+}
+function gridSize(resolution){
+ res=resolution;by('res').selectedIndex=res-1;nx=res*128;ny=res*64;water.width=nx;water.height=ny
+}
+function checksum(text){
+ let hash=2166136261;
+ for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+ return (hash>>>0).toString(16)
+}
+function serialize(){
+ const size=sim.pack(),ptr=sim.buffer(size);
+ if(!ptr)throw Error();
+ const bytes=new Uint8Array(sim.memory.buffer,ptr,size);
+ let binary='';
+ for(let i=0;i<size;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ const data=JSON.stringify({version:1,profile:by('profile').selectedIndex,rate,mesh,events,points,water:btoa(binary)});
+ return 'FJ1 '+checksum(data)+'\n'+data
+}
+function loadScene(text){
+ if(typeof text!=='string'||text.length>1500000)throw Error();
+ const i=text.indexOf('\n'),data=text.slice(i+1);
+ if(i<0||text.slice(0,i)!=='FJ1 '+checksum(data))throw Error();
+ const state=JSON.parse(data);
+ if(state.version!==1||![0,1].includes(state.profile)||![1,2,4].includes(state.rate)||
+    typeof state.mesh!=='boolean'||typeof state.water!=='string'||
+    !Array.isArray(state.events)||state.events.length!==2||
+    !state.events.every(e=>Array.isArray(e)&&e.length<=2&&e.every(x=>typeof x==='string'&&x.length<64))||
+    !Array.isArray(state.points)||!state.points.length||state.points.length>602||
+    !state.points.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(x=>Number.isFinite(x)&&x>=0&&x<=1e7)))throw Error();
+ const bytes=Uint8Array.from(atob(state.water),c=>c.charCodeAt(0));
+ const ptr=sim.buffer(bytes.length);
+ if(!ptr)throw Error();
+ new Uint8Array(sim.memory.buffer,ptr,bytes.length).set(bytes);
+ if(!sim.unpack())throw Error();
+ measure();gridSize(m[29]/128);
+ points=state.points;events=state.events;rate=state.rate;mesh=state.mesh;
+ by('profile').selectedIndex=state.profile;playing=false;elapsed=0;
+ by('fail').hidden=true;styleControls();update();
+ selectTab(m[22]===1?'driveTab':m[18]?'roadTab':'damTab');
+ notify('Načteno · '+fmt(m[0])+' s',1800)
+}
+function saveScene(){
+ try{saved=serialize()}catch{notify('Uložení selhalo. Původní stav zůstal zachovaný.');return}
+ try{
+  localStorage.setItem(slot,saved);
+  notify('Uloženo · '+fmt(m[0])+' s',1800)
+ }catch{
+  notify('Uloženo jen do zavření stránky. Pro zálohu zvol Soubory a Stáhnout scénu.')
+ }
+ by('restore').disabled=false
+}
+function fileControls(){
+ by('save').onclick=saveScene;
+ by('restore').onclick=()=>{
+  try{loadScene(saved)}catch{notify('Uložená scéna je poškozená nebo má jinou verzi.')}
+ };
+ by('download').onclick=()=>{
+  try{
+   const url=URL.createObjectURL(new Blob([serialize()],{type:'application/octet-stream'}));
+   const link=document.createElement('a');
+   link.href=url;link.download='Udoli-'+Math.round(m[0]*10)+'.fj';
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }catch{notify('Soubor se nepodařilo vytvořit.')}
+ };
+ by('import').onclick=()=>{playing=false;update();by('sceneFile').click()};
+ by('sceneFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  try{
+   if(file.size>1500000)throw Error();
+   loadScene(await file.text())
+  }catch{notify('Soubor je poškozený nebo má jinou verzi. Scéna zůstala zachovaná.')}
+ }
+}
 function update(){
+ displayRoad();displayDrive();
  const p=by('profile').selectedIndex, closed=m[10+2*p],detour=m[11+2*p],status=closed?(detour?2:1):0;
  by('clock').textContent=fmt(m[0])+' s';
  by('state').textContent=playing?'Běží':'Pozastaveno';
@@ -298,11 +505,11 @@ function update(){
  by('flow').textContent=fmt(m[7])+' m³/s';
  by('volume').textContent=fmt(m[4])+' m³';by('out').textContent=fmt(m[5])+' m³';
  const err=Math.abs(m[4]+m[5]-m[6]-m[15]);by('err').textContent=err<.000001?'< 0,001 l':fmt(err*1000,3)+' l';
- by('gate').value=Math.round(m[8]*100);by('opening').textContent=m[9]<0?by('gate').value+' %':'Průrva';
+ by('gate').value=Math.round(m[8]*100);by('opening').textContent=m[9]<0?by('gate').value+' %'+(m[16]!==m[8]?(m[16]>m[8]?' ↑':' ↓'):''):'Průrva';
  for(const key of ['gate','close','open','break'])by(key).disabled=m[9]>=0;
  by('restore').disabled=!saved;
  by('pulse').disabled=m[9]>=0;
- by('pulse').textContent=stopAt?'Zavření za '+fmt(stopAt-m[0])+' s':'Otevřít na 20 s';
+ by('pulse').textContent=m[17]?'Zavření za '+fmt(m[17]-m[0])+' s':'Otevřít na 20 s';
  const evt=events[p]||[];
  by('change').textContent=evt.length?evt.join('  ·  '):'Brod se otevře po 2 s pod '+(p?27:17)+' cm.';
  by('recommend').textContent=['Projet brodem','Zvolit objížďku','Počkat'][status];
@@ -317,13 +524,12 @@ function update(){
  drawMap();graph()
 }
 function measure(){
- m=Array.from(new Float64Array(sim.memory.buffer,sim.measure(),16))
+ m=Array.from(new Float64Array(sim.memory.buffer,sim.measure(),30))
 }
 function run(n){
  if(!sim.advance(n))throw Error('Výpočet se zastavil. Obnov scénu tlačítkem Reset.');
  const prev=m;
  measure();
- if(stopAt && m[0]>=stopAt-1e-8){sim.gate(0);stopAt=0;measure()}
  if(prev&&n)for(let p=0;p<2;++p){
   let j=10+2*p;
   if(prev[j]!==m[j]){
@@ -335,8 +541,8 @@ function run(n){
  while(points.length>1&&points[0][0]<m[0]-60)points.shift()
 }
 function reset(){
- playing=false;elapsed=0;saved=null;stopAt=0;events=[[],[]];points=[];by('notice').textContent='';by('fail').hidden=true;
- res=by('res').selectedIndex+1;nx=res*128;ny=res*64;water.width=nx;water.height=ny;
+ playing=false;elapsed=0;events=[[],[]];points=[];by('notice').textContent='';by('fail').hidden=true;
+ gridSize(by('res').selectedIndex+1);
  sim.reset(res);run(0);update()
 }
 function frame(now){
@@ -359,24 +565,24 @@ async function start(){
  const bytes=Uint8Array.from(atob('__WASM__'),x=>x.charCodeAt(0));
  const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
  sim=instance.exports;
- sim._initialize();hill();reset();
+ try{saved=localStorage.getItem(slot)}catch{}
+ sim._initialize();hill();reset();fileControls();
+ for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>selectTab(b.id);
+ by('height').onchange=e=>editRoad(+e.target.value,m[19]&&+e.target.value>=60);
+ by('pipe').onclick=()=>editRoad(m[18],!m[19]);
+ for(const [route,id] of ['driveB','driveC'].entries())by(id).onclick=()=>{
+  if(sim.drive(route,by('profile').selectedIndex)){playing=true;measure();update()}
+ };
  by('play').onclick=()=>{playing=!playing;elapsed=0;update()};
  by('step').onclick=()=>{run(1);update()};by('reset').onclick=reset;
- by('gate').oninput=e=>{stopAt=0;sim.gate(+e.target.value);measure();update()};
- by('open').onclick=()=>{stopAt=0;sim.gate(100);playing=true;measure();update()};
- by('pulse').onclick=()=>{stopAt=m[0]+20;sim.gate(100);playing=true;measure();update()};
- by('close').onclick=()=>{stopAt=0;sim.gate(0);measure();update()};
- by('break').onclick=()=>{stopAt=0;sim.breach();playing=true;measure();update()};
+ by('gate').oninput=e=>{sim.gate(+e.target.value);measure();update()};
+ by('open').onclick=()=>{sim.ramp(100);playing=true;measure();update()};
+ by('pulse').onclick=()=>{sim.pulse();playing=true;measure();update()};
+ by('close').onclick=()=>{sim.ramp(0);playing=true;measure();update()};
+ by('break').onclick=()=>{sim.breach();playing=true;measure();update()};
  by('profile').onchange=update;by('res').onchange=reset;
- by('mesh').onclick=()=>{mesh=!mesh;by('mesh').setAttribute('aria-pressed',mesh);by('mesh').classList.toggle('primary',mesh);update()};
- for(const b of by('speeds').children)b.onclick=()=>{
-  rate=parseInt(b.textContent);for(const q of by('speeds').children)q.setAttribute('aria-pressed',q===b);
- };
- by('save').onclick=()=>{sim.save();saved={stopAt,events:events.map(e=>e.slice()),points:points.slice(),profile:by('profile').selectedIndex};
-  by('notice').textContent='Uloženo v '+fmt(m[0])+' s';
-  clearTimeout(noticeTimeout);noticeTimeout=setTimeout(()=>by('notice').textContent='',2500);update()};
- by('restore').onclick=()=>{if(!saved)return;sim.restore();stopAt=saved.stopAt;events=saved.events.map(e=>e.slice());points=saved.points.slice();playing=false;elapsed=0;
-  by('profile').selectedIndex=saved.profile;measure();update()};
+ by('mesh').onclick=()=>{mesh=!mesh;styleControls();update()};
+ for(const b of by('speeds').children)b.onclick=()=>{rate=parseInt(b.textContent);styleControls()};
  window.addEventListener('resize',update);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=false;update()}});
  previous=performance.now();requestAnimationFrame(frame)

@@ -10,12 +10,12 @@ core = root / 'Plugins/FluidJenda/Source/FluidJendaCore'
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
-exports = 'reset advance gate breach measure terrain save restore'.split()
+exports = 'reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
 subprocess.run([sys.executable, '-m', 'ziglang', 'c++', '-target', 'wasm32-wasi',
                 '-std=c++17', '-O3', '-s', '-fno-exceptions', '-fno-rtti', '-mexec-model=reactor',
                 '-DFLUIDJENDACORE_API=', '-I', core / 'Public',
                 *['-Wl,--export=' + name for name in exports],
-                lab / 'Web.cpp', lab / 'Valley.cpp', core / 'Private/Flow.cpp',
+                lab / 'Web.cpp', lab / 'Valley.cpp', lab / 'Checkpoint.cpp', core / 'Private/Flow.cpp',
                 '-o', wasm], check=True)
 template = (lab / 'index.html').read_text(encoding='utf-8')
 assert template.count('__WASM__') == 1

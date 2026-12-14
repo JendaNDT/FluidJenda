@@ -12,6 +12,40 @@ void Closure::Update(double depth, double limit, double time)
     else if (time-clearFrom >= 2.-1e-10) { closed=false; clearFrom=-1; }
 }
 
+namespace
+{
+double RiverBed(double x, double y)
+{
+    const double along=x-36;
+    const double offset=std::abs(y-32-7*std::sin(along*.084));
+    const double bank=std::max(0.,offset-3.5);
+    return -.018*along+.010*offset+.11*bank+.025*bank*bank;
+}
+
+// Positive discharge from left to right. Return signed volume transferred in this step.
+double Outlet(FluidJenda::Cell& l, FluidJenda::Cell& r, double width, double height,
+              double dt, double area, double invert)
+{
+    const double levelL=std::max(invert,l.bed+l.water.h);
+    const double levelR=std::max(invert,r.bed+r.water.h);
+    const double head=levelL-levelR;
+    auto& a=head>=0?l.water:r.water;
+    auto& b=head>=0?r.water:l.water;
+    if (a.h<=0 || head==0) return 0;
+    const double available=std::min(a.h,std::max(levelL,levelR)-invert);
+    const double aperture=std::min(height,available);
+    const double q=.62*aperture*width*std::sqrt(2*9.81*std::abs(head));
+    // Do not drain below the inlet or invert the head in one step.
+    const double h=std::min({available,q*dt/area,.5*std::abs(head)});
+    const double keep=(a.h-h)/a.h;
+    a.h-=h;
+    a.qx*=keep;
+    a.qy*=keep;
+    b.h+=h;
+    return (head>=0?1:-1)*h*area;
+}
+}
+
 // The preview uses 1 m cells, the full valley uses 0.5 m cells. World extents are identical.
 Valley::Valley(int resolution)
     : field(resolution==2?256:128, resolution==2?128:64, resolution==2?.5:1.)
@@ -32,10 +66,7 @@ Valley::Valley(int resolution)
             c.water.h=std::max(0.,2.4-c.bed);
             if (i==f.section-1) c.east=3.0;
         } else {
-            const double along=x-36;
-            const double offset=std::abs(y-32-7*std::sin(along*.084));
-            const double bank=std::max(0.,offset-3.5);
-            c.bed=-.018*along+.010*offset+.11*bank+.025*bank*bank;
+            c.bed=RiverBed(x,y);
         }
     }
     initial=f.Volume();
@@ -44,29 +75,95 @@ Valley::Valley(int resolution)
 
 void Valley::Open(double fraction)
 {
-    if (breachStart<0 && std::isfinite(fraction)) gate=std::clamp(fraction,0.,1.);
+    if (breachStart<0 && std::isfinite(fraction)) {
+        gate=target=std::clamp(fraction,0.,1.);
+        closeAt=0;
+    }
+}
+
+void Valley::Ramp(double fraction)
+{
+    if (breachStart<0 && std::isfinite(fraction)) {
+        target=std::clamp(fraction,0.,1.);
+        closeAt=0;
+    }
+}
+
+void Valley::Pulse()
+{
+    if (breachStart<0) {
+        Open(1);
+        closeAt=tick+200;
+    }
 }
 
 void Valley::Breach()
 {
     if (breachStart<0) {
-        gate=0;
+        Open(0);
         breachStart=field.time;
     }
+}
+
+bool Valley::SetRoad(int heightCm, bool withCulvert)
+{
+    if ((heightCm!=-30 && heightCm!=0 && heightCm!=60 && heightCm!=120) ||
+        (withCulvert && heightCm<60)) return false;
+    auto& f=field;
+    std::vector<FluidJenda::BedEdit> edits;
+    for (int j=0;j<f.ny;++j) for (int i=0;i<f.nx;++i) {
+        const double x=(i+.5)*f.dx,y=(j+.5)*f.dx;
+        if (x>=63 && x<67 && y>=16 && y<54)
+            edits.push_back({static_cast<std::size_t>(j*f.nx+i),RiverBed(x,y)+heightCm*.01});
+    }
+    if (!f.EditTerrain(edits,0)) return false;
+    roadCm=heightCm;
+    culvert=withCulvert;
+    pipeFlow=0;
+    Measure();
+    return true;
+}
+
+double Valley::Depth(double x,double y) const
+{
+    const auto& f=field;
+    return f.cells[static_cast<int>(y/f.dx)*f.nx+static_cast<int>(x/f.dx)].water.h;
+}
+
+bool Valley::StartDrive(int route,int profile)
+{
+    if (drive.phase==Drive::Moving || route<0 || route>1 || profile<0 || profile>1) return false;
+    drive={Drive::Moving,route,profile,8,0,field.time,0};
+    CheckWheels();
+    return true;
+}
+
+void Valley::CheckWheels()
+{
+    if (drive.phase!=Drive::Moving) return;
+    const double x=drive.route?102:65;
+    // Travelling south (+y), the driver's left is east (+x).
+    for (int k=0;k<4;++k) {
+        const double h=Depth(x+(k%2==0?.8:-.8),drive.y+(k<2?1.2:-1.2))-(drive.route?.65:0);
+        if (h>drive.peak) {
+            drive.peak=h;
+            drive.peakTime=field.time;
+            drive.wheel=k;
+        }
+    }
+    if (drive.peak>=(drive.profile?.30:.20)) drive.phase=Drive::Stopped;
+    else if (drive.y>=56) drive.phase=Drive::Arrived;
 }
 
 void Valley::Measure()
 {
     const auto& f=field;
-    auto depth=[&](double x,double y) {
-        return f.cells[static_cast<int>(y/f.dx)*f.nx+static_cast<int>(x/f.dx)].water.h;
-    };
-    gaugeA=depth(19,32);
+    gaugeA=Depth(19,32);
     ford=bypass=0;
     // Two wheel tracks across each road. The bypass runs over a raised deck.
     for (double y=6.;y<58;y+=f.dx) for (double offset:{-.8,.8}) {
-        ford=std::max(ford,depth(65+offset,y));
-        bypass=std::max(bypass,depth(102+offset,y)-.65);
+        ford=std::max(ford,Depth(65+offset,y));
+        bypass=std::max(bypass,Depth(102+offset,y)-.65);
     }
     for (int p=0;p<2;++p) {
         const double limit=p==0?.20:.30;
@@ -75,47 +172,63 @@ void Valley::Measure()
     }
 }
 
+void Valley::MoveWater(double dt)
+{
+    auto& f=field;
+    const double area=f.dx*f.dx;
+    if (gate>0) for (int j=0;j<f.ny;++j) {
+        if (std::abs((j+.5)*f.dx-32)>3) continue;
+        const int idx=j*f.nx+f.section-1;
+        f.crossed+=Outlet(f.cells[idx],f.cells[idx+1],f.dx,gate*.85,dt,area,0);
+    }
+    // The opening beneath the raised road has its own cross section. Surface
+    // overtopping stays in the grid. Port pairs span 3 m at either resolution.
+    if (culvert) for (int j=0;j<f.ny;++j) {
+        const double y=(j+.5)*f.dx;
+        if (y<35 || y>=38) continue;
+        auto& l=f.cells[j*f.nx+static_cast<int>(63/f.dx)-1];
+        auto& r=f.cells[j*f.nx+static_cast<int>(67/f.dx)];
+        pipeVolume+=Outlet(l,r,f.dx,.40,dt,area,std::max(l.bed,r.bed));
+    }
+}
+
+void Valley::UpdateBreach()
+{
+    if (breachStart<0) return;
+    auto& f=field;
+    const double progress=std::min(1.,(f.time-breachStart)/4);
+    for (int j=0;j<f.ny;++j) {
+        auto& left=f.cells[j*f.nx+f.section-1];
+        if (std::abs((j+.5)*f.dx-32)<=1+5*progress) left.east=3.*(1-progress);
+    }
+}
+
 bool Valley::Tick()
 {
     auto& f=field;
     const double end=(tick+1)*.1;
-    const double before=f.crossed;
+    const double before=f.crossed, pipeBefore=pipeVolume;
+    const double start=f.time, opening=gate;
     while (f.time<end) {
         const double old=f.time;
-        if (breachStart>=0) {
-            const double progress=std::min(1.,(old-breachStart)/4);
-            for (int j=0;j<f.ny;++j) {
-                auto& left=f.cells[j*f.nx+f.section-1];
-                if (std::abs((j+.5)*f.dx-32)<=1+5*progress) left.east=3.*(1-progress);
-            }
-        }
+        UpdateBreach();
         if (!f.Step(end)) return false;
-        // A separate submerged outlet under an intact dam. It closes before the breach.
-        // Transfer water and remove donor momentum; no imposed jet speed.
-        if (gate>0) for (int j=0;j<f.ny;++j) {
-            if (std::abs((j+.5)*f.dx-32)>3) continue;
-            const auto idx=j*f.nx+f.section-1;
-            const auto& l=f.cells[idx];
-            const auto& r=f.cells[idx+1];
-            const double head=(l.bed+l.water.h)-(r.bed+r.water.h);
-            const int src=head>=0?idx:idx+1, dst=head>=0?idx+1:idx;
-            auto& a=f.cells[src].water;
-            auto& b=f.cells[dst].water;
-            if (a.h<=0) continue;
-            const double aperture=std::min(gate*.85,a.h);
-            const double q=.62*aperture*f.dx*std::sqrt(2*9.81*std::abs(head));
-            const double h=std::min(a.h,q*(f.time-old)/(f.dx*f.dx));
-            const double keep=(a.h-h)/a.h;
-            a.h-=h;
-            a.qx*=keep;
-            a.qy*=keep;
-            b.h+=h;
-            f.crossed+=(head>=0?1:-1)*h*f.dx*f.dx;
-        }
+        const double change=.5*(f.time-start);
+        gate=opening+std::clamp(target-opening,-change,change);
+        if (std::abs(gate-target)<1.e-12) gate=target;
+        MoveWater(f.time-old);
     }
     ++tick;
+    UpdateBreach();
+    if (closeAt && tick>=closeAt) Open(0);
     discharge=(f.crossed-before)/.1;
+    pipeFlow=(pipeVolume-pipeBefore)/.1;
     Measure();
+    if (drive.phase==Drive::Moving) {
+        drive.y=std::min(56.,drive.y+.4); // 4 m/s, no step longer than a fine cell
+        if (drive.y>56.-1.e-9) drive.y=56.;
+        CheckWheels();
+    }
     return true;
 }
 }

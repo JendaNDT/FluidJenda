@@ -6,9 +6,9 @@ Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody,
 
 ## Vyzkoušet Údolí bez Unreal Enginu
 
-Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová laboratoř používá stejný výpočet přes WebAssembly. Otevři v distribučním balíčku **FluidJenda.html**, zvol **Otevřít na 20 s** a sleduj brod a objížďku. Po resetu vyzkoušej průrvu. Ze zdrojů se stránka vytváří pomocí `Lab/build.py`.
+Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová laboratoř používá stejný výpočet přes WebAssembly. Otevři v distribučním balíčku **FluidJenda.html**, zvol **Otevřít na 20 s** a sleduj brod a objížďku. Kolem 11. sekundy dej pauzu, ulož stav a v záložce **Jízda** vyzkoušej brod. Načti stejný stav a zkus objížďku. Záložka **Brod** mění výšku cesty a ovládá propustek. Ze zdrojů se stránka vytváří pomocí `Lab/build.py`.
 
-**[Návod, testy a omezení E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
+**[Ovládání, uložení a měření E04](docs/protokoly/E04.md)** · **[Sestavení a testy E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
 
 ## Vývoj pluginu
 

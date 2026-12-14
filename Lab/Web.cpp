@@ -3,8 +3,9 @@
 
 namespace
 {
-std::unique_ptr<Lab::Valley> sim, snapshot;
-double metrics[16];
+std::unique_ptr<Lab::Valley> sim;
+std::vector<std::uint8_t> bytes;
+double metrics[30];
 float map[256*128*4];
 }
 
@@ -13,7 +14,6 @@ extern "C"
 void reset(int resolution)
 {
     sim=std::make_unique<Lab::Valley>(resolution);
-    snapshot.reset();
 }
 int advance(int n)
 {
@@ -22,8 +22,25 @@ int advance(int n)
 }
 void gate(int percent) { sim->Open(percent/100.); }
 void breach() { sim->Breach(); }
-void save() { snapshot=std::make_unique<Lab::Valley>(*sim); }
-void restore() { if (snapshot) sim=std::make_unique<Lab::Valley>(*snapshot); }
+void ramp(int percent) { sim->Ramp(percent/100.); }
+void pulse() { sim->Pulse(); }
+int road(int cm, int pipe) { return sim->SetRoad(cm,pipe!=0); }
+int drive(int route, int profile) { return sim->StartDrive(route,profile); }
+int pack() {
+    bytes=sim->Encode();
+    return static_cast<int>(bytes.size());
+}
+std::uint8_t* buffer(int size) {
+    if (size<1 || size>800000) return nullptr;
+    bytes.resize(static_cast<std::size_t>(size));
+    return bytes.data();
+}
+int unpack() {
+    auto restored=Lab::Valley::Decode(bytes);
+    if (!restored) return 0;
+    sim=std::move(restored);
+    return 1;
+}
 const double* measure()
 {
     const auto& v=*sim;
@@ -40,6 +57,20 @@ const double* measure()
     for(int p=0;p<2;++p) for(int r=0;r<2;++r) metrics[10+p*2+r]=v.routes[p][r].closed;
     metrics[14]=static_cast<double>(v.field.steps);
     metrics[15]=v.field.added;
+    metrics[16]=v.target;
+    metrics[17]=v.closeAt*.1;
+    metrics[18]=v.roadCm;
+    metrics[19]=v.culvert;
+    metrics[20]=v.pipeFlow;
+    metrics[21]=v.pipeVolume;
+    metrics[22]=v.drive.phase;
+    metrics[23]=v.drive.route;
+    metrics[24]=v.drive.profile;
+    metrics[25]=v.drive.y;
+    metrics[26]=v.drive.peak;
+    metrics[27]=v.drive.peakTime;
+    metrics[28]=v.drive.wheel;
+    metrics[29]=v.field.nx;
     return metrics;
 }
 const float* terrain()
