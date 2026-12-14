@@ -36,18 +36,40 @@ def comparison_data():
     return json.dumps(data, allow_nan=False, separators=(',', ':'))
 
 
+def ford_data():
+    reference = root / 'Tests/Reference'
+    with (reference / 'FordSummary.csv').open(encoding='utf-8', newline='') as source:
+        samples = {float(row['dx_m']): row for row in csv.DictReader(source) if row['domain'] == 'local'}
+    with (reference / 'FordTrace.csv').open(encoding='utf-8', newline='') as source:
+        trace = list(csv.DictReader(source))
+    if [int(row['tick']) for row in trace] != list(range(601)):
+        raise ValueError('Missing ford measurements')
+    grids = []
+    for dx in (.5, .25, .125):
+        sample = samples[dx]
+        depths = [round(100*float(row[f'B_{int(1000*dx)}mm_m']), 5) for row in trace]
+        events = {limit: [round(10*float(sample[f'{action}{limit}_s']))
+                          for action in ('close', 'below', 'open')] for limit in (20, 30)}
+        grids.append(dict(cm=dx*100, depths=depths, events=events, seconds=float(sample['time_s'])))
+    rates = [float(row['Q_m3_s']) for row in trace[1:201]]
+    return json.dumps(dict(grids=grids, rates=rates), allow_nan=False, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
-exports = 'reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
+exports = 'fordStep reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
 subprocess.run([sys.executable, '-m', 'ziglang', 'c++', '-target', 'wasm32-wasi',
                 '-std=c++17', '-O3', '-s', '-fno-exceptions', '-fno-rtti', '-mexec-model=reactor',
                 '-DFLUIDJENDACORE_API=', '-I', core / 'Public',
                 *['-Wl,--export=' + name for name in exports],
-                lab / 'Web.cpp', lab / 'Valley.cpp', lab / 'Checkpoint.cpp', core / 'Private/Flow.cpp',
+                lab / 'Web.cpp', lab / 'Channel.cpp', lab / 'Valley.cpp', lab / 'Checkpoint.cpp', core / 'Private/Flow.cpp',
                 '-o', wasm], check=True)
 template = (lab / 'index.html').read_text(encoding='utf-8')
 assert template.count('__WASM__') == template.count('__MEASUREMENTS__') == 1
 template = template.replace('__MEASUREMENTS__', comparison_data())
+ford = (lab / 'Ford.js').read_text(encoding='utf-8')
+assert template.count('__FORD_SCRIPT__') == ford.count('__FORD_DATA__') == 1
+template = template.replace('__FORD_SCRIPT__', ford.replace('__FORD_DATA__', ford_data()))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))
 (out / 'FluidJenda.html').write_text(compiled, encoding='utf-8')

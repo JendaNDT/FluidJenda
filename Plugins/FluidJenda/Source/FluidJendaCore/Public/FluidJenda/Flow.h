@@ -51,7 +51,9 @@ public:
     // Atomic change. Solid footprints displace water only to accessible adjacent cells.
     bool EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth);
     // One CFL-limited step towards the absolute end time. The current state survives failure.
-    bool Step(double end);
+    // A subdomain can retain the CFL constraint of an omitted, quiescent pool.
+    // The bound (m/s per axis) can only shorten the step.
+    bool Step(double end, double minSignalSpeed = 0);
     bool Advance(double end);
     // Laboratory method B, only for the flat 1D channel without structures or sources.
     bool StepMuscl(double end);

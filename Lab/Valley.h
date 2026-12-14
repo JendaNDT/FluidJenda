@@ -5,6 +5,9 @@
 
 namespace Lab
 {
+// Shared geometry downstream of the dam. Positions are in world metres.
+double RiverBed(double x, double y);
+
 struct Closure {
     bool closed = false;
     double clearFrom = -1;

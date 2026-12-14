@@ -1,4 +1,5 @@
-"""Build first with Lab/build.py. Requires playwright and Chromium."""
+"""Build first with Lab/build.py. Use --full-ford to recompute the 60 s study in Chromium."""
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,6 +13,9 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--full-ford', action='store_true')
+options = parser.parse_args()
 html = Path(__file__).resolve().parents[1] / 'build/web/FluidJenda.html'
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.parent)) as server, \
         sync_playwright() as driver:
@@ -126,6 +130,31 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert '58,0 s' in page.inner_text('#intervals') and 'neshodují' in page.inner_text('#compareMessage')
     page.select_option('#sampleCase', value='closed')
     assert page.inner_text('#intervals').count('Stále volno') == 3
+    page.tap('#showFord')
+    states = page.locator('#fordData td:nth-child(3)')
+    assert page.input_value('#fordTick') == '444'
+    assert states.all_text_contents() == ['Zavřeno', 'Prodleva', 'Volno']
+    page.select_option('#fordLimit', value='30')
+    assert page.input_value('#fordTick') == '403'
+    page.tap('#rise')
+    assert page.input_value('#fordTick') == '84'
+    assert states.all_text_contents() == ['Volno', 'Volno', 'Zavřeno']
+    assert page.inner_text('#fordEvent') == 'Zavření'
+    page.tap('#whole')
+    page.locator('#fordTick').press('End')
+    assert page.input_value('#fordTick') == '600' and states.all_text_contents() == ['Volno']*3
+    page.tap('#compute')
+    page.wait_for_function("by('fordProgress').value>0 && !by('fordProgress').hidden")
+    page.tap('#compute')
+    assert page.is_hidden('#fordProgress') and 'zastaven' in page.inner_text('#computeInfo')
+    assert page.inner_text('#computeTime') == ''
+    if options.full_ford:
+        page.tap('#compute')
+        page.wait_for_function("by('fordProgress').hidden", timeout=360000)
+        assert page.evaluate("by('fordProgress').value===600")
+        assert 'shoduje' in page.inner_text('#computeInfo') and 'pod 0,001' in page.inner_text('#computeInfo')
+    page.tap('#showValley')
+    assert page.inner_text('#intervals').count('Stále volno') == 3
     page.tap('#dismiss')
     assert page.evaluate('m') == before
     page.tap('#storageTab')
@@ -152,6 +181,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         assert page.locator('#pulse').bounding_box()['height'] >= 44
         page.tap('#compare')
         assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+        page.tap('#showFord')
+        assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
         page.tap('#dismiss')
     page.close()
 
@@ -170,4 +201,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, comparison, budget, drive, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, comparison, budget, drive, culvert, storage, files, touch and layout')

@@ -135,6 +135,22 @@ button,select{touch-action:manipulation}
  #comparison{padding:13px}.compareControls select{font-size:14px}#comparison table{font-size:13px}
 }
 @media(max-width:355px){.spacing .buttons{gap:4px}#compare{padding:5px 9px}#comparison{padding:10px}#comparison table,.compareControls select{font-size:12px}}
+#studyTabs,.fordRanges{display:flex;gap:4px;padding:4px;border-radius:10px;background:#0d1d23;margin:10px 0}
+#studyTabs button,.fordRanges button{flex:1;background:transparent;color:var(--muted);border:0;padding:4px}
+#studyTabs [aria-pressed=true],.fordRanges [aria-pressed=true]{color:var(--mint);background:#294449}
+.fordPicker{margin:12px 0 6px}
+#fordTime{color:var(--mint);font-size:21px;font-weight:650}
+#fordPlot{width:100%;height:174px;display:block;background:#0e1e24;border-radius:10px}
+#fordTick{display:block;width:100%;margin:0;height:40px;accent-color:var(--mint)}
+#fordData .dot{margin-right:5px}
+#fordConclusion{background:#102123;color:var(--sand);font-size:14px;padding:10px 12px;border-radius:10px;margin:12px 0}
+#computeRow{margin-top:12px;flex-wrap:wrap;gap:6px}
+#compute{color:var(--mint);border-color:#3e6e67;background:#122e2f}
+#computeTime{margin:0!important;color:var(--mint)}
+#computeInfo{margin:7px 0 0}
+#fordProgress{height:7px;width:100%;accent-color:var(--mint)}
+@media(max-width:620px){#fordPlot{height:151px}#fordLimit{font-size:14px}.fordRanges{margin-bottom:7px}}
+@media(max-width:355px){#studyTabs button,.fordRanges button,#compute{font-size:12px}#fordPlot{height:131px}}
 </style>
 </head>
 <body>
@@ -232,6 +248,11 @@ button,select{touch-action:manipulation}
 </main>
 <dialog id="comparison" aria-labelledby="compareTitle">
 <div class="row"><h2 id="compareTitle">Porovnání sítí</h2><button id="dismiss" autofocus>Zavřít</button></div>
+<div id="studyTabs" role="group" aria-label="Rozsah měření">
+<button id="showValley" aria-controls="valleyStudy" aria-pressed="true">Celé údolí</button>
+<button id="showFord" aria-controls="fordStudy" aria-pressed="false">Brod · 12,5 cm</button>
+</div>
+<div id="valleyStudy">
 <p class="small">Výsledky minutového testu s původním brodem. Tvoje scéna zůstane v pauze.</p>
 <div class="compareControls">
 <select id="sampleCase" aria-label="Scénář porovnání">
@@ -248,6 +269,25 @@ button,select{touch-action:manipulation}
 <thead><tr><th scope="col">Buňka</th><th scope="col">1 m</th><th scope="col">50 cm</th><th scope="col">25 cm</th></tr></thead>
 <tbody id="readings"></tbody></table>
 <p class="help">Plocha zahrnuje místa za hrází s alespoň 2 cm vody. Čas výpočtu je medián tří běhů na cloudovém CPU bez grafiky. Výkon telefonu se může lišit.</p>
+</div>
+<div id="fordStudy" hidden>
+<p class="small">Brod B · výřez 60 × 32 m. Všechny tři sítě mají stejný přítok po dobu 20 s. Posuvník má krok 0,1 s.</p>
+<div class="row fordPicker"><select id="fordLimit" aria-label="Vůz ve výřezu"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
+<output id="fordTime" for="fordTick"></output></div>
+<div class="fordRanges" role="group" aria-label="Úsek grafu">
+<button id="whole">Minuta</button><button id="rise">Zavření</button><button id="fall">Otevření</button>
+</div>
+<canvas id="fordPlot" aria-label="Hloubka v brodu pro tři sítě v čase"></canvas>
+<input type="range" id="fordTick" min="0" max="600" step="1" aria-label="Čas v záznamu brodu">
+<table id="fordTable" aria-label="Průjezdnost ve zvoleném čase">
+<thead><tr><th>Buňka</th><th>Hloubka</th><th>Stav</th><th id="fordEvent">Otevření</th></tr></thead>
+<tbody id="fordData"></tbody></table>
+<p id="fordConclusion"></p>
+<p class="help" id="fordCost"></p>
+<div class="row" id="computeRow"><button id="compute">Přepočítat 12,5 cm</button><span id="computeTime" class="small"></span></div>
+<progress id="fordProgress" hidden max="600" aria-label="Průběh nového výpočtu"></progress>
+<p class="help" id="computeInfo" role="status"></p>
+</div>
 </dialog>
 
 <script>
@@ -665,12 +705,14 @@ function compareGrids(){
   for(const sample of samples)append(tr,'td',fmt(sample[key],places))
  }
 }
-function setupComparison(){
+__FORD_SCRIPT__
+function setupComparison(module){
+ const study=setupFord(module);
  by('compare').onclick=()=>{
   playing=false;elapsed=0;update();
   by('sampleLimit').selectedIndex=by('profile').selectedIndex;
   by('sampleCase').value=m[9]>=0?'breach':'pulse20';
-  compareGrids();by('comparison').showModal();by('comparison').scrollTop=0
+  study.reset();compareGrids();by('comparison').showModal();by('comparison').scrollTop=0
  };
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])by(key).onchange=compareGrids;
  by('dismiss').onclick=()=>by('comparison').close()
@@ -679,10 +721,10 @@ let previous=0,noticeTimeout;
 async function start(){
  const stub=()=>8;
  const bytes=Uint8Array.from(atob('__WASM__'),x=>x.charCodeAt(0));
- const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
+ const {instance,module}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
  sim=instance.exports;
  try{saved=localStorage.getItem(slot)}catch{}
- sim._initialize();hill();reset();fileControls();setupComparison();
+ sim._initialize();hill();reset();fileControls();setupComparison(module);
  for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>selectTab(b.id);
  by('height').onchange=e=>editRoad(+e.target.value,m[19]&&+e.target.value>=60);
  by('pipe').onclick=()=>editRoad(m[18],!m[19]);

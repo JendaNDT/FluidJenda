@@ -133,13 +133,14 @@ bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDept
     return true;
 }
 
-bool Flow::Step(double end)
+bool Flow::Step(double end, double minSignalSpeed)
 {
+    if (minSignalSpeed<0 || !std::isfinite(minSignalSpeed)) return false;
     if (!(end > time) || !std::isfinite(end) || !(dx > 0) || !std::isfinite(dx) ||
         nx <= 0 || ny <= 0 || cells.size() != next.size() ||
         cells.size() != static_cast<std::size_t>(nx)*ny || !std::isfinite(dry) || dry < 0 ||
         !std::isfinite(downstreamLevel) || !std::isfinite(roughness) || roughness < 0) return false;
-    double ax = 0, ay = 0;
+    double ax = nx>1 ? minSignalSpeed : 0, ay = ny>1 ? minSignalSpeed : 0;
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
         const auto w = c.water;

@@ -10,6 +10,8 @@ Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová l
 
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
+V přehledu zvol **Brod · 12,5 cm** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.
+
 **[Porovnání sítí 1 m, 50 cm a 25 cm](docs/protokoly/E04-site.md)** · **[Ovládání, uložení a měření E04](docs/protokoly/E04.md)** · **[Sestavení a testy E02–E04](docs/protokoly/E02-E04.md)** · [První měrka E01](docs/protokoly/E01.md) · [Zdroj výpočtu](Plugins/FluidJenda/Source/FluidJendaCore/Private/Flow.cpp)
 
 ## Vývoj pluginu

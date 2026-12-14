@@ -1,8 +1,7 @@
 // Reference readings for the unmodified B crossing sampled every 100 ms.
 // --measure also saves an untimed series and separate per-tick timings.
-#include "Valley.h"
+#include "Channel.h"
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -44,15 +43,8 @@ double trackMaximum(const FluidJenda::Flow& f, double x)
 // of the channel with a closed dam on all grids, counting it as external input.
 bool commonInflow()
 {
-    std::array<double,200> hydrograph{};
-    {
-        Lab::Valley source(4);
-        source.Pulse();
-        for (auto& q:hydrograph) {
-            if (!source.Tick() || !(source.discharge>0)) return false;
-            q=source.discharge;
-        }
-    }
+    Lab::Hydrograph hydrograph{};
+    if (!Lab::RecordPulse(hydrograph)) return false;
     std::cout << std::setprecision(12)
               << "dx_m,added_m3,B02_s,Bmax_m,Bmax_s,B20_close_s,B20_reopen_s,"
                  "B30_close_s,B30_reopen_s,max_input_error_m3,max_budget_error_m3\n";
@@ -63,15 +55,10 @@ bool commonInflow()
         double expected=0, inputError=0, budgetError=0;
         double close[2]={-1,-1}, reopen[2]={-1,-1};
         for (int t=0;t<600;++t) {
-            f.sources.clear();
-            if (t<static_cast<int>(hydrograph.size())) {
-                const double q=hydrograph[static_cast<std::size_t>(t)];
-                expected+=.1*q;
-                for (int j=29*res;j<35*res;++j) {
-                    const double rate=q/(6*res);
-                    f.sources.push_back({t*.1,(t+1)*.1,rate,rate,j*f.nx+f.section});
-                }
-            }
+            const auto idx=static_cast<std::size_t>(t);
+            const double q=idx<hydrograph.size()?hydrograph[idx]:0.;
+            expected+=.1*q;
+            if (!Lab::SetInflow(f,f.section,0,t,q)) return false;
             if (!v.Tick() || f.crossed!=0) return false;
             b.sample(v.ford,f.time);
             inputError=std::max(inputError,std::abs(f.added-expected));

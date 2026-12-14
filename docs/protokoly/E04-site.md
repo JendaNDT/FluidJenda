@@ -58,7 +58,7 @@ Test proběhl na jednom vlákně cloudového CPU AMD EPYC 9V74, Debian 13, GCC 1
 
 [Časy jednotlivých běhů, percentily a maxima](../../Tests/Reference/ValleyTimings.csv) jsou orientační pro tento stroj. Spuštění ve WebAssembly, výkon v UE a čas snímku vyžadují vlastní měření. Tímto testem se neuzavírá E06.
 
-**Další pokus** by měl použít menší výřez koryta s brodem, stejný přítok a buňku 12,5 cm. Nejprve ověřit na 25 cm, že posunutí hranic výřezu nemění časy vůči celé mapě. Potom poměřit okamžik poklesu pod 17 cm a dobu do znovuotevření na sítích 50, 25 a 12,5 cm. Zůstane-li rozdíl významný, přezkoumat numerické tlumení a popis dna.
+[Navazující pokus na 12,5 cm](E04-brod.md) ověřil hranice výřezu, bilanci přes řez v brodu a dobu do znovuotevření. Při shodném přítoku se rozdíl času otevření pro nízký vůz zmenšil z 1,8 s mezi 50 a 25 cm na 0,5 s mezi 25 a 12,5 cm.
 
 ## Jak měření zopakovat
 

@@ -1,0 +1,7 @@
+domain,dx_m,reference,ref_dx_m,max_gap_mm,mean_gap_mm,open_vs_closed20_s,closed_vs_open20_s,open_vs_closed30_s,closed_vs_open30_s
+local,0.25,full,0.25,0.026201856,0.002590336646,0,0,0,0
+extended,0.25,full,0.25,4.440892099e-13,8.191247072e-14,0,0,0,0
+local,0.125,extended,0.125,0.01050198472,0.001763352772,0,0,0,0
+local,0.5,local,0.25,148.4333158,14.85942057,0.5,1.8,0.5,0
+local,0.5,local,0.125,228.4487322,21.50643643,0.8,2.3,1,0
+local,0.25,local,0.125,124.9533098,7.497720131,0.3,0.5,0.5,0

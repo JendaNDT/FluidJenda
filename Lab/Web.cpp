@@ -1,4 +1,4 @@
-#include "Valley.h"
+#include "Channel.h"
 #include <memory>
 
 namespace
@@ -11,6 +11,19 @@ float map[Lab::Valley::MaxCells*4];
 
 extern "C"
 {
+// The optional local study runs in a separate worker/wasm instance. It
+// never modifies the caller's full valley or its checkpoint.
+const double* fordStep(double rate)
+{
+    static Lab::Channel local(8);
+    if (local.tick>=600 || !local.Tick(rate)) return nullptr;
+    metrics[0]=local.ford;
+    metrics[1]=local.routes[0].closed;
+    metrics[2]=local.routes[1].closed;
+    metrics[3]=local.field.Volume()+local.field.lost-local.field.added;
+    metrics[4]=local.field.added;
+    return metrics;
+}
 void reset(int resolution)
 {
     sim=std::make_unique<Lab::Valley>(resolution);

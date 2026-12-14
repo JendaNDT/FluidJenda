@@ -12,8 +12,6 @@ void Closure::Update(double depth, double limit, double time)
     else if (time-clearFrom >= 2.-1e-10) { closed=false; clearFrom=-1; }
 }
 
-namespace
-{
 double RiverBed(double x, double y)
 {
     const double along=x-36;
@@ -22,6 +20,8 @@ double RiverBed(double x, double y)
     return -.018*along+.010*offset+.11*bank+.025*bank*bank;
 }
 
+namespace
+{
 // Positive discharge from left to right. Return signed volume transferred in this step.
 double Outlet(FluidJenda::Cell& l, FluidJenda::Cell& r, double width, double height,
               double dt, double area, double invert)

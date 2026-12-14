@@ -174,7 +174,9 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 
 Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvlášť dobu chybného povolení, dobu chybného zákazu, dobu bez dat a počet změn. Pro tabulkové vstupy musí být rozhodnutí přesná. Pro dynamickou scénu nejprve porovnat s jemnější sítí, znovu ji zjemnit a zkontrolovat, zda se referenční časy ustálily. Nevyřešenou citlivost přiznat ve výsledku.
 
-**Výsledek první série** · Po otevření na 20 s se na sítích 1 m, 50 cm a 25 cm nízký vůz dočká obnovení brodu v 50,1, 46,8 a 44,9 s. Při shodném přítoku zůstává mezi posledními dvěma sítěmi rozdíl 1,8 s. V dalším pokusu zjemnit pouze zkoumanou část koryta, porovnat s referenčním během na 12,5 cm a ohlídat objem a vliv hranic. Prototyp zatím nedokládá časovou přesnost pro hru.
+**Výsledek první série** · Po otevření na 20 s se na sítích 1 m, 50 cm a 25 cm nízký vůz dočká obnovení brodu v 50,1, 46,8 a 44,9 s. Při shodném přítoku zůstává mezi posledními dvěma sítěmi rozdíl 1,8 s.
+
+**[Výřez brodu na 12,5 cm](protokoly/E04-brod.md)** · Po oříznutí mapy zůstaly při stejném rozlišení časy i prodlevy shodné. Zjemnění z 25 na 12,5 cm posunulo otevření pro nízký vůz z 44,9 na 44,4 s a pro vysoký z 40,1 na 40,3 s. Minuta simulace ve výřezu stála 8,2krát více výpočetního času. Přesnost pro hru zůstává otevřená. Další pokus má oddělit vliv vzorkování dna tak, že jemná síť převezme výšky buněk hrubší sítě.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

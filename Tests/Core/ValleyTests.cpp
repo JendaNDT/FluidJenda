@@ -1,4 +1,5 @@
-#include "Valley.h"
+#include "Channel.h"
+#include <limits>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -51,6 +52,45 @@ void compare(Lab::Valley& v,Lab::Valley& other)
     for (std::size_t i=0;i<v.field.cells.size();++i)
         require(v.field.cells[i].bed==other.field.cells[i].bed &&
                 v.field.cells[i].east==other.field.cells[i].east,"T09 map and breach");
+}
+void channel()
+{
+    Lab::Channel invalid(0);
+    require(!invalid.Tick(1.),"invalid channel size");
+    Lab::Channel fine(8);
+    auto& f=fine.field;
+    require(f.nx==480 && f.ny==256 && f.section==232 && f.dx==.125,"12.5 cm footprint");
+    require(!fine.Tick(-1) && !fine.Tick(std::numeric_limits<double>::quiet_NaN())
+            && fine.tick==0 && f.time==0,"reject bad input");
+    require(!f.Step(.1,-1) && !f.Step(.1,std::numeric_limits<double>::infinity()),
+            "invalid signal speed");
+    require(fine.Tick(15) && std::abs(f.added-1.5)<1e-10 && f.sources.size()==48,
+            "12.5 cm inlet and integrated flow");
+    require(f.sources.front().cell==104*f.nx && f.sources.back().cell==151*f.nx,
+            "inlet world coordinates");
+    require(fine.Tick(0) && f.sources.empty() && fine.BankDepth()==0 &&
+            std::abs(f.Volume()-1.5)<1e-9 && fine.ford==0,"local budget after shutoff");
+
+    Lab::Channel crop(2);
+    Lab::Valley full(2);
+    auto& a=crop.field;
+    auto& b=full.field;
+    for (int j=0;j<a.ny;++j) for (int i=0;i<a.nx;++i)
+        require(a.cells[j*a.nx+i].bed==b.cells[(j+32)*b.nx+i+72].bed,"aligned terrain");
+    for (int t=0;t<3;++t) {
+        const double q=t==1?10:0;
+        require(crop.Tick(q) && Lab::SetInflow(b,b.section,0,t,q) && full.Tick(),
+                "matched forcing");
+        require(a.steps==b.steps && a.added==b.added,"retained CFL and volume");
+    }
+    for (int j=0;j<a.ny;++j) for (int i=0;i<a.nx;++i)
+        require(std::abs(a.cells[j*a.nx+i].water.h-b.cells[(j+32)*b.nx+i+72].water.h)<1e-12,
+                "same downstream wave");
+    // A wet wheel track outside the centre line must still close the low route.
+    const int cell=42*a.nx+56;
+    a.cells[cell].water.h=.23;
+    a.cells[cell].east=a.cells[cell].north=a.cells[cell-1].east=a.cells[cell-a.nx].north=100;
+    require(crop.Tick(0) && crop.routes[0].closed && !crop.routes[1].closed,"local wheel tracks");
 }
 void fineGrid()
 {
@@ -175,6 +215,7 @@ void road()
 int main()
 {
     orifice();
+    channel();
     fineGrid();
     road();
     resume(true);
