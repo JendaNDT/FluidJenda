@@ -1,0 +1,26 @@
+# FluidJenda
+
+Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody, počasí, měkký terén a chování vozidel ve třech hrách. Návrh nevyžaduje nákup komerčních doplňků.
+
+**[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
+
+## Kde začít
+
+| Zajímá mě | Kapitoly |
+|---|---|
+| Princip a první hratelná zkouška | [01–05 · Údolí s hrází a brodem](docs/FluidJenda.md#k01) |
+| Jak počítat proudění a hlídat objem | [06–13 · Fyzika vody](docs/FluidJenda.md#k06) |
+| Déšť, bahno, koleje, kanalizace a sníh | [14–20 · Počasí a půda](docs/FluidJenda.md#k14) |
+| Grand Tour Pilsen a Anglické nábřeží | [21–22 · Reliéf a pilotní lokalita](docs/FluidJenda.md#k21) |
+| Rallye a jízda v brodu | [23–24 · Kola, karoserie a průjezdy](docs/FluidJenda.md#k23) |
+| Budovatelská strategie | [25 · Hospodaření s vodou](docs/FluidJenda.md#k25) |
+| Propojení s Unreal Engine | [26–34 · Grafika, moduly, výkon a ukládání](docs/FluidJenda.md#k26) |
+| Jak poznat správný výsledek | [35–38 · Přejímací testy a opakovatelný výpočet](docs/FluidJenda.md#k35) |
+| Jak začít s vývojem pomocí AI | [39–43 · Etapy E01–E13 a zadání](docs/FluidJenda.md#k39) |
+| Význam pojmů a ověřené podklady | [44–46 · Slovníček a zdroje](docs/FluidJenda.md#k44) |
+
+## Stav projektu
+
+**Návrh 1.0 z 14. prosince 2026** obsahuje 46 kapitol, 13 vývojových etap a 15 přejímacích testů. Součástí dokumentu je provedený jednorozměrný pokus s rozlivem vody a jeho zdrojový kód v Pythonu. Vývoj pluginu v Unreal Engine, ověření herních scén a měření výkonu na cílovém hardwaru teprve následují.
+
+Prvním cílem je malá zkušební mapa, kde otevření hráze změní průjezdnost brodu a každou změnu objemu vody lze vysvětlit.
