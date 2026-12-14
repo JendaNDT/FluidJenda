@@ -6,9 +6,11 @@
 
 ## Co zkusit na mobilu
 
-1. V **Jízda → Porovnat odjezdy na třech sítích** zvol **Výpust na 20 s** a nízký vůz. Přehled je dostupný i přes **Porovnat sítě → Údolí → Odjezdy**. Ovladače mění čas ve výsledcích pokusu. Rozehrané Údolí zůstane v pauze.
-2. Klepni na **34,3–38,1 s**. Při odjezdu ve 34,3 s vychází průjezd brodem jen na síti 25 cm. Klepni na **−**. O desetinu sekundy dřív se všechny sítě shodnou na objížďce.
-3. Přepni na **Průrva** a vysoký vůz. Klepni na **50,7–53,8 s**. V časech 50,7 a 50,8 s vychází průjezd po objížďce pouze na síti 50 cm. Dvěma klepnutími na **+** se dostaneš do 50,9 s, kdy už vůz projede i na 25 cm.
+Tento protokol popisuje původní tři sítě. [Aktuální přehled](E04-udoli-125.md) zahrnuje i 12,5 cm, proto se časy některých intervalů změnily.
+
+1. V **Jízda → Porovnat odjezdy na čtyřech sítích** zvol **Výpust na 20 s** a nízký vůz. Přehled je dostupný i přes **Porovnat sítě → Údolí → Odjezdy**. Ovladače mění čas ve výsledcích pokusu. Rozehrané Údolí zůstane v pauze.
+2. Přepni na **50 a 25 cm**. Při odjezdu ve 34,3 s vychází průjezd brodem pouze na jemnější ze dvou vybraných sítí. Klepni na **−**. O desetinu sekundy dřív se obě sítě shodnou na objížďce.
+3. Přepni na **Všechny**, **Průrva** a vysoký vůz. Klepni na **50,7–53,8 s**. V časech 50,7 a 50,8 s vychází průjezd po objížďce pouze na síti 50 cm. Dvěma klepnutími na **+** se dostaneš do 50,9 s, kdy už vůz projede i na 25 cm.
 
 V živé scéně spusť **Jízda → Předpovědět průjezd · 12 s**. Při neshodě se zobrazí **Nejistá volba trasy** s vysvětlením, na kterých sítích vůz projede. Ani jedno tlačítko odjezdu se v takovém případě nezvýrazní. Podrobnosti o čase, hloubce a kole stále pocházejí z právě zvolené sítě.
 
@@ -80,4 +82,4 @@ python3 Tests/Reference/CompareReliability.py Mereni/odjezdy/wasm.csv --out buil
 
 ## Další vývoj
 
-Ověřit 24 neshod mezi 50 a 25 cm i okolní časy odjezdu na síti 12,5 cm pro celé Údolí. Přitom zachovat stejnou geometrii hráze, délku jízdy a ovládání. Změřit posun hranic průjezdnosti a cenu výpočtu před výběrem rozlišení pro hru.
+[Zkouška na 12,5 cm pro celé Údolí](E04-udoli-125.md) ověřila těchto 24 odjezdů i zbytek minuty. Zahrnuje dobu výpočtu a špičkovou paměť.

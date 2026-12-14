@@ -8,7 +8,11 @@ std::unique_ptr<Lab::Valley> sim;
 std::unique_ptr<Lab::ValleyForecast> forecast;
 std::vector<std::uint8_t> bytes;
 double metrics[30];
-float map[Lab::Valley::MaxCells*4];
+// Full 12.5 cm runs are offline measurements. Keep the existing memory
+// budget for the map, live solver, worker and phone checkpoints.
+constexpr int LiveResolution=4;
+constexpr int LiveCells=Lab::Valley::Width*Lab::Valley::Height*LiveResolution*LiveResolution;
+float map[LiveCells*4];
 }
 
 extern "C"
@@ -34,7 +38,7 @@ const double* fordStep(double rate, int mode)
 }
 void reset(int resolution)
 {
-    sim=std::make_unique<Lab::Valley>(resolution);
+    sim=std::make_unique<Lab::Valley>(resolution<=LiveResolution?resolution:1);
 }
 int advance(int n)
 {
@@ -52,12 +56,12 @@ int pack() {
     return static_cast<int>(bytes.size());
 }
 std::uint8_t* buffer(int size) {
-    if (size<1 || size>Lab::Valley::MaxBytes) return nullptr;
+    if (size<1 || size>24*LiveCells+256) return nullptr;
     bytes.resize(static_cast<std::size_t>(size));
     return bytes.data();
 }
 int unpack() {
-    auto restored=Lab::Valley::Decode(bytes);
+    auto restored=Lab::Valley::Decode(bytes,LiveResolution);
     if (!restored) return 0;
     sim=std::move(restored);
     return 1;
@@ -66,7 +70,7 @@ int unpack() {
 int forecastStart()
 {
     forecast.reset();
-    auto copy=Lab::Valley::Decode(bytes);
+    auto copy=Lab::Valley::Decode(bytes,LiveResolution);
     if (!copy || copy->drive.phase==Lab::Drive::Moving) return 0;
     forecast=std::make_unique<Lab::ValleyForecast>(std::move(*copy));
     return Lab::RouteForecast::Horizon;

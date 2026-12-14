@@ -1,7 +1,7 @@
-// End tick (inclusive) and [B stopped, C stopped] on 1 m, 50 cm and 25 cm.
+// End tick (inclusive) and [B stopped, C stopped], coarsest grid first.
 // These recordings never feed the live water solve.
-const referenceJourneys=__RELIABILITY_DATA__;
-const gridLabels=['1 m','50 cm','25 cm'];
+const {windows:referenceJourneys,depths:referenceDepths,costs:referenceCosts}=__RELIABILITY_DATA__;
+const gridLabels=['1 m','50 cm','25 cm','12,5 cm'];
 let referenceCase=null;
 
 // Track the intervention history. Restoring a slider to its old position
@@ -21,15 +21,17 @@ function compareJourneys(pairs){
  const lines=[];
  for(const [road,name] of ['Brod B','Objížďka C'].entries()){
   const pass=gridLabels.filter((_,i)=>!pairs[i][road]);
-  if(pass.length===1||pass.length===2)
-   lines.push(name+' · vůz projede jen na '+(pass.length===1?'síti ':'sítích ')+pass.join(' a ')+'.')
+  if(pass.length&&pass.length<gridLabels.length){
+   const sizes=pass.length===1?'síti '+pass[0]:'sítích '+pass.slice(0,-1).join(', ')+' a '+pass[pass.length-1];
+   lines.push(name+' · vůz projede jen na '+sizes+'.')
+  }
  }
- const common=['Brodem projede na všech třech sítích.',
-               'Na všech třech sítích vůz projede jen objížďkou C.',
-               'Na všech třech sítích vůz zastaví na obou trasách.'];
+ const common=['Brodem projede na všech čtyřech sítích.',
+               'Na všech čtyřech sítích vůz projede jen objížďkou C.',
+               'Na všech čtyřech sítích vůz zastaví na obou trasách.'];
  if(!split)lines.push(common[choices[0]]);
- else if(pairs.every(pair=>!pair[1]))lines.push('Objížďkou projede na všech třech.');
- else if(pairs.every(pair=>pair[0]))lines.push('V brodu zastaví na všech třech.');
+ else if(pairs.every(pair=>!pair[1]))lines.push('Objížďkou projede na všech čtyřech.');
+ else if(pairs.every(pair=>pair[0]))lines.push('V brodu zastaví na všech čtyřech.');
  return {choices,split,detail:lines.join(' ')}
 }
 
@@ -47,25 +49,57 @@ function liveAgreement(start,profile,result){
  return {...comparison,state:comparison.split?'split':'match'}
 }
 
+// Highlight all grids, the 24 previously disputed choices, or differences
+// between the two finest grids. Keep all four rows visible for context.
 function setupDepartures(){
  const slider=by('gridTick'),container=by('gridPeriods');
  const seconds=t=>fmt(t/10)+' s';
- const buttons=[];
- let periods;
+ const buttons=[],filters=[by('gridAll'),by('gridOriginal'),by('gridRefined')];
+ let periods,focus=0;
+ function differs(choices){
+  return focus?choices[focus]!==choices[focus+1]:choices.some(c=>c!==choices[0])
+ }
+ function explain(choices){
+  const names=['brod B','objížďka C','čekání'];
+  const selected=choices[focus],next=choices[focus+1];
+  if(selected===next)return 'Obě vybrané sítě se shodují. Volba pro tento odjezd je '+names[next]+'.';
+  if(focus===1){
+   const match=choices[3]===selected?'50 cm':choices[3]===next?'25 cm':'';
+   if(match)return 'Síť 12,5 cm se shoduje se sítí '+match+'. Na obou vychází '+names[choices[3]]+'.';
+   return 'Každá ze tří jemnějších sítí vede k jiné volbě.'
+  }
+  return 'Na síti 25 cm vychází '+names[selected]+', na 12,5 cm '+names[next]+'.'
+ }
+ function details(tick,pairs){
+  const scenario=by('sampleCase').value,limit=by('sampleLimit').value;
+  const peaks=referenceDepths[scenario][limit][tick];
+  for(const [i,size] of [250,125].entries()){
+   const [time,memory]=referenceCosts[scenario][size];
+   by('cost'+size).textContent=fmt(time)+' s';
+   by('rss'+size).textContent=memory===null?'—':fmt(memory/1024)+' MiB';
+   for(const [road,name] of ['B','C'].entries()){
+    const cell=by('depth'+name+size),stopped=pairs[i+2][road],h=peaks[2*i+road]/1000;
+    // Just below the threshold may round to the threshold itself.
+    cell.textContent=(!stopped&&h===Number(limit)?'< ':'')+fmt(h,3)+' cm';
+    cell.className=stopped?'stop':'pass'
+   }
+  }
+ }
  function render(){
   const tick=Number(slider.value),[,pairs]=periods.find(([end])=>tick<=end);
-  const {choices,split,detail}=compareJourneys(pairs);
+  const {choices,detail}=compareJourneys(pairs),split=differs(choices);
   by('gridTime').textContent=seconds(tick);
   slider.setAttribute('aria-valuetext',seconds(tick));
   by('gridEarlier').disabled=tick===0;
   by('gridLater').disabled=tick===600;
-  by('gridVerdict').textContent=split?'Nejistá volba trasy':'Shoda ve volbě trasy';
+  by('gridVerdict').textContent=split?(focus?'Rozdílná volba':'Nejistá volba trasy'):'Shoda ve volbě trasy';
   by('gridVerdict').dataset.state=split?'split':'match';
-  by('gridExplanation').textContent=detail;
+  by('gridExplanation').textContent=focus?explain(choices):detail;
   const table=by('gridResults');
   table.replaceChildren();
   pairs.forEach((pair,i)=>{
    const row=table.insertRow();
+   if(focus&&(i===focus||i===focus+1))row.className='emphasis';
    const label=document.createElement('th');
    label.scope='row';label.textContent=gridLabels[i];row.append(label);
    for(const stopped of pair){
@@ -75,15 +109,17 @@ function setupDepartures(){
    }
    row.insertCell().textContent=['B','C','Počkat'][choices[i]]
   });
+  details(tick,pairs);
   for(const {button,first,last} of buttons)
    button.setAttribute('aria-pressed',first<=tick&&tick<=last)
  }
- function select(){
+ function select(jump=false){
   periods=referenceJourneys[by('sampleCase').value][by('sampleLimit').value];
+  filters.forEach((button,i)=>button.setAttribute('aria-pressed',focus===i));
   const ranges=[];
   let start=0,count=0;
   for(const [end,pairs] of periods){
-   if(compareJourneys(pairs).split){
+   if(differs(pairs.map(gridChoice))){
     const previous=ranges[ranges.length-1];
     if(previous&&previous.last===start-1)previous.last=end;
     else ranges.push({first:start,last:end});
@@ -93,7 +129,7 @@ function setupDepartures(){
   }
   by('gridCount').textContent=count?'Rozdílná volba u '+count+' z 601 odjezdů':'Shodná volba u všech 601 odjezdů';
   by('gridNote').textContent=(count?'Klepni na interval pro první sporný odjezd. ':'')+
-   'Vůz jede 4 m/s po dobu až 12 s. I při shodě ve volbě trasy se mohou hloubky lišit.';
+   'Síť 12,5 cm se počítala předem pro celé Údolí. Jízda trvá až 12 s.';
   container.replaceChildren();buttons.length=0;
   const bands=['#497f77 0%'];
   for(const {first,last} of ranges){
@@ -105,10 +141,12 @@ function setupDepartures(){
    bands.push('#497f77 '+from,'var(--sand) '+from,'var(--sand) '+to,'#497f77 '+to)
   }
   slider.style.setProperty('--bands','linear-gradient(to right,'+bands.join(',')+',#497f77 100%)');
+  if(jump&&ranges.length)slider.value=ranges[0].first;
   render()
  }
  by('gridEarlier').onclick=()=>{slider.stepDown();render()};
  by('gridLater').onclick=()=>{slider.stepUp();render()};
  slider.oninput=render;
- return select
+ filters.forEach((button,i)=>button.onclick=()=>{focus=i;select(true)});
+ return {select,reset(){focus=0;by('gridDetails').open=false}}
 }

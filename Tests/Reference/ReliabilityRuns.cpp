@@ -1,7 +1,11 @@
 // Full 128 x 64 m valley. Concurrent passive departures share the water solve.
 // The forecast reads cross sections. Each control drive samples the live field.
 #include "Forecast.h"
+#include <chrono>
 #include <deque>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -71,9 +75,15 @@ struct Departure {
     }
 };
 
-bool sweep(std::ostream& out,std::string_view scenario,int resolution)
+// Measure one mesh and one scenario per process so peak RSS belongs to this run.
+bool sweep(std::ostream& out,std::string_view scenario,int resolution,std::ostream* metrics=nullptr)
 {
+    using Clock=std::chrono::steady_clock;
+    const auto begin=Clock::now();
+    double maxError=0;
     Valley v(resolution);
+    if (v.field.dx!=1./resolution || v.field.nx!=128*resolution ||
+        v.field.ny!=64*resolution) return false;
     if (scenario=="pulse20") v.Pulse();
     if (scenario=="breach") v.Breach();
     std::deque<Departure> pending[2];
@@ -91,13 +101,34 @@ bool sweep(std::ostream& out,std::string_view scenario,int resolution)
                 }
                 return true;
             })) return false;
-        if (!(std::abs(v.field.Volume()+v.field.lost-v.initial)<1e-7)) return false;
+        const double error=std::abs(v.field.Volume()+v.field.lost-v.initial);
+        if (!(error<1e-7)) return false;
+        maxError=std::max(maxError,error);
+        if (metrics && v.tick%100==0) {
+            out.flush();
+            std::cerr << scenario << ' ' << v.field.dx << " m: " << v.tick/10
+                      << " simulated seconds, " << v.field.steps << " water steps\n";
+        }
         if (v.tick>=Horizon) for (auto& queue:pending) {
             if (queue.empty() || !queue.front().Write(out,v,scenario)) return false;
             queue.pop_front();
         }
     }
     out.flush();
+    if (metrics) {
+        const double seconds=std::chrono::duration<double>(Clock::now()-begin).count();
+        *metrics << "case,dx_m,cells,sim_s,steps,retries,initial_m3,out_m3,stored_m3,max_error_m3,seconds,peak_rss_kib\n"
+                 << std::setprecision(17) << scenario << ',' << v.field.dx << ',' << v.field.cells.size()
+                 << ',' << v.field.time << ',' << v.field.steps << ',' << v.field.retries << ','
+                 << v.initial << ',' << v.field.lost << ',' << v.field.Volume() << ',' << maxError << ','
+                 << seconds << ',';
+#if defined(__linux__)
+        rusage usage{};
+        if (getrusage(RUSAGE_SELF,&usage)==0) *metrics << usage.ru_maxrss;
+#endif
+        *metrics << std::endl;
+        if (!metrics->good()) return false;
+    }
     std::cerr << scenario << ' ' << v.field.dx << " m: " << 4*(Last+1)
               << " journeys matched, " << v.field.steps << " water steps\n";
     return out.good() && pending[0].empty() && pending[1].empty();
@@ -106,11 +137,24 @@ bool sweep(std::ostream& out,std::string_view scenario,int resolution)
 
 int main(int argc,char** argv)
 {
-    if (argc!=2) { std::cerr << "Usage: ReliabilityRuns journeys.csv\n"; return 2; }
-    std::ofstream out(argv[1]);
+    const bool study=argc==6 && std::string_view(argv[1])=="--grid";
+    if (argc!=2 && !study) {
+        std::cerr << "Usage: ReliabilityRuns journeys.csv or "
+                     "ReliabilityRuns --grid pulse20|breach|closed 4|8 journeys.csv metrics.csv\n";
+        return 2;
+    }
+    const std::string_view mode=study?argv[2]:"", grid=study?argv[3]:"";
+    if (study && ((mode!="pulse20" && mode!="breach" && mode!="closed") ||
+                  (grid!="4" && grid!="8") || std::string_view(argv[4])==argv[5])) return 2;
+    if (!study && std::string_view(argv[1])=="--grid") return 2;
+    std::ofstream out(argv[study?4:1]);
     out << std::setprecision(17)
         << "case,dx_m,start_tick,route,limit_cm,closed,forecast_stopped,stopped,end_s,end_y_m,"
            "peak_m,peak_s,wheel\n";
+    if (study) {
+        std::ofstream metrics(argv[5]);
+        return out && metrics && sweep(out,mode,grid=="8"?8:4,&metrics)?0:1;
+    }
     for (auto scenario:{"pulse20","breach","closed"})
         for (int res:{1,2,4})
             if (!out || !sweep(out,scenario,res)) return 1;

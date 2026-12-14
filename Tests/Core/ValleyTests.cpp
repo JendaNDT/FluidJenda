@@ -151,6 +151,34 @@ void fineGrid()
     require(v.drive.phase==Lab::Drive::Stopped && v.drive.wheel==0 &&
             v.drive.y<8.4 && v.drive.peakTime<f.time,"25 cm wheel substep");
 }
+void refinedGrid()
+{
+    Lab::Valley v(8);
+    auto& f=v.field;
+    require(f.nx==1024 && f.ny==512 && f.dx==.125 && f.section==288 &&
+            f.cells.size()==524288,"12.5 cm full valley footprint");
+    v.Pulse();
+    advance(v,1);
+    const auto bytes=v.Encode();
+    require(!Lab::Valley::Decode(bytes,4),"reject oversized phone scene");
+    auto restored=Lab::Valley::Decode(bytes);
+    require(restored && restored->field.dx==.125 && restored->closeAt==200,
+            "12.5 cm native checkpoint");
+    advance(v,1);
+    advance(*restored,1);
+    compare(v,*restored);
+
+    // One 12.5 cm cell between consecutive 0.1 s positions of the front left wheel.
+    const int cell=74*f.nx+526;
+    auto& puddle=f.cells[cell];
+    puddle.water.h=.31;
+    v.initial+=.31*f.dx*f.dx;
+    puddle.east=puddle.north=f.cells[cell-1].east=f.cells[cell-f.nx].north=100;
+    require(v.StartDrive(0,0) && v.drive.phase==Lab::Drive::Moving,"12.5 cm dry start");
+    advance(v,1);
+    require(v.drive.phase==Lab::Drive::Stopped && v.drive.wheel==0 &&
+            v.drive.y<8.4 && v.drive.peakTime<f.time,"12.5 cm wheel substep");
+}
 void orifice()
 {
     for (int direction:{-1,1}) {
@@ -253,6 +281,7 @@ int main()
     channel();
     inheritedBed();
     fineGrid();
+    refinedGrid();
     road();
     resume(true);
     resume(false);

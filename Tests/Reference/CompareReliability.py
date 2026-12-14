@@ -19,6 +19,22 @@ def read(path):
         yield from csv.DictReader(source)
 
 
+def check_drive(row, key):
+    case, limit, t, _, _ = key
+    stopped = int(row['stopped'])
+    check(stopped in (0, 1) and stopped == int(row['forecast_stopped']), f'prediction {key}')
+    end, y, depth, peak = (float(row[k]) for k in ('end_s', 'end_y_m', 'peak_m', 'peak_s'))
+    check(all(map(math.isfinite, (end, y, depth, peak))) and int(row['wheel']) in range(4),
+          f'invalid sample {key}')
+    start = t*.1
+    check(start <= peak <= end <= start+12+1e-8 and 8 <= y <= 56 and
+          abs(y-8-4*(end-start)) < 1e-7, f'time or position {key}')
+    check(depth >= 0 and stopped == (depth >= limit/100) and
+          (end == peak if stopped else y == 56), f'stopping rule {key}')
+    check(case != 'closed' or depth == 0, f'wet control {key}')
+    return stopped, end
+
+
 def audit(path):
     # The ordinary route indicator is a separate measurement, including its
     # reopening delay. Verify it without using it to decide the drive.
@@ -35,18 +51,7 @@ def audit(path):
               limit in LIMITS and key not in trips, f'unexpected or duplicate journey {key}')
         events = transitions[case, dx, road+str(limit)]
         check(int(row['closed']) == sum(e <= t for e in events) % 2, f'route at departure {key}')
-        stopped = int(row['stopped'])
-        check(stopped in (0, 1) and stopped == int(row['forecast_stopped']), f'prediction {key}')
-        end, y, depth, peak = (float(row[k]) for k in ('end_s', 'end_y_m', 'peak_m', 'peak_s'))
-        check(all(map(math.isfinite, (end, y, depth, peak))) and int(row['wheel']) in range(4),
-              f'invalid sample {key}')
-        start = t*.1
-        check(start <= peak <= end <= start+12+1e-8 and 8 <= y <= 56 and
-              abs(y-8-4*(end-start)) < 1e-7, f'time or position {key}')
-        check(depth >= 0 and stopped == (depth >= limit/100) and
-              (end == peak if stopped else y == 56), f'stopping rule {key}')
-        check(case != 'closed' or depth == 0, f'wet control {key}')
-        trips[key] = (stopped, end)
+        trips[key] = check_drive(row, key)
     count = len(CASES)*len(GRIDS)*len(LIMITS)*len(ROADS)*N
     check(len(trips) == count, f'expected {count} journeys, received {len(trips)}')
     for (case, limit, t, dx, road), (stop, end) in trips.items():

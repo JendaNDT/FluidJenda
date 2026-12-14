@@ -46,11 +46,11 @@ struct Drive {
 class Valley {
 public:
     // Resolution is cells per metre, including in version 1 save files.
-    static constexpr int MaxResolution=4;
+    static constexpr int MaxResolution=8;
     static constexpr int Width=128, Height=64;
     static constexpr int MaxCells=Width*Height*MaxResolution*MaxResolution;
     static constexpr int MaxBytes=24*MaxCells+256;
-    static constexpr bool Supports(int r) { return r==1 || r==2 || r==4; }
+    static constexpr bool Supports(int r) { return r==1 || r==2 || r==4 || r==8; }
     explicit Valley(int resolution = 1);
     FluidJenda::Flow field;
     double initial = 0, gate = 0, target = 0, breachStart = -1, discharge = 0;
@@ -72,7 +72,8 @@ public:
     using Observer=std::function<bool(const FluidJenda::Flow&)>;
     bool Tick(const Observer& observe={});
     std::vector<std::uint8_t> Encode() const;
-    static std::unique_ptr<Valley> Decode(const std::vector<std::uint8_t>& bytes);
+    static std::unique_ptr<Valley> Decode(const std::vector<std::uint8_t>& bytes,
+                                          int maxResolution=MaxResolution);
 private:
     void UpdateBreach();
     double Depth(double x, double y) const;

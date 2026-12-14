@@ -55,31 +55,54 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert 'jen na síti 1 m' in page.inner_text('#gridAgreement')
     page.tap('#exploreDepartures')
     assert page.input_value('#gridTick') == '0' and page.is_disabled('#gridEarlier')
-    assert '44 z 601' in page.inner_text('#gridCount')
+    assert '45 z 601' in page.inner_text('#gridCount')
     choices = page.locator('#gridResults tr td:last-child')
-    assert choices.all_text_contents() == ['B', 'C', 'C']
+    assert choices.all_text_contents() == ['B', 'C', 'C', 'C']
     page.locator('#gridPeriods button').last.tap()
-    assert page.input_value('#gridTick') == '343' and choices.all_text_contents() == ['C', 'C', 'B']
+    assert page.input_value('#gridTick') == '342' and choices.all_text_contents() == ['C', 'C', 'C', 'B']
     page.tap('#gridEarlier')
-    assert page.input_value('#gridTick') == '342' and choices.all_text_contents() == ['C']*3
+    assert page.input_value('#gridTick') == '341' and choices.all_text_contents() == ['C']*4
     page.tap('#gridLater')
     assert page.get_attribute('#gridVerdict', 'data-state') == 'split'
+    page.tap('#gridOriginal')
+    assert '10 z 601' in page.inner_text('#gridCount') and page.input_value('#gridTick') == '343'
+    assert choices.all_text_contents() == ['C', 'C', 'B', 'B']
+    assert 'se sítí 25 cm' in page.inner_text('#gridExplanation')
+    page.tap('#gridRefined')
+    assert page.input_value('#gridTick') == '342' and '1 z 601' in page.inner_text('#gridCount')
+    assert page.locator('#gridResults tr.emphasis th').all_text_contents() == ['25 cm', '12,5 cm']
+    page.tap('#gridDetails summary')
+    assert '20,118' in page.inner_text('#depthB250') and '19,800' in page.inner_text('#depthB125')
+    assert page.get_attribute('#depthB125', 'class') == 'pass'
+    assert page.get_attribute('#depthB250', 'class') == 'stop'
+    assert 'MiB' in page.inner_text('#rss125') and 's' in page.inner_text('#cost125')
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.tap('#gridDetails summary')
+    page.tap('#gridAll')
     page.select_option('#sampleLimit', value='30')
     assert '28 z 601' in page.inner_text('#gridCount')
     page.select_option('#sampleCase', value='breach')
     page.locator('#gridPeriods button').last.tap()
     assert '39 z 601' in page.inner_text('#gridCount') and page.input_value('#gridTick') == '507'
-    assert choices.all_text_contents() == ['Počkat', 'C', 'Počkat']
+    assert choices.all_text_contents() == ['Počkat', 'C', 'Počkat', 'Počkat']
     page.tap('#gridLater')
-    assert choices.all_text_contents() == ['Počkat', 'C', 'Počkat']
+    assert choices.all_text_contents() == ['Počkat', 'C', 'Počkat', 'Počkat']
     page.tap('#gridLater')
-    assert choices.all_text_contents() == ['Počkat', 'C', 'C']
-    page.locator('#gridTick').press('End')
+    assert choices.all_text_contents() == ['Počkat', 'C', 'C', 'Počkat']
+    page.tap('#gridRefined')
+    assert page.input_value('#gridTick') == '161' and '5 z 601' in page.inner_text('#gridCount')
+    assert choices.all_text_contents() == ['C', 'C', 'Počkat', 'C']
     page.select_option('#sampleLimit', value='20')
-    assert page.is_disabled('#gridLater') and '33 z 601' in page.inner_text('#gridCount')
-    assert choices.all_text_contents() == ['Počkat', 'C', 'C']
+    page.locator('#gridPeriods button').first.tap()
+    assert '22 z 601' in page.inner_text('#gridCount') and page.input_value('#gridTick') == '576'
+    assert choices.all_text_contents() == ['Počkat', 'Počkat', 'C', 'Počkat']
+    page.locator('#gridTick').press('End')
+    assert page.is_disabled('#gridLater') and choices.all_text_contents() == ['Počkat', 'C', 'C', 'C']
+    assert page.get_attribute('#gridVerdict', 'data-state') == 'match'
+    page.tap('#gridAll')
+    assert '33 z 601' in page.inner_text('#gridCount')
     page.select_option('#sampleCase', value='closed')
-    assert page.locator('#gridPeriods button').count() == 0 and choices.all_text_contents() == ['B']*3
+    assert page.locator('#gridPeriods button').count() == 0 and choices.all_text_contents() == ['B']*4
     assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
     page.tap('#dismiss')
     assert page.evaluate('serialize()===saved && !playing') and page.is_visible('#outlook')
@@ -108,7 +131,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     page.select_option('#profile', index=1)
     assert page.get_attribute('#gridAgreement', 'data-state') == 'split'
     page.select_option('#profile', index=0)
-    advance(338)
+    advance(337)
+    check_view('split')
+    assert 'jen na síti 12,5 cm' in page.inner_text('#gridAgreement')
+    advance(1)
     check_view('split')
     page.tap('#exploreDepartures')
     assert page.input_value('#gridTick') == '343'
@@ -401,4 +427,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, culvert, storage, files, touch and layout')

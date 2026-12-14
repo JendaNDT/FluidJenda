@@ -87,21 +87,57 @@ def drive_data():
 
 
 def reliability_data():
-    # Keep both outcomes, even when the preferred route is unchanged.
-    data = {case: {limit: [] for limit in (20, 30)} for case in ('closed', 'pulse20', 'breach')}
-    with (root/'Tests/Reference/ReliabilityWindows.csv').open(encoding='utf-8', newline='') as source:
+    # Keep the original three-mesh measurement independent from the new run.
+    # Do not infer pass/fail from rounded depths shown on a phone.
+    reference = root/'Tests/Reference'
+    scenarios = ('closed', 'pulse20', 'breach')
+    limits = (20, 30)
+    original = {(case, limit): [] for case in scenarios for limit in limits}
+    with (reference/'ReliabilityWindows.csv').open(encoding='utf-8', newline='') as source:
         for row in csv.DictReader(source):
-            periods = data[row['case']][int(row['limit_cm'])]
+            trips = original[row['case'], int(row['limit_cm'])]
             start, end = int(row['first_tick']), int(row['last_tick'])
-            if start != (periods[-1][0]+1 if periods else 0) or not start <= end <= 600:
+            if start != len(trips) or not start <= end <= 600:
                 raise ValueError('Gap or overlap in full-valley departures')
             pairs = [[int(row[f'{road}_stop_{size}']) for road in 'BC'] for size in (100, 50, 25)]
             if any(flag not in (0, 1) for pair in pairs for flag in pair):
                 raise ValueError('Invalid drive outcome')
-            periods.append([end, pairs])
-    if not all(rows and rows[-1][0] == 600 for limits in data.values() for rows in limits.values()):
+            trips.extend([pairs]*(end-start+1))
+    if not all(len(rows) == 601 for rows in original.values()):
         raise ValueError('Missing full-valley departures')
-    return json.dumps(data, separators=(',', ':'))
+
+    windows = {case: {limit: [] for limit in limits} for case in scenarios}
+    depths = {case: {limit: [] for limit in limits} for case in scenarios}
+    with (reference/'RefinementTrace.csv').open(encoding='utf-8', newline='') as source:
+        for row in csv.DictReader(source):
+            case, limit, t = row['case'], int(row['limit_cm']), int(row['start_tick'])
+            peaks, periods = depths[case][limit], windows[case][limit]
+            if t != len(peaks) or t > 600:
+                raise ValueError('Missing or duplicate fine departure')
+            pairs = original[case, limit][t] + [[int(row[r+'_stop_125']) for r in 'BC']]
+            values = [float(row[f'{r}_peak_{size}_m']) for size in (250, 125) for r in 'BC']
+            for h, stop in zip(values, pairs[2]+pairs[3]):
+                if not 0 <= h < 100 or stop != int(h >= limit/100):
+                    raise ValueError('Invalid depth or inconsistent drive outcome')
+            peaks.append([round(h*100000) for h in values])  # thousandths of a centimetre
+            if periods and periods[-1][1] == pairs:
+                periods[-1][0] = t
+            else:
+                periods.append([t, pairs])
+    if not all(len(rows) == 601 for profiles in depths.values() for rows in profiles.values()):
+        raise ValueError('Missing fine measurements')
+    costs = {case: {} for case in scenarios}
+    with (reference/'RefinementCosts.csv').open(encoding='utf-8', newline='') as source:
+        for row in csv.DictReader(source):
+            case, size = row['case'], int(1000*float(row['dx_m']))
+            rss = int(row['peak_rss_kib']) if row['peak_rss_kib'] else None
+            if size in costs[case] or float(row['seconds']) <= 0 or (rss is not None and rss <= 0):
+                raise ValueError('Invalid timing or memory measurement')
+            costs[case][size] = [round(float(row['seconds']), 2), rss]
+    if any(set(data) != {125, 250} for data in costs.values()):
+        raise ValueError('Missing benchmark')
+    return json.dumps(dict(windows=windows, depths=depths, costs=costs),
+                      allow_nan=False, separators=(',', ':'))
 
 
 out = root / 'build/web'

@@ -86,5 +86,14 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareReliability.py"
                     "${reliability_root}/journeys.csv" --out "${reliability_root}/report" --check
             DEPENDS ReliabilityRuns USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.Refinement
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/RefinementTests.py")
+        # Six full 72 s solves. Keep this explicit, outside the short CTest suite.
+        set(refinement_root "${CMAKE_CURRENT_BINARY_DIR}/refinement")
+        add_custom_target(CheckRefinement
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareRefinement.py"
+                    "${refinement_root}" --run $<TARGET_FILE:ReliabilityRuns>
+                    --out "${refinement_root}/report" --check
+            DEPENDS ReliabilityRuns USES_TERMINAL VERBATIM)
     endif()
 endif()

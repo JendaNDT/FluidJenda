@@ -79,7 +79,7 @@ std::vector<std::uint8_t> Valley::Encode() const
     return std::move(w.bytes);
 }
 
-std::unique_ptr<Valley> Valley::Decode(const Bytes& bytes)
+std::unique_ptr<Valley> Valley::Decode(const Bytes& bytes,int maxResolution)
 {
     if (bytes.size()<16 || bytes.size()>MaxBytes) return {};
     Reader tail{bytes,bytes.size()-4};
@@ -87,7 +87,7 @@ std::unique_ptr<Valley> Valley::Decode(const Bytes& bytes)
     Reader r{bytes};
     if (r.word()!=Magic || r.word()!=Version || r.word()!=MapRevision) return {};
     const int resolution=r.integer(MaxResolution);
-    if (!Supports(resolution)) return {};
+    if (!Supports(resolution) || resolution>maxResolution) return {};
     auto result=std::make_unique<Valley>(resolution);
     auto& v=*result;
     auto& f=v.field;

@@ -219,7 +219,20 @@ button,select{touch-action:manipulation}
 #gridTick::-moz-range-thumb{width:12px;height:20px;border:2px solid #14272c;background:var(--text);border-radius:6px}
 #gridSlider .axis{margin:-7px 0 0;font-size:11px}
 @media(max-height:760px){#comparison>.row:first-child{position:sticky;top:0;background:var(--panel);z-index:1;box-shadow:0 -20px var(--panel),0 5px var(--panel)}}
-#gridTable{margin:9px 0 12px}
+#gridFocus{display:flex;gap:6px;margin:0 0 10px}
+#gridFocus button{flex:auto;min-width:0;padding:5px 6px;font-size:13px;background:transparent;color:var(--muted)}
+#gridFocus [aria-pressed=true]{color:var(--mint);border-color:#539b8c;background:#173c3d}
+#gridTable{margin:8px 0 10px}
+#gridTable tr.emphasis{background:#1d393d}
+#gridTable tr.emphasis th{color:var(--mint)}
+#gridTable th,#gridTable td{padding:5px 3px}
+#gridDetails{margin:9px 0 0;border-block:1px solid var(--line);font-size:14px}
+#gridDetails summary{color:var(--mint);cursor:pointer;padding:12px 0;font-weight:600;min-height:44px}
+#gridDetails .small{margin:8px 0 12px}
+#gridDetails td{white-space:nowrap}
+#gridDetails td.stop{color:var(--alert)}
+#gridDetails td.pass{color:var(--mint)}
+@media(max-width:355px){#gridFocus button{font-size:12px;padding-inline:3px}#gridFocus{gap:4px}#gridTable th,#gridTable td,#gridDetails th,#gridDetails td{font-size:12px}}
 #gridTable .pass{color:var(--mint)}
 #gridTable .stop{color:var(--alert)}
 #gridCount{font-size:13px;color:var(--sand);font-weight:650}
@@ -299,7 +312,7 @@ button,select{touch-action:manipulation}
  <div class="leg"><div class="row"><b>C · Objížďka</b><strong id="forecastC"></strong></div><small id="peakC"></small></div>
 </div>
 <p class="small" id="forecastInfo" aria-live="polite"></p>
-<button id="exploreDepartures" aria-haspopup="dialog">Porovnat odjezdy na třech sítích</button>
+<button id="exploreDepartures" aria-haspopup="dialog">Porovnat odjezdy na čtyřech sítích</button>
 <div class="label now">Vyjet · stav při odjezdu</div>
 <div class="buttons wide"><button id="driveB">B · Brod<span id="statusB"></span></button><button id="driveC">C · Objížďka<span id="statusC"></span></button></div>
 <div id="driveState" role="status"></div>
@@ -359,6 +372,11 @@ button,select{touch-action:manipulation}
 <select id="sampleLimit" aria-label="Práh uzavření"><option value="20">Nízký · 20 cm</option><option value="30">Vysoký · 30 cm</option></select>
 </div>
 <div id="departureStudy" hidden>
+ <div id="gridFocus" role="group" aria-label="Které sítě porovnat">
+  <button id="gridAll" aria-pressed="true">Všechny</button>
+  <button id="gridOriginal" aria-pressed="false">50 a 25 cm</button>
+  <button id="gridRefined" aria-pressed="false">25 a 12,5 cm</button>
+ </div>
  <div class="row"><label for="gridTick">Odjezd <output id="gridTime" for="gridTick"></output></label><span id="gridVerdict"></span></div>
  <div class="row tripSlider">
   <button id="gridEarlier" aria-label="Odjezd o 0,1 s dříve">−</button>
@@ -373,6 +391,19 @@ button,select{touch-action:manipulation}
  <p id="gridExplanation" role="status"></p>
  <p id="gridCount"></p>
  <div id="gridPeriods" role="group" aria-label="Přejít na první odjezd v daném intervalu"></div>
+ <details id="gridDetails">
+  <summary>Hloubky a výkon výpočtu</summary>
+  <table aria-label="Maxima ve stopách kol a náročnost měření obou sítí">
+   <thead><tr><th>Buňka</th><th>25 cm</th><th>12,5 cm</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">B · Brod</th><td id="depthB250"></td><td id="depthB125"></td></tr>
+    <tr><th scope="row">C · Objížďka</th><td id="depthC250"></td><td id="depthC125"></td></tr>
+    <tr><th scope="row">Čas běhu</th><td id="cost250"></td><td id="cost125"></td></tr>
+    <tr><th scope="row">Paměť</th><td id="rss250"></td><td id="rss125"></td></tr>
+   </tbody>
+  </table>
+  <p class="small">Maximum pod koly do zastavení nebo cíle. Čas a špičková paměť platí pro celou sérii 2 404 jízd v daném scénáři na cloudovém CPU.</p>
+ </details>
  <p id="gridNote"></p>
 </div>
 <div id="statusStudy">
@@ -882,7 +913,7 @@ function setupComparison(module){
   by('sampleRoad').parentElement.classList.toggle('departures',showJourneys);
   by('showStatus').setAttribute('aria-pressed',!showJourneys);
   by('showDepartures').setAttribute('aria-pressed',showJourneys);
-  if(showJourneys)departures();else compareGrids()
+  if(showJourneys)departures.select();else compareGrids()
  }
  function open(showJourneys){
   playing=false;elapsed=0;update();
@@ -891,7 +922,7 @@ function setupComparison(module){
   by('sampleCase').value=m[9]>=0?'breach':showClosed?'closed':'pulse20';
   const recorded=referenceCase===by('sampleCase').value&&m[0]<=60;
   by('gridTick').value=recorded?Math.round(m[0]*10):0;
-  study.reset();view(showJourneys);by('comparison').showModal();by('comparison').scrollTop=0
+  study.reset();departures.reset();view(showJourneys);by('comparison').showModal();by('comparison').scrollTop=0
  }
  by('compare').onclick=()=>open(false);
  by('exploreDepartures').onclick=()=>open(true);

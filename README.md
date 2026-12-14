@@ -10,7 +10,7 @@ Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová l
 
 Před odjezdem klepni na **Jízda → Předpovědět průjezd · 12 s**. Výpočet na kopii scény zkusí obě trasy pro oba vozy. Ukáže, kde vůz zastaví nebo zda dojede, i hloubku pod nejvíc ponořeným kolem. Po změně hráze, cesty nebo času spusť nový výpočet. [Ověření předpovědi](docs/protokoly/E04-predpoved.md) vysvětluje, proč výsledek závisí na velikosti buňky.
 
-V **Jízda → Porovnat odjezdy na třech sítích** zvol **Průrva** a vysoký vůz. Klepni na **50,7–53,8 s**. Na začátku intervalu vůz projede jen na síti 50 cm. Při neshodě sítí se u příslušné živé předpovědi zobrazí **Nejistá volba trasy**. [Výsledky 21 636 jízd v celém Údolí](docs/protokoly/E04-spolehlivost.md) lze přepočítat cílem `CheckReliability`.
+V **Jízda → Porovnat odjezdy na čtyřech sítích** zvol **Průrva**, nízký vůz a **25 a 12,5 cm**. První rozdíl uvidíš při odjezdu v 57,6 s. Rozbal **Hloubky a výkon výpočtu**. [Test celého Údolí na 12,5 cm](docs/protokoly/E04-udoli-125.md) přidal 7 212 jízd a ověřil všech 24 sporných odjezdů z [původního porovnání](docs/protokoly/E04-spolehlivost.md). Na mobilu se 12,5 cm zobrazuje ze záznamu. Úplný přepočet spustíš cílem `CheckRefinement`.
 
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
