@@ -8,6 +8,7 @@ import sys
 
 lab = Path(__file__).resolve().parent
 root = lab.parent
+host = root / 'Source/FluidJendaLab'
 core = root / 'Plugins/FluidJenda/Source/FluidJendaCore'
 
 
@@ -332,7 +333,12 @@ def coupled_data():
     placement['series']['upstream'] = approach['series']['upstream']
     placement['approach'] = approach['stats']
     uniform_data(folder, placement, peaks, initial)
-    return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks, placement=placement),
+    fixed_peaks = {}
+    fixed = placement_data(folder, fixed_peaks, initial, 'Fixed', 'upstream')
+    fixed['approach'] = fixed.pop('stats')
+    uniform_data(folder, fixed, fixed_peaks, initial, 'FixedUniform')
+    return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks, placement=placement,
+                           fixed=dict(peaks=fixed_peaks, placement=fixed)),
                       allow_nan=False, separators=(',', ':'))
 
 
@@ -362,7 +368,7 @@ def placement_data(folder, peaks, initial, prefix='Placement', second='local'):
                 not 0 <= values[2] <= values[1] <= values[0] or (int(row['hit_step']) >= 0) != (values[0] >= .2)):
             raise ValueError('Invalid placement drive')
         dest.append(values)
-    if baseline != peaks['mixed'] or len(peaks[second]) != 61 or len(series[second]) != 721:
+    if len(baseline) != 61 or baseline != peaks.setdefault('mixed', baseline) or len(peaks[second]) != 61 or len(series[second]) != 721:
         raise ValueError('Missing placement samples or changed baseline')
     stats = {key: dict(steps=0, seconds=[], cells=None) for key in modes}
     for i, row in enumerate(rows('Timing')):
@@ -371,7 +377,7 @@ def placement_data(folder, peaks, initial, prefix='Placement', second='local'):
         seconds = float(row['seconds'])
         cells = int(row['west_cells'])+int(row['east_cells'])
         if (row['mode'] != mode or int(row['end_s']) != i//2+1 or int(row['order']) != i%2+1 or
-                not seconds > 0 or int(row['steps']) < 1 or data['cells'] not in (None, cells)):
+                not seconds > 0 or int(row['steps']) < 1 or (prefix == 'Fixed' and int(row['steps']) != 400) or data['cells'] not in (None, cells)):
             raise ValueError('Invalid paired measurement')
         data['cells'] = cells
         data['steps'] += int(row['steps'])
@@ -381,10 +387,10 @@ def placement_data(folder, peaks, initial, prefix='Placement', second='local'):
     return dict(series=series, stats=stats)
 
 
-def uniform_data(folder, placement, peaks, initial):
+def uniform_data(folder, placement, peaks, initial, prefix='Uniform'):
     """Add the single-grid run to the same section and wheel comparisons."""
     series = placement['series']['uniform'] = []
-    with (folder/'UniformGauge.csv').open(encoding='utf-8', newline='') as source:
+    with (folder/f'{prefix}Gauge.csv').open(encoding='utf-8', newline='') as source:
         for tick, record in enumerate(csv.DictReader(source)):
             up, net, down, lost = (float(record[k+'_m3']) for k in ('up', 'net', 'down', 'lost'))
             depths = [round(float(record[f'x{x}_m']), 8) for x in (84, 85, 90, 101)]
@@ -393,7 +399,7 @@ def uniform_data(folder, placement, peaks, initial):
                 raise ValueError('Invalid uniform gauge')
             series.append([round(v, 6) for v in (up, net, down, lost)]+depths)
     samples = peaks['uniform'] = []
-    with (folder/'UniformPeaks.csv').open(encoding='utf-8', newline='') as source:
+    with (folder/f'{prefix}Peaks.csv').open(encoding='utf-8', newline='') as source:
         for record in csv.DictReader(source):
             values = [float(record[key]) for key in ('peak_m', 'stride_2_m', 'stride_4_m')]
             if (record['mode'] != 'uniform' or int(record['start_tick']) != 540+len(samples) or
@@ -408,14 +414,19 @@ def uniform_data(folder, placement, peaks, initial):
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
-exports = 'forecastStart forecastStep fordStep reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
+exports = 'tracks underpass forecastStart forecastStep fordStep reset advance gate breach measure terrain ramp pulse road drive pack buffer unpack'.split()
 subprocess.run([sys.executable, '-m', 'ziglang', 'c++', '-target', 'wasm32-wasi',
                 '-std=c++17', '-O3', '-s', '-fno-exceptions', '-fno-rtti', '-mexec-model=reactor',
-                '-DFLUIDJENDACORE_API=', '-I', core / 'Public',
+                '-DFLUIDJENDACORE_API=', '-I', core / 'Public', '-I', host / 'Public',
                 *['-Wl,--export=' + name for name in exports],
-                lab / 'Web.cpp', lab / 'Channel.cpp', lab / 'Valley.cpp', lab / 'Checkpoint.cpp', core / 'Private/Flow.cpp',
+                lab / 'Web.cpp', lab / 'Channel.cpp', host / 'Private/Valley.cpp', host / 'Private/Checkpoint.cpp', core / 'Private/Flow.cpp', core / 'Private/Drainage.cpp',
                 '-o', wasm], check=True)
 template = (lab / 'index.html').read_text(encoding='utf-8')
+for ext in ('css', 'html', 'js'):
+    marker = '__UNDERPASS_' + ext.upper() + '__'
+    assert template.count(marker) == 1
+    template = template.replace(marker, '\n'.join((lab/(name+'.'+ext)).read_text(encoding='utf-8')
+                                                for name in ('Underpass', 'Tracks')))
 assert template.count('__WASM__') == template.count('__MEASUREMENTS__') == 1
 template = template.replace('__MEASUREMENTS__', comparison_data())
 ford = (lab / 'Ford.js').read_text(encoding='utf-8')

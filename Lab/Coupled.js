@@ -1,7 +1,9 @@
 // The ledger and vehicle have independent clocks. Keep the 25 cm run
 // paired with its own experiment when switching the upstream boundary.
 function setupCoupled(){
- const {depths,volumes,peaks,placement}=__COUPLED_DATA__;
+ const adaptive=__COUPLED_DATA__;
+ const {depths,volumes,fixed}=adaptive;
+ let {peaks,placement}=adaptive;
  const picker=by('joinCase'),tick=by('joinTick'),start=by('joinStart'),sample=by('joinSample');
  const buttons=group=>Array.from(by(group).children);
  const places=['Vstup · 4 m','Za ním · 5 m','Zatáčka · 54 m','Most · 65 m'];
@@ -9,12 +11,12 @@ function setupCoupled(){
  const time=t=>fmt(t/10)+' s',amount=x=>fmt(x,3)+' m³';
  const active=(b,on)=>b.setAttribute('aria-pressed',String(on));
  const local=()=>picker.value==='local';
- const approach=()=>picker.value==='upstream';
+ const approach=()=>picker.value==='upstream'||picker.value==='fixed';
  const uniform=()=>picker.value==='uniform'||approach();
  const compareMaps=()=>local()||uniform();
- const modes=()=>({
+ const modes=()=>approach()?['mixed','upstream','uniform']:({
   mixed:['control','mixed'],replay:['cut-control','ghost','replay'],
-  local:['mixed','local'],uniform:['mixed','local','uniform'],upstream:['mixed','upstream','uniform']
+  local:['mixed','local'],uniform:['mixed','local','uniform']
  })[picker.value];
  const heads=()=>approach()?['Za','Před','Celá']:uniform()?['4 m','48 m','Celá']:local()?['4 m','48 m']:modes().map(k=>labels[k]);
  const period=by('placePeriod');
@@ -150,9 +152,9 @@ function setupCoupled(){
   const matches=disputed.filter(j=>passes('mixed',j)===passes('uniform',j)).length;
   const unanimous=different.length-disputed.length;
   const winner=matches===disputed.length?'4 m':matches===0?'48 m':'';
-  const fixed=disputed.length-matches;
+  const resolved=disputed.length-matches;
   by('joinDiff').textContent=approach()?
-   'Zjemnění před hrází vyřešilo '+fixed+' z '+(fixed+unanimous)+' původních neshod s referencí. '+
+   'Zjemnění před hrází vyřešilo '+resolved+' z '+(resolved+unanimous)+' původních neshod s referencí. '+
    (matches?'Počet nových neshod je '+matches+'.':'Žádná nová neshoda nepřibyla.'):
    (disputed.length&&winner?
    'Ve všech '+disputed.length+' sporných jízdách se s referencí shodla varianta od '+winner+'. ':
@@ -180,7 +182,14 @@ function setupCoupled(){
   ];
   if(uniform()){
    rows.push(['Shoda',...keys.slice(0,2).map(k=>(61-changes(k))+' / 61'),'—']);
-   drawReference(i,passes)
+   drawReference(i,passes);
+   if(approach()){
+    const changed=keys.map(k=>fixed.peaks[k].filter((v,j)=>(v[s]<.2)!==(adaptive.peaks[k][j][s]<.2)).length);
+    by('clockDiff').textContent=changed.every(n=>n===0)?
+     'Pevný krok vody nezměnil výsledek žádné z 61 jízd na žádné síti.':
+     'Po sjednocení kroku vody se z 61 jízd změnilo '+changed[0]+
+     ' ve sloupci Za, '+changed[1]+' ve sloupci Před a '+changed[2]+' na celé síti.'
+   }
   }
   table('joinTrips',['Výpočet',...heads()],rows);
   const margin=(height(mode,i)-.2)*1000;
@@ -203,6 +212,9 @@ function setupCoupled(){
  }
  function changeCase(){
   const shared=compareMaps();
+  ({peaks,placement}=picker.value==='fixed'?fixed:adaptive);
+  by('clockMode').value=picker.value;
+  by('waterClock').hidden=by('clockDiff').hidden=!approach();
   by('placeHelp').hidden=by('placeMap').hidden=!local();
   by('placePick').hidden=by('timingHelp').hidden=!(local()||approach());
   by('refHeader').hidden=picker.value!=='uniform';
@@ -238,19 +250,26 @@ function setupCoupled(){
  buttons('joinTimes').forEach(b=>b.onclick=()=>{tick.value=b.dataset.t;render()});
  buttons('joinPanels').forEach(b=>b.onclick=()=>panel(b.getAttribute('aria-controls')));
  picker.onchange=changeCase;
+ by('clockMode').onchange=()=>{
+  const visible=buttons('joinPanels').find(b=>b.getAttribute('aria-pressed')==='true');
+  const end=period.value;
+  picker.value=by('clockMode').value;changeCase();
+  period.value=end;performanceView();panel(visible.getAttribute('aria-controls'))
+ };
  period.onchange=performanceView;
  sample.onchange=drive;
  return {show(){
   picker.value='mixed';tick.value=720;sample.value='0';
-  start.value=540+Math.max(0,peaks.mixed.findIndex(values=>values[0]<.2));
+  start.value=540+Math.max(0,adaptive.peaks.mixed.findIndex(values=>values[0]<.2));
   by('joinHow').open=false;
   panel('joinVolume');changeCase()
  },placement(){
   picker.value='local';tick.value=611;
-  start.value=540+Math.max(0,peaks.local.findIndex(values=>values[0]<.2));
+  start.value=540+Math.max(0,adaptive.peaks.local.findIndex(values=>values[0]<.2));
   changeCase()
- },reference(atDam){
-  picker.value=atDam?'upstream':'uniform';tick.value=611;sample.value='0';
+ },reference(atDam,constant=false){
+  picker.value=constant?'fixed':atDam?'upstream':'uniform';tick.value=611;sample.value='0';
+  const peaks=(constant?fixed:adaptive).peaks;
   const other=atDam?peaks.uniform:peaks.local;
   start.value=540+Math.max(0,other.findIndex((values,j)=>(values[0]<.2)!==(peaks.mixed[j][0]<.2)));
   changeCase()

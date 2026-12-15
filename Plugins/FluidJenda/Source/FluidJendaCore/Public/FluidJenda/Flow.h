@@ -39,6 +39,15 @@ struct Forcing {
     double begin, end, first, last;
     int cell = -1; // local sources use m³/s
 };
+// Optional diagnostic for a single-grid solver attempt. Never used to
+// publish trial transfers to the simulation or to a neighbouring grid.
+struct RejectedStep {
+    double start=0, dt=0, incoming=0, outgoing=0, section=0;
+    std::size_t failedCell=0;
+    std::vector<Cell> before;
+    std::vector<State> proposed;
+    std::vector<Forcing> sources;
+};
 struct Transfer {
     std::size_t source, destination;
     double requested, accepted = 0;
@@ -76,12 +85,15 @@ public:
     // Signed eastward rates (m³/s) across internal x faces at stride,
     // 2*stride, ... before Step. Integrate with the accepted lastDt.
     bool Discharges(int stride, std::vector<double>& rates) const;
-    // Atomic change. Solid footprints displace water only to accessible adjacent cells.
+    // Atomic change. Solid footprints displace water along open paths below the original surface.
     bool EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth);
     // One CFL-limited step towards the absolute end time. The current state survives failure.
     // A subdomain can retain the CFL constraint of an omitted, quiescent pool.
     // The bound (m/s per axis) can only shorten the step.
     bool Step(double end, double minSignalSpeed = 0);
+    // Capture the first rejected trial even if a shorter retry succeeds.
+    // Reverse visitation is a numerical consistency check, not a second solver.
+    bool DiagnosticStep(double end, RejectedStep& rejected, bool reverse=false);
     // Join this grid's east edge to the entire west edge of east.
     // Equal resolution or two fine eastern rows per western row.
     // Internal transfers are excluded from both grids' added/lost.
@@ -94,7 +106,8 @@ private:
     struct Budget { double incoming=0, exit=0, flow=0; };
     enum class Trial { Ready, Retry, Invalid };
     bool Limits(double& end, double& ax, double& ay, bool flowX);
-    Trial Evaluate(double dt, Budget& budget, bool joinedWest, bool joinedEast);
+    bool StepImpl(double end,double minSignalSpeed,RejectedStep* rejected,bool reverse);
+    Trial Evaluate(double dt, Budget& budget, bool joinedWest, bool joinedEast,bool reverse=false);
     void Commit(double end, double dt, const Budget& budget, bool publish);
     std::vector<State> next, eastDelta;
     std::vector<FaceFlux> trialExchange, exchange;

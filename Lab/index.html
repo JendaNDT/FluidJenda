@@ -385,6 +385,7 @@ button,select{touch-action:manipulation}
 #bpWaveTick{width:100%;margin:0;min-width:0;height:44px;accent-color:var(--mint)}
 #bpWaveValues{font-size:14px}
 #bpWaveValues b{white-space:nowrap}
+__UNDERPASS_CSS__
 </style>
 </head>
 <body>
@@ -405,6 +406,8 @@ button,select{touch-action:manipulation}
 <div class="row spacing"><div class="buttons"><label for="res">Buňka<span class="small">Změna = reset</span></label>
 <select id="res" title="Rozměr buňky · změna obnoví scénu" aria-label="Velikost buňky (změna obnoví scénu)"><option value="1">1 m</option><option value="2">50 cm</option><option value="4">25 cm</option></select></div>
 <button id="compare" aria-haspopup="dialog">Porovnat sítě</button></div>
+<div id="experiments"><button id="showRain" aria-haspopup="dialog">Déšť a podjezd</button>
+<button id="showTracks" aria-haspopup="dialog">Koleje v blátě</button></div>
 <p id="fineNote" hidden>25 cm · 131 072 buněk. Na mobilu může simulace běžet pomaleji.</p>
 </section>
 <section class="baseline">
@@ -493,6 +496,7 @@ button,select{touch-action:manipulation}
 <p class="help">Herní model mělké vody · C++ / WebAssembly · Rozhoduje hloubka ve stopách kol. Objížďka vede 65 cm nad dnem. Pro skutečnou jízdu ani předpověď povodní není model určen.</p></div>
 </div>
 </main>
+__UNDERPASS_HTML__
 <dialog id="comparison" aria-labelledby="compareTitle">
 <div class="row"><h2 id="compareTitle">Porovnání sítí</h2><button id="dismiss" autofocus>Zavřít</button></div>
 <div id="studyTabs" role="group" aria-label="Rozsah měření">
@@ -518,11 +522,12 @@ button,select{touch-action:manipulation}
  <div id="joinStudy" hidden>
   <div class="row"><strong id="joinTitle">Propojené sítě</strong>
    <select id="joinCase" aria-label="Porovnání propojených sítí">
-    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option><option value="uniform">Reference</option><option value="upstream">Okolí hráze</option>
+    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option><option value="uniform">Reference</option><option value="upstream">Okolí hráze</option><option value="fixed">Pevný krok</option>
    </select>
   </div>
   <p id="refHeader" class="small" hidden>Zjemnění od 4 m a 48 m za hrází porovnáváme s celou mapou na 12,5 cm včetně nádrže.</p>
   <p id="approachHeader" class="small" hidden>Jemná síť začíná 4 m za hrází (Za) nebo 4 m před ní (Před). Sloupec Celá ukazuje referenci s buňkami 12,5 cm na celé mapě.</p>
+  <div id="waterClock" class="row" hidden><label for="clockMode">Krok vody</label><select id="clockMode"><option value="fixed">2,5 ms</option><option value="upstream">Proměnný</option></select></div>
   <div id="placeMap" hidden>
    <div class="row"><span><i class="legendKey"></i>25 cm</span><strong>Od hráze · 92 m</strong><span><i class="legendKey"></i>12,5 cm</span></div>
    <div class="strip"><b>4 m</b><div><i style="width:calc(100% * 4 / 92)"></i></div></div>
@@ -603,6 +608,7 @@ button,select{touch-action:manipulation}
    <button id="refNext" hidden>Další neshoda</button>
    <button id="joinFirst">První průjezd s propojením</button>
    <p class="small" id="joinDiff"></p>
+   <p class="small" id="clockDiff" hidden></p>
   </div>
   <details id="joinHow"><summary>Jak číst měření</summary>
    <div id="refHelp" hidden>
@@ -610,7 +616,7 @@ button,select{touch-action:manipulation}
     <p class="small">Klepni na proužek odjezdů nebo použij posuvník. Bílá značka ukazuje vybraný odjezd. Shoda počítá stejné výsledky jako ve sloupci Celá při zvoleném intervalu odečtu. Nízký vůz zastaví při 20 cm vody nad mostovkou pod kterýmkoli kolem.</p>
     <p class="small">Hloubky v pravé stopě se měří od dna, mostovka je 65 cm nad ním. Bilance vždy dělí údolí v řezu 48 m za hrází. V horní části je i nádrž.</p>
    </div>
-   <p class="small" id="approachHelp" hidden>Při zjemnění před hrází je v posledních čtyřech metrech nádrže na začátku 190,26 m³ vody. Do průtoku přes hráz se počítá až voda, která opravdu projde průrvou.</p>
+   <p class="small" id="approachHelp" hidden>Pevný krok vody 2,5 ms znamená 28 800 kroků za 72 s. Volba u času odjezdu mění pouze četnost odečtu pod koly. Při zjemnění před hrází je v posledních čtyřech metrech nádrže na začátku 190,26 m³ vody. Do průtoku přes hráz se počítá až voda, která opravdu projde průrvou.</p>
     <p class="small" id="timingHelp" hidden>Výkon měříme na jednom vlákně procesoru bez ukládání dat a odečtů pod koly. Po každé sekundě simulace se pořadí vystřídá. Tabulka počítá kroky za celých 72 s. Telefon přehrává záznam z výpočetního počítače.</p>
    <div id="placeHelp" hidden>
     <p class="small">V Hloubkách porovnej příchod vlny v 17,5 s s ústupem v 61,1 s. U mostu se hloubka měří ode dna. Mostovka leží 65 cm nad ním.</p>
@@ -1340,6 +1346,7 @@ __BYPASS_SCRIPT__
 __PROFILE_SCRIPT__
 __SHIFT_SCRIPT__
 __COUPLED_SCRIPT__
+__UNDERPASS_JS__
 __FORECAST_SCRIPT__
 __DRIVE_SCRIPT__
 __FORD_SCRIPT__
@@ -1393,9 +1400,10 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(['#spojeni','#zjemneni','#reference','#hraz'].includes(location.hash)){
+ if(['#spojeni','#zjemneni','#reference','#hraz','#krok'].includes(location.hash)){
   open(false);view('profiles');selectProfiles('reachJoin');
   if(location.hash==='#zjemneni')join.placement();
+  if(location.hash==='#krok')join.reference(true,true);
   if(location.hash==='#reference'||location.hash==='#hraz')join.reference(location.hash==='#hraz')
  }else if(location.hash==='#posun'||location.hash==='#pritok'){
   open(false);view('profiles');selectProfiles(location.hash==='#pritok'?'reachGhost':'reachShift')
@@ -1412,7 +1420,7 @@ async function start(){
  const {instance,module}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
  sim=instance.exports;
  try{saved=localStorage.getItem(slot)}catch{}
- sim._initialize();forecastUI=setupForecast(module);hill();reset();fileControls();setupComparison(module);
+ sim._initialize();forecastUI=setupForecast(module);hill();reset();fileControls();setupComparison(module);setupUnderpass();setupTracks();
  for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>selectTab(b.id);
  by('height').onchange=e=>editRoad(+e.target.value,m[19]&&+e.target.value>=60);
  by('pipe').onclick=()=>editRoad(m[18],!m[19]);

@@ -1,0 +1,54 @@
+# FluidJenda v20 · První spuštění
+
+## Telefon nebo notebook
+
+V distribučním ZIPu otevři `FluidJenda.html` v prohlížeči s WebAssembly. Pokud prohlížeč telefonu místo spuštění nabízí jen náhled souboru, otevři hostovaný odkaz z konverzace.
+
+| Ukázka | Co vyzkoušet | Koncovka odkazu |
+|---|---|---|
+| Déšť a podjezd | Přepni přítok ze 180 na 90 l/s. Objem na konci je stejný, špička se liší. | `#podjezd` |
+| Koleje v blátě | Ulož 150 l v levé koleji, propoj koleje a znovu načti. | `#koleje` |
+| Údolí s průrvou | Porovnej pevný a proměnný krok při odjezdu v 59,1 s. | `#krok` |
+
+V podjezdu a kolejích se ukládají parametry a u podjezdu také čas. Výpočet se při obnově zopakuje. Každá ukázka má vlastní pozici v úložišti prohlížeče. Pokud ho prohlížeč zakáže, uložení vydrží jen do zavření nebo obnovení stránky. Soubor Údolí obsahuje stav buněk a používá dosavadní formát.
+
+## Nový počítač s Windows a UE 5
+
+Připravený [projekt](FluidJendaLab.uproject) používá vestavěnou mapu `/Engine/Maps/Entry` a vlastní pohled shora. Potřebuješ Unreal Engine 5 s komponentami C++ a Visual Studio s nástroji pro vývoj her v C++ a Windows SDK odpovídajícími instalované verzi UE. Přesná verze enginu zatím není určena. Sestavení na Windows, Unreal Header Tool, spuštění hry a balení je potřeba poprvé ověřit na tomto počítači.
+
+1. Rozbal malý nebo plný ZIP například do `C:\Dev`. Otevři PowerShell v adresáři `FluidJenda`, ve kterém leží soubor `FluidJendaLab.uproject`.
+2. Pro jednu standardní instalaci z Epic Games Launcheru spusť následující příkaz. Skript vyhledá UE, vypíše verzi, sestaví cíl editoru a spustí zkoušku hry bez grafiky. Při úspěchu otevře hru v okně.
+
+```powershell
+.\Tools\Start-FluidJenda.ps1 -Play
+```
+
+Při více instalacích nebo jiném umístění přidej `-UnrealRoot` s cestou ke složce, která obsahuje adresář `Engine`. Sestavení můžeš zahájit také vytvořením projektových souborů z místní nabídky `.uproject` a sestavením `Development Editor | Win64` ve Visual Studiu.
+
+3. [Skript](Tools/Start-FluidJenda.ps1) kontroluje měrku nádrže 240 cm, odmítnutí nesprávné vrstvy a starého vzorku, průtok, bilanci a krok po obnově. Úspěch vyžaduje návratový kód 0 a řádek `FluidJendaSmoke PASS` v novém souboru `Saved/Logs/Smoke-*.log`. Při chybě sestavení ulož první chybu překladače včetně jména souboru a verze UE. Test ukončí svůj proces, pokud po deseti minutách stále čeká.
+4. V okně spusť výpust, zastav, ulož, projeď brodem, znovu načti a projeď objížďkou. Zopakuj v editoru a ve hře zabalené příkazem `.\Tools\Start-FluidJenda.ps1 -Package`. Výstup směřuje do `build/Win64`. Zapiš verzi UE, OS, CPU, GPU, ovladače, časy otevření tras a případné chyby.
+
+| Klávesa | Činnost |
+|---|---|
+| Mezerník / N | Pauza nebo běh / jeden krok 0,1 s v pauze |
+| P / C / B | Výpust na 20 s / zavření výpusti / průrva |
+| V | Přepnutí profilu 20 nebo 30 cm mimo jízdu |
+| F / G | Jízda brodem nebo po objížďce |
+| K / L | Uložení do `Saved/Udoli.fjv` / načtení do pauzy |
+| R | Nové Údolí se sítí 50 cm |
+
+## Dotaz v Blueprintu
+
+V běžícím světě hostitele použij **Get Fluid Jenda Subsystem** a **Sample Water**. Pro měrku A zadej pozici (1900, 3200, 0) cm, vrstvu 0, čas z **Get Simulation Seconds** a povolené stáří 0,1 s. Čas se vztahuje k simulaci vody. Každý svět má vlastní zdroj. Po jeho zániku vrací systém neplatný odečet.
+
+Pouze `Wet` a `Dry` jsou platné výsledky. Výšku hladiny používej jen u `Wet`. Výstupy jsou v cm a cm/s, jádro počítá v m a m/s. `Outside`, `Stale` a `Invalid` nesmí otevřít trasu. Samotný plugin neobsahuje Údolí. V jiném projektu poskytne hostitel zdroj implementující `FFluidJendaSource` a připojí ho pomocí `Attach`. Vlastníka zdroje musí po celou dobu držet hostitel.
+
+## Samostatné ověření bez enginu
+
+CMake 3.20+, C++17 a Python 3.10+ postačí pro výpočetní testy. Skript pracuje v `build/preflight`. Na Linuxu lze místo `py -3` použít `python3`.
+
+```powershell
+py -3 Tools/verify.py --benchmark
+```
+
+Přepínač `--measurements` ověří ze čtyř posledních sad měření v plném ZIPu polohu sítě, referenci, okolí hráze a pevný krok. Přepínač `--web` navíc vyžaduje Python balíčky `ziglang==0.14.1`, `playwright` a Chromium dostupné jako `chromium`. Výsledky viz [protokol v20](docs/protokoly/Laborator-v20.md) a [měření pevného kroku](docs/protokoly/E04-pevny-krok.md).

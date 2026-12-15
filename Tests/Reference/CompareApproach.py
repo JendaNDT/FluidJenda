@@ -59,7 +59,7 @@ def upstream(path, times):
     return mapped, profiles, totals
 
 
-def analyze(root):
+def analyze(root, reference_gauges=None, reference_peaks=None):
     paths = {m: root/'coupled'/m for m in JOINS}
     ticks = [(t*.1,) for t in range(TICKS)]
     gauges, profiles, totals = {}, {}, {}
@@ -85,7 +85,11 @@ def analyze(root):
                 sample[f'{mode}_{x}_m'] = profiles[mode][x][t].lower_m
         trace.append(sample)
     reference = []
-    for t, r in enumerate(read(ROOT/'UniformGauge.csv')):
+    if reference_gauges is None:
+        reference_gauges = read(ROOT/'UniformGauge.csv')
+    if reference_peaks is None:
+        reference_peaks = read(ROOT/'UniformPeaks.csv')
+    for t, r in enumerate(reference_gauges):
         check(int(r['tick']) == t, 'misaligned reference time')
         for field in ('up_m3', 'dam_m3', *(f'x{x}_m' for x in SITES)):
             r[field] = float(r[field])
@@ -109,7 +113,7 @@ def analyze(root):
                             below_s=below([r[mode+'_101_m'] for r in trace], .85), seconds=seconds))
         print(f"{mode}: {row['steps']} steps in {seconds:.3f} s, volume error {stats['max_balance_error_m3']:.3g} m³")
     peaks, _ = journeys(paths, [], sample_peaks=True)
-    summary = compare([*peaks, *read(ROOT/'UniformPeaks.csv')], tuple(JOINS))
+    summary = compare([*peaks, *reference_peaks], tuple(JOINS))
     return dict(ApproachTiming=timed, ApproachBalance=budgets, ApproachGauge=trace,
                 ApproachDepth=window, ApproachPeaks=peaks, ApproachSummary=summary)
 

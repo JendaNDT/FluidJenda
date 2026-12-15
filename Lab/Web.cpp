@@ -1,4 +1,6 @@
 #include "Channel.h"
+#include "Underpass.h"
+#include "Surface.h"
 #include "Forecast.h"
 #include <memory>
 
@@ -17,6 +19,40 @@ float map[LiveCells*4];
 
 extern "C"
 {
+const double* tracks(int moisture,int passes,int litres,int connected)
+{
+    if (moisture<0 || moisture>1 || passes<0 || passes>25 || litres<0 || litres>450) return nullptr;
+    Lab::Ruts road;
+    for (int n=0;n<passes;++n) for (int s=0;s<2;++s) {
+        if (!road.Pass(s,0,10,{true,4000,.02,.1},moisture)) return nullptr;
+        road.Unload(s);
+    }
+    if (!road.Fill(0,litres*.001)) return nullptr;
+    if (connected) road.Equalize();
+    static double r[8];
+    r[0]=-road.tracks[0][0].Support();
+    r[1]=road.BankVolume(0)+road.BankVolume(1);
+    r[2]=road.Volume(0)+road.Volume(1);
+    r[3]=road.overflow;
+    for (int s=0;s<2;++s) {
+        r[4+s]=road.water[s];
+        r[6+s]=road.water[s]?std::max(0.,road.Level(s)-road.tracks[s][0].Support()):0;
+    }
+    return r;
+}
+// Separate state and output. A weather query must not mutate the valley.
+const double* underpass(int mode,int capacity,int high,int flap,int pump)
+{
+    using Lab::Underpass;
+    static double trace[(Underpass::Duration+1)*Underpass::Fields];
+    Underpass scene(mode,capacity,high!=0,flap!=0,pump!=0);
+    for (int i=0;i<=Underpass::Duration;++i) {
+        if (i && !scene.Next()) return nullptr;
+        const auto row=scene.Read();
+        std::copy(row.begin(),row.end(),trace+i*Underpass::Fields);
+    }
+    return trace;
+}
 // The optional local study runs in a separate worker/wasm instance. It
 // never modifies the caller's full valley or its checkpoint.
 const double* fordStep(double rate, int mode)

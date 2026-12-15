@@ -4,6 +4,14 @@ Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody,
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## Vývojová verze v20
+
+**[První spuštění na telefonu a PC](START.md)** · **[Co je ověřeno a co zbývá](docs/protokoly/Laborator-v20.md)** · [Projekt UE 5](FluidJendaLab.uproject)
+
+Pod mapou jsou dvě samostatné ukázky. **Déšť a podjezd** (`#podjezd`) porovnává příval, vsak, kapacitu potrubí a vzdutí řeky. **Koleje v blátě** (`#koleje`) ukazují oporu kola, objem vody a propojení obou stop. Obě se počítají v prohlížeči a jejich uložené pozice jsou oddělené od Údolí.
+
+V přehledu **Profily → Spojení → Pevný krok** (`#krok`) přepínej krok vody mezi 2,5 ms a proměnnou délkou. [Všech 61 jízd na třech sítích](docs/protokoly/E04-pevny-krok.md) dopadlo při obou časováních shodně pro danou síť. Mezi sítěmi přetrvávají rozdíly.
+
 ## Vyzkoušet Údolí bez Unreal Enginu
 
 Samostatné jádro C++17 počítá rozliv na dvourozměrné mřížce. Webová laboratoř používá stejný výpočet přes WebAssembly. Otevři v distribučním balíčku **FluidJenda.html**, zvol **Otevřít na 20 s** a sleduj brod a objížďku. Kolem 11. sekundy dej pauzu, ulož stav a v záložce **Jízda** vyzkoušej brod. Načti stejný stav a zkus objížďku. Záložka **Brod** mění výšku cesty a ovládá propustek. Ze zdrojů se stránka vytváří pomocí `Lab/build.py`.

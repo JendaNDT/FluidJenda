@@ -1,0 +1,26 @@
+<dialog id="tracksLab" aria-labelledby="tracksTitle">
+ <div class="row"><div><div class="label">Polní cesta · 10 m</div><h2 id="tracksTitle">Koleje po průjezdu</h2></div><button id="tracksClose">Zavřít</button></div>
+ <div class="row"><label for="trackSoil">Podloží</label><select id="trackSoil"><option value="1">Mokré</option><option value="0">Suché</option></select></div>
+ <div class="row"><label for="trackPasses">Počet průjezdů</label><b id="trackCount"></b></div>
+ <input id="trackPasses" type="range" min="0" max="25" step="1" value="8">
+ <div class="row"><label for="trackLitres">Voda zleva</label><b id="trackAdd"></b></div>
+ <input id="trackLitres" type="range" min="0" max="450" step="5" value="150">
+ <div class="row"><button id="trackLink" aria-pressed="false">Propojit u dna</button><button id="trackExample">Příklad 150 l</button></div>
+ <svg id="tracksCross" viewBox="0 0 320 144" role="img" aria-label="Příčný řez zeminou a dvěma kolejemi">
+  <path id="trackBed" fill="#74563d" stroke="#ebb573" stroke-width="2"/>
+  <path d="M4 119H316" stroke="#b09b86" stroke-dasharray="3 4"/>
+  <rect id="trackLeft" x="48" width="70" fill="#53c8d1"/>
+  <rect id="trackRight" x="202" width="70" fill="#53c8d1"/>
+  <path id="trackTube" stroke="#86e5ce" stroke-width="3"/>
+  <g fill="#fff" text-anchor="middle" font-size="14"><text id="trackLV" x="83" y="24"/><text id="trackRV" x="237" y="24"/></g>
+  <text x="160" y="136" text-anchor="middle" fill="#e1cbb0" font-size="12">Pevné podloží · 8 cm</text>
+ </svg>
+ <div class="row">Hloubka koleje<b id="trackDepth"></b></div>
+ <div class="row">Výška vody vlevo / vpravo<b id="trackHeights"></b></div>
+ <div class="row">Celková kapacita<b id="trackCapacity"></b></div>
+ <div class="row">Přeteklo<b id="trackSpill"></b></div>
+ <div class="row">Zemina ve valech<b id="trackBanks"></b></div>
+ <p class="small">Každá stopa měří 25 cm na šířku. Zkušební tlak je 200 kPa. Tlačítko propojí už naplněné koleje, přeteklá voda se nevrací. Řez je výškově zvětšený.</p>
+ <div class="row"><button id="trackSave">Uložit koleje</button><button id="trackLoad" disabled>Načíst koleje</button></div>
+ <p class="small" role="status" id="trackNotice"></p>
+</dialog>

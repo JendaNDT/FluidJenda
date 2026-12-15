@@ -1,0 +1,11 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "",
+    "Category": "Simulation",
+    "Modules": [
+        { "Name": "FluidJendaLab", "Type": "Runtime", "LoadingPhase": "Default" }
+    ],
+    "Plugins": [
+        { "Name": "FluidJenda", "Enabled": true }
+    ]
+}

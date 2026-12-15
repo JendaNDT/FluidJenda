@@ -779,6 +779,73 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
     page.tap('#dismiss')
     page.goto('about:blank')
+    page.goto(url+'#krok')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.input_value('#joinCase') == 'fixed' and page.input_value('#clockMode') == 'fixed'
+    assert page.input_value('#joinStart') == '590' and '20,0056' in page.inner_text('#joinTrips')
+    assert '3,094 mm' in page.inner_text('#joinMargin') and 'žádné z 61' in page.inner_text('#clockDiff')
+    page.tap('#refNext')
+    assert page.input_value('#joinStart') == '591' and page.locator('#joinTrips .pass').count() == 2
+    page.select_option('#clockMode', 'upstream')
+    assert '19,9444' in page.inner_text('#joinTrips')
+    page.tap('#placePick')
+    page.select_option('#placePeriod', '24')
+    page.select_option('#clockMode', 'fixed')
+    assert page.input_value('#placePeriod') == '24' and page.is_visible('#placePerf')
+    assert '28800' in ''.join(page.inner_text('#placePerf').split())
+    page.tap('#joinPanels [aria-controls="joinTrips"]')
+    page.tap('#joinFirst')
+    assert page.input_value('#joinStart') == '595' and '19,9619' in page.inner_text('#joinTrips')
+    page.select_option('#joinCase', 'uniform')
+    assert page.is_hidden('#waterClock') and '19,9743' in page.inner_text('#joinTrips')
+    page.tap('#dismiss')
+    page.goto('about:blank')
+    page.goto(url+'#podjezd')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#underpass') and page.input_value('#rainTime') == '150'
+    assert page.inner_text('#rainVolume') == '18,00 m³' and page.inner_text('#rainFinal') == '9,00 m³'
+    assert page.inner_text('#rainDuration') == '150,0 s' and page.inner_text('#rainDepth') == '3,00 cm'
+    page.tap('#rainSave')
+    page.select_option('#rainCase', '0')
+    for rate, total in [('0','27,00'),('30','18,00'),('60','9,00')]:
+        page.select_option('#rainPipe', rate)
+        assert page.inner_text('#rainFinal') == total+' m³'
+    page.select_option('#rainCase', '2')
+    dry = page.inner_text('#rainPeak')
+    page.select_option('#rainCase', '3')
+    assert dry != page.inner_text('#rainPeak')
+    page.tap('#rainRiver')
+    high = page.inner_text('#rainPeak')
+    page.tap('#rainValve')
+    assert page.inner_text('#rainPeak') != high
+    page.tap('#rainPump')
+    page.tap('#rainPlay')
+    page.wait_for_function("Number(by('rainTime').value)>150")
+    page.tap('#rainLoad')
+    assert page.input_value('#rainCase') == '1' and page.input_value('#rainTime') == '150'
+    assert page.get_attribute('#rainRiver', 'aria-pressed') == 'false'
+    page.tap('#underpass summary')
+    assert '0,000 m³' in page.inner_text('#rainLedger')
+    assert page.evaluate("by('underpass').scrollWidth <= by('underpass').clientWidth")
+    page.tap('#closeRain')
+    assert page.evaluate("!playing && m[0]===0 && sim.underpass(42,0,0,0,0)===0")
+    page.goto('about:blank')
+    page.goto(url+'#koleje')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#tracksLab') and page.inner_text('#trackCapacity') == '400,0 l'
+    assert page.inner_text('#trackHeights') == '6,00 / 0,00 cm'
+    page.tap('#trackSave')
+    page.tap('#trackLink')
+    assert page.inner_text('#trackHeights') == '3,00 / 3,00 cm'
+    assert page.text_content('#trackLV') == page.text_content('#trackRV') == '75,0 l'
+    page.select_option('#trackSoil','0')
+    assert page.inner_text('#trackSpill') == '84,0 l'
+    page.tap('#trackLoad')
+    assert page.inner_text('#trackHeights') == '6,00 / 0,00 cm'
+    assert page.evaluate("by('tracksLab').scrollWidth <= by('tracksLab').clientWidth")
+    page.tap('#tracksClose')
+    assert page.evaluate("!playing && m[0]===0")
+    page.goto('about:blank')
     page.goto(url+'#vlna')
     page.wait_for_selector('body[data-ready="true"]')
     assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
@@ -802,4 +869,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, coupled grids, paired placement, uniform reference, upstream dam, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, coupled grids, paired placement, uniform reference, upstream dam, fixed clock, underpass, tracks, culvert, storage, files, touch and layout')

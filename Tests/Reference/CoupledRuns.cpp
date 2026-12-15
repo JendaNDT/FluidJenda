@@ -95,7 +95,7 @@ struct Experiment {
         return cuts && ticks && times && log;
     }
 
-    bool advance(int t)
+    bool advance(int t,bool fixed=false)
     {
         const double end=t*.1;
         while (a.time<end) {
@@ -103,7 +103,7 @@ struct Experiment {
                 if (!input.read(steps,faces,++sequence,a.time) || input.end>end) return false;
                 input.impose(a);
             }
-            double target=end;
+            double target=fixed?fixedTarget(a.steps+1):end;
             int interval=t;
             if (prescribed && (!row(schedule,interval,target) || interval<1 ||
                 !(target>a.time && target<=end) || (full && interval!=t) ||
@@ -126,7 +126,8 @@ struct Experiment {
                 if (full && !fineDam) Lab::ApplyBreach(a,a.time);
                 if (!a.StepCoupled(b,target,q)) return false;
                 solverTime+=Clock::now()-before;
-                if (a.time!=b.time || a.steps!=b.steps ||
+                if ((fixed && (!onSchedule(a) || !onSchedule(b))) ||
+                    a.time!=b.time || a.steps!=b.steps ||
                     a.lastDt!=b.lastDt || !trips.observe(b,join) || !profiles.accept(b.lastDt)) return false;
                 if (full && uniform) {
                     Lab::ApplyBreach(whole,whole.time);
@@ -205,8 +206,8 @@ bool run(const Path& root,std::string_view mode)
 }
 
 // Alternate the first solver each simulated second on a single thread.
-// Each variant keeps its own CFL steps and hits every 0.1 s observation.
-bool paired(const Path& root,std::string_view candidate)
+// In fixed mode both CFL checks must accept every 2.5 ms step.
+bool paired(const Path& root,std::string_view candidate,bool fixed)
 {
     Experiment base(root,"mixed"),local(root,candidate);
     if (!base.open(root) || !local.open(root) || !base.advance(0) || !local.advance(0)) return false;
@@ -218,7 +219,7 @@ bool paired(const Path& root,std::string_view candidate)
         for (auto* trial:{flip?&local:&base,flip?&base:&local}) {
             const auto steps=trial->a.steps;
             trial->solverTime={};
-            for (int k=1;k<=10;++k) if (!trial->advance(t+k)) return false;
+            for (int k=1;k<=10;++k) if (!trial->advance(t+k,fixed)) return false;
             const std::chrono::duration<double> elapsed=trial->solverTime;
             timing << t/10+1 << ',' << ++order << ',' << trial->mode << ',' << trial->join << ','
                    << trial->a.cells.size() << ',' << trial->b.cells.size() << ','
@@ -234,8 +235,8 @@ int main(int argc,char** argv)
 {
     if (argc!=3) return 2;
     const std::string_view mode=argv[1];
-    if (mode=="paired" || mode=="approach")
-        return paired(argv[2],mode=="approach"?"upstream":"local")?0:1;
+    if (mode=="paired" || mode=="approach" || mode=="fixed")
+        return paired(argv[2],mode=="paired"?"local":"upstream",mode=="fixed")?0:1;
     if (mode!="control" && mode!="mixed" && mode!="replay" && mode!="cut-control") return 2;
     return run(argv[2],mode)?0:1;
 }

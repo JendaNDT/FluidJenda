@@ -12,8 +12,8 @@ const output = 'build/reliability-wasm';
 const run = args => execFileSync(python, args, { cwd: root, stdio: 'inherit' });
 await mkdir(root+output, { recursive: true });
 run(['-m', 'ziglang', 'c++', '-target', 'wasm32-wasi', '-std=c++17', '-O3', '-s',
-     '-fno-exceptions', '-fno-rtti', '-DFLUIDJENDACORE_API=', '-I', core+'/Public', '-I', 'Lab',
-     'Tests/Reference/ReliabilityRuns.cpp', 'Lab/Valley.cpp', core+'/Private/Flow.cpp',
+     '-fno-exceptions', '-fno-rtti', '-DFLUIDJENDACORE_API=', '-I', core+'/Public', '-I', 'Lab', '-I', 'Source/FluidJendaLab/Public',
+     'Tests/Reference/ReliabilityRuns.cpp', 'Source/FluidJendaLab/Private/Valley.cpp', core+'/Private/Flow.cpp',
      '-o', output+'/check.wasm']);
 const wasi = new WASI({ version: 'preview1', args: ['ReliabilityRuns', '/out/journeys.csv'],
                        preopens: { '/out': root+output } });

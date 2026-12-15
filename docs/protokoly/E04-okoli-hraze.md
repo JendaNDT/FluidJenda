@@ -72,6 +72,6 @@ ctest --test-dir build/core -C Release -R FluidJenda.Approach --output-on-failur
 cmake --build build/core --config Release --target CheckApproach
 ```
 
-## Další krok
+## Navazující měření
 
-Zopakovat všechny tři běhy se stejným krokem výpočtu vody 2,5 ms a ověřit, že ho podmínka stability nikde nezkrátila. Dnes každý běh volí krok samostatně. Během prvních čtyř sekund otevírání hráze udělala původní síť 881 kroků, nová i reference 899. Společný krok umožní oddělit vliv časování od vlivu polohy rozhraní. Porovnat průtok průrvou, maxima pod koly a všech 61 rozhodnutí, zejména čtyři zbývající neshody.
+[Společný časový krok 2,5 ms](E04-pevny-krok.md) nezměnil žádné rozhodnutí. Čtyři rozdíly proti souvislé síti zůstaly.

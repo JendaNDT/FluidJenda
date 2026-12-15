@@ -125,7 +125,7 @@ bool Flow::Discharges(int stride, std::vector<double>& rates) const
 
 bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth)
 {
-    if (!std::isfinite(maxReceiverDepth) || maxReceiverDepth < 0 ||
+    if (!std::isfinite(dx) || dx<=0 || !std::isfinite(maxReceiverDepth) || maxReceiverDepth < 0 ||
         nx <= 0 || ny <= 0 || cells.size()!=static_cast<std::size_t>(nx)*ny) return false;
     if (!std::all_of(cells.begin(),cells.end(),validCell)) return false;
     auto trial = cells;
@@ -138,26 +138,43 @@ bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDept
         trial[e.cell].solid = e.solid;
         if (e.solid && cells[e.cell].water.h > 0) displaced.push_back(e.cell);
     }
-    // Same cell area throughout. Work in metres of depth and use stable donor order.
-    std::sort(displaced.begin(),displaced.end());
-    const auto stride = static_cast<std::size_t>(nx);
-    for (auto i : displaced) {
-        const auto& c = cells[i];
-        double remaining = c.water.h;
-        const double level = c.bed + remaining;
-        auto move = [&](std::size_t j, double crest) {
-            auto& dst = trial[j];
-            if (dst.solid || crest >= level || dst.bed >= level || remaining <= 0) return;
-            const double take = std::min(remaining,std::max(0.,maxReceiverDepth-dst.water.h));
-            dst.water.h += take;
-            remaining -= take;
+    for (const auto& source : sources)
+        if (source.cell>=0 && (static_cast<std::size_t>(source.cell)>=trial.size() ||
+            trial[source.cell].solid)) return false;
+    // Fill closest receivers first. A full but accessible cell is still a
+    // path. Lower heads have fewer outlets, so reserve their capacity first.
+    const auto head=[&](std::size_t i) { return cells[i].bed+cells[i].water.h; };
+    std::sort(displaced.begin(),displaced.end(),[&](auto a,auto b) {
+        return head(a)==head(b)?a<b:head(a)<head(b);
+    });
+    const auto stride=static_cast<std::size_t>(nx);
+    std::vector<std::size_t> visited(displaced.empty()?0:cells.size(),cells.size()),queue;
+    for (const auto donor : displaced) {
+        const double level=head(donor);
+        if (!std::isfinite(level)) return false;
+        double remaining=cells[donor].water.h;
+        queue.clear();
+        queue.push_back(donor);
+        visited[donor]=donor;
+        auto move=[&](std::size_t j,double crest) {
+            if (remaining<=0 || visited[j]==donor || crest>=level) return;
+            auto& dst=trial[j];
+            if (dst.solid || dst.bed>=level) return;
+            visited[j]=donor;
+            queue.push_back(j);
+            const double take=std::min(remaining,std::max(0.,maxReceiverDepth-dst.water.h));
+            dst.water.h+=take;
+            remaining-=take;
         };
-        if (i%stride > 0) move(i-1,cells[i-1].east);
-        if (i%stride+1 < stride) move(i+1,c.east);
-        if (i >= stride) move(i-stride,cells[i-stride].north);
-        if (i+stride < cells.size()) move(i+stride,c.north);
-        if (remaining > 0) return false;
-        trial[i].water = {};
+        for (std::size_t n=0;n<queue.size() && remaining>0;++n) {
+            const auto i=queue[n];
+            if (i%stride>0) move(i-1,cells[i-1].east);
+            if (i%stride+1<stride) move(i+1,cells[i].east);
+            if (i>=stride) move(i-stride,cells[i-stride].north);
+            if (i+stride<cells.size()) move(i+stride,cells[i].north);
+        }
+        if (remaining>0) return false;
+        trial[donor].water={};
     }
     cells.swap(trial);
     return true;
@@ -222,7 +239,7 @@ bool Flow::Limits(double& end,double& ax,double& ay,bool flowX)
     return std::isfinite(ax+ay);
 }
 
-Flow::Trial Flow::Evaluate(double dt,Budget& budget,bool joinedWest,bool joinedEast)
+Flow::Trial Flow::Evaluate(double dt,Budget& budget,bool joinedWest,bool joinedEast,bool reverse)
 {
     const double k = dt/dx;
     budget={};
@@ -230,8 +247,10 @@ Flow::Trial Flow::Evaluate(double dt,Budget& budget,bool joinedWest,bool joinedE
     const auto& inlet=joinedWest || !westGhost.empty()?trialExchange:westFlux;
     ++evaluations;
     for (std::size_t i = 0; i < cells.size(); ++i) next[i] = cells[i].water;
-    for (int y = 0; y < ny; ++y) {
-        for (int x = 0; x < nx; ++x) {
+    for (int row=0;row<ny;++row) {
+        const int y=reverse?ny-1-row:row;
+        for (int column=0;column<nx;++column) {
+            const int x=reverse?nx-1-column:column;
             const auto i = static_cast<std::size_t>(y)*nx+x;
             const auto& c = cells[i];
             auto& n = next[i];
@@ -328,17 +347,34 @@ void Flow::Commit(double end,double dt,const Budget& budget,bool publish)
 
 bool Flow::Step(double end, double minSignalSpeed)
 {
+    return StepImpl(end,minSignalSpeed,nullptr,false);
+}
+
+bool Flow::DiagnosticStep(double end,RejectedStep& rejected,bool reverse)
+{
+    rejected={};
+    badCell=cells.size();
+    return StepImpl(end,0,&rejected,reverse);
+}
+
+bool Flow::StepImpl(double end,double minSignalSpeed,RejectedStep* rejected,bool reverse)
+{
     if (minSignalSpeed<0 || !std::isfinite(minSignalSpeed)) return false;
     const bool flowX=nx>1 || !westGhost.empty();
     double ax=flowX?minSignalSpeed:0, ay=ny>1?minSignalSpeed:0;
-    if (!Limits(end,ax,ay,flowX)) return false;
+    if (!Limits(end,ax,ay,flowX)) {
+        if (rejected) *rejected={time,0,0,0,0,badCell,cells,{},sources};
+        return false;
+    }
     const double cfl = !flowX || ny == 1 ? 0.45 : 0.4;
     double dt = end-time;
     if (ax+ay > 0) dt = std::min(dt, cfl*dx/(ax+ay));
     for (int attempt = 0; attempt < 12; ++attempt, dt *= 0.5) {
         if (!(time+dt > time)) return false;
         Budget budget;
-        const auto trial=Evaluate(dt,budget,false,false);
+        const auto trial=Evaluate(dt,budget,false,false,reverse);
+        if (rejected && trial!=Trial::Ready && rejected->before.empty())
+            *rejected={time,dt,budget.incoming,budget.exit,budget.flow,badCell,cells,next,sources};
         if (trial==Trial::Invalid) return false;
         if (trial==Trial::Retry) { ++retries; continue; }
         Commit(end,dt,budget,!westGhost.empty());

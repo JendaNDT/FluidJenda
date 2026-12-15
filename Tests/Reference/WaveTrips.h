@@ -6,6 +6,19 @@
 
 namespace Wave
 {
+// Build absolute targets from the step number. Retain the exact decimal
+// tick convention used by profiles and all previous adaptive measurements.
+inline double fixedTarget(std::size_t step)
+{
+    return step%Bypass::PerTick ? static_cast<double>(step)/(10.*Bypass::PerTick) : static_cast<double>(step/Bypass::PerTick)*.1;
+}
+
+inline bool onSchedule(const FluidJenda::Flow& f)
+{
+    return f.time==fixedTarget(f.steps) && f.retries==0 &&
+           std::abs(f.lastDt-1./(10*Bypass::PerTick))<1.e-12;
+}
+
 // Each observation is at a fixed world position and a fixed time. All
 // departures share this passive trace, including after a car would stop.
 struct Trips {

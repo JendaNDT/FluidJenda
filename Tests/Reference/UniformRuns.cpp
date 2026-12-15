@@ -3,13 +3,14 @@
 #include "WaveTrips.h"
 #include <chrono>
 #include <iostream>
+#include <string_view>
 
 namespace
 {
 using namespace Wave;
 using Clock=std::chrono::steady_clock;
 
-bool run(const std::filesystem::path& dest)
+bool run(const std::filesystem::path& dest,bool fixed)
 {
     std::filesystem::create_directories(dest);
     UniformValley valley;
@@ -45,7 +46,8 @@ bool run(const std::filesystem::path& dest)
             if (!profiles.sample(f)) return false;
             const double rate=profiles.rates[West-1],prev=f.crossed;
             const auto start=Clock::now();
-            if (!f.Step(end)) return false;
+            const double target=fixed?fixedTarget(f.steps+1):end;
+            if (!f.Step(target) || (fixed && !onSchedule(f))) return false;
             elapsed+=Clock::now()-start;
             if (!(std::abs(f.crossed-prev-rate*f.lastDt)<1.e-9) ||
                 !profiles.accept(f.lastDt) || !trips.observe(f,0)) return false;
@@ -74,6 +76,7 @@ bool run(const std::filesystem::path& dest)
 
 int main(int argc,char** argv)
 {
-    if (argc!=2) return 2;
-    return run(argv[1])?0:1;
+    const bool fixed=argc==3 && std::string_view(argv[1])=="--fixed";
+    if (!fixed && argc!=2) return 2;
+    return run(argv[fixed?2:1],fixed)?0:1;
 }

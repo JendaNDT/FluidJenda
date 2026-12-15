@@ -1,0 +1,14 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.1.0",
+    "FriendlyName": "FluidJenda",
+    "Description": "Shallow-water solver and world queries in SI units.",
+    "Category": "Simulation",
+    "CanContainContent": false,
+    "IsBetaVersion": true,
+    "Modules": [
+        { "Name": "FluidJendaCore", "Type": "Runtime", "LoadingPhase": "Default" },
+        { "Name": "FluidJendaRuntime", "Type": "Runtime", "LoadingPhase": "Default" }
+    ]
+}

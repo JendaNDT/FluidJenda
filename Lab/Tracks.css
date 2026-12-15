@@ -1,0 +1,13 @@
+#experiments{display:flex;gap:8px;margin:0 12px 12px}
+#experiments button{flex:1;min-width:0;padding-inline:5px;color:var(--mint);min-height:44px}
+#tracksLab{width:min(440px,97vw);max-width:97vw;max-height:94vh;max-height:94dvh;padding:14px;background:var(--panel);color:var(--text);border-radius:16px;border:1px solid #40565b;overscroll-behavior:contain}
+#tracksLab::backdrop{background:#071619d9;backdrop-filter:blur(4px)}
+#tracksLab h2{font-size:21px}
+#tracksLab .row{margin-block:8px;font-size:14px;gap:6px}
+#tracksLab input{width:100%;margin:0;accent-color:var(--mint);height:44px}
+#tracksLab b{color:var(--mint);white-space:nowrap}
+#tracksLab button,#tracksLab select{min-height:44px}
+#trackLink[aria-pressed=true]{color:var(--mint);background:#173c3d;border-color:#539b8c}
+#tracksCross{display:block;width:100%;background:#0b1c22;border-radius:12px;margin:10px 0}
+#tracksLab p{margin-block:12px}
+@media(max-width:360px){#tracksLab{padding:10px}#tracksLab .row{font-size:12px}#tracksLab button,#experiments button{font-size:12px;padding-inline:7px}}
