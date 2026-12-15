@@ -53,6 +53,7 @@ public:
     static constexpr double Support = 1.8; // in particle spacings
 private:
     friend class SurfaceExchange;
+    friend class Immersion;
     bool Configure(const ParticleSettings& settings, std::vector<LiquidParticle> particles);
     void ResizeWork();
     struct Image { int i,j; Point3 push; int axes; };

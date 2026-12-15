@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v24 · Ponor a vztlak
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v24/Ponor.mp4) · [Interaktivní pokus](https://github.com/JendaNDT/FluidJenda/releases/download/v24/Ponor.html) · [Výsledky a omezení](docs/protokoly/Ponor-v24.md) · [Všechny soubory v24](https://github.com/JendaNDT/FluidJenda/releases/tag/v24)
+
+Spusť nádobu k hladině, zkus ji pustit nebo ji vytáhni a vylij zpět. Uvidíš, kdy musíš tlačit dolů a jakou sílu potřebuješ ke zvednutí. V základním pokusu se nabere 972 ml, i když se okraj zastaví už ve výšce původní hladiny. Při ponoření se totiž hladina zvedá. Plnění počítá model přepadu, při vylévání se voda pohybuje jako 3D částice.
+
 ## v23 · Nabrat, přenést a vylít
 
 [Interaktivní ukázka](https://github.com/JendaNDT/FluidJenda/releases/download/v23/Prenos.html) · [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v23/Prenos.mp4) · [Výsledky](docs/protokoly/Prenos-v23.md) · [Sestavení](Lab/Hybrid/README.md)

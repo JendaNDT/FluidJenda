@@ -9,6 +9,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Flow.cpp
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
+    ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -305,5 +306,18 @@ if(BUILD_TESTING)
     target_link_libraries(SurfaceExchangeTests PRIVATE FluidJendaCore)
     foreach(suite IN ITEMS RoundTrip Landing Guards Quantum Carry Partial)
         add_test(NAME FluidJenda.Exchange.${suite} COMMAND SurfaceExchangeTests ${suite})
+    endforeach()
+endif()
+
+add_executable(ImmersionRuns EXCLUDE_FROM_ALL Lab/Immersion/Measure.cpp)
+target_link_libraries(ImmersionRuns PRIVATE FluidJendaCore)
+add_executable(ImmersionParticles EXCLUDE_FROM_ALL Lab/Immersion/Compare.cpp)
+target_link_libraries(ImmersionParticles PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(ImmersionTests Tests/Core/ImmersionTests.cpp)
+    target_include_directories(ImmersionTests PRIVATE Lab/Immersion)
+    target_link_libraries(ImmersionTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Archimedes Rim Progressive Float Reject Return)
+        add_test(NAME FluidJenda.Immersion.${suite} COMMAND ImmersionTests ${suite})
     endforeach()
 endif()

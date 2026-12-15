@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Ponor v24](protokoly/Ponor-v24.md)** · V samostatném jádře E05 je ověřené postupné plnění svislé nádoby přes okraj, vytlačování okolní vody, vztlak, síla ruky, volný svislý pohyb a vylití po převodu do 3D. V samostatném pokusu s celou nádrží z částic vychází při rozteči 10 mm uvnitř o 116 ml víc, než dovoluje geometrie. Další krok je zpřesnit hustotu u pohyblivých stěn a při stejném ponoru ověřit množství vody i průběh síly. Napojení na Chaos, naklánění při plnění a ověření proti skutečnému pokusu zůstávají otevřené.
+
 **[Přenos v23](protokoly/Prenos-v23.md)** · E05 má ověřený převod mezi plošnou vodou a 3D částicemi v obou směrech. Při odběru a dopadu se kontroluje objem a hybnost. Ve žlabu je ověřena nová volba pro hustotu u stěn. Otevřený zůstává průběžný tok přes pohyblivý okraj nádoby, vytlačování vody, vztlak a vazba na pohyb tělesa. Další zkouška má měnit rychlost ponoření a sledovat plnění i sílu v úchopu. V UE bude potřeba ověřit napojení na Chaos a čas výpočtu.
 
 **[Částice v22](protokoly/Castice-v22.md)** · V E05 už běží samostatná 3D simulace v C++ a přelévání přes WebAssembly. V Blenderu a prohlížeči lze porovnat tři výpočty potoka. Nejbližší pokus má ověřit rychlost vlny a energetické ztráty v jednoduchém žlabu. Naváže obousměrná výměna objemu a hybnosti mezi 2D a 3D, reakce pohyblivého tělesa na vodu a měření výkonu v UE. Při přenosu je nutné započítat i vodu mezi oblastmi, aby se žádná část neztratila ani nezapočítala dvakrát.

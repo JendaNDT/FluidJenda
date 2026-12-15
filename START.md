@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Ponor a vztlak
+
+1. Ve [vydání v24](https://github.com/JendaNDT/FluidJenda/releases/tag/v24) stáhni `Ponor.html` a otevři ho v prohlížeči s WebAssembly. Pokud telefon zobrazí jen náhled souboru, otevři [video pokusu](https://github.com/JendaNDT/FluidJenda/releases/download/v24/Ponor.mp4).
+2. Nech okraj na **0 mm** a stiskni **Spustit ponor**. Sleduj hladinu vůči přerušované čáře. Na konci zvol **Vylít zpět do nádrže**. V nádrži je po návratu opět 20,48 l.
+3. Přepni na **Pustit** a spusť ponor. Po uvolnění úchopu klesne síla ruky na nulu. Klepnutím na graf se můžeš vracet v čase. Zkus také **+50 mm** a **−30 mm**. [Výsledky měření](docs/protokoly/Ponor-v24.md) vysvětlují rozdíl mezi prázdnou a plnou nádobou.
+
 ## Přenos mezi nádržemi
 
 Ve [vydání v23](https://github.com/JendaNDT/FluidJenda/releases/tag/v23) stáhni `Prenos.html` a otevři ho v prohlížeči s WebAssembly. Vyber **500 ml**, **120°** a **Nabrat a přenést**. Vpravo se objem zvýší ze 3 500 na 4 000 ml. Pokud se na telefonu ukáže jen náhled souboru, použij `Prenos.mp4`. V [návodu a výsledcích](docs/protokoly/Prenos-v23.md) najdeš také postup pro částečné přelití a srovnání vln ve žlabu.
