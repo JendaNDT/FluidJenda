@@ -163,9 +163,8 @@ bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDept
     return true;
 }
 
-bool Flow::Step(double end, double minSignalSpeed)
+bool Flow::Limits(double& end,double& ax,double& ay,bool flowX)
 {
-    if (minSignalSpeed<0 || !std::isfinite(minSignalSpeed)) return false;
     if (!(end > time) || !std::isfinite(end) || !(dx > 0) || !std::isfinite(dx) ||
         nx <= 0 || ny <= 0 || cells.size() != next.size() ||
         cells.size() != static_cast<std::size_t>(nx)*ny || !std::isfinite(dry) || dry < 0 ||
@@ -181,8 +180,6 @@ bool Flow::Step(double end, double minSignalSpeed)
         }
     }
     const bool solveWest=!westGhost.empty();
-    const bool flowX=nx>1 || solveWest;
-    double ax = flowX ? minSignalSpeed : 0, ay = ny>1 ? minSignalSpeed : 0;
     if (solveWest) {
         if (!westFlux.empty() || westGhost.size()!=static_cast<std::size_t>(ny)) return false;
         trialExchange.resize(ny);
@@ -197,7 +194,6 @@ bool Flow::Step(double end, double minSignalSpeed)
             trialExchange[j]=q;
         }
     }
-    const auto& inlet=solveWest?trialExchange:westFlux;
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
         const auto w = c.water;
@@ -223,100 +219,195 @@ bool Flow::Step(double end, double minSignalSpeed)
         if (f.end > time) end = std::min(end, f.end);
         if (f.begin <= time && time < f.end) end = std::min(end, time+0.1);
     }
+    return std::isfinite(ax+ay);
+}
+
+Flow::Trial Flow::Evaluate(double dt,Budget& budget,bool joinedWest,bool joinedEast)
+{
+    const double k = dt/dx;
+    budget={};
+    auto& [incoming,exit,flow]=budget;
+    const auto& inlet=joinedWest || !westGhost.empty()?trialExchange:westFlux;
+    ++evaluations;
+    for (std::size_t i = 0; i < cells.size(); ++i) next[i] = cells[i].water;
+    for (int y = 0; y < ny; ++y) {
+        for (int x = 0; x < nx; ++x) {
+            const auto i = static_cast<std::size_t>(y)*nx+x;
+            const auto& c = cells[i];
+            auto& n = next[i];
+            const auto p = pressure(c.water.h);
+            if (x == 0) {
+                if (inlet.empty() || !inlet[y].active) n.qx += k*p;
+                else {
+                    const auto& flux=inlet[y];
+                    n.h += k*flux.volume;
+                    n.qx += k*flux.normal;
+                    n.qy += k*flux.tangent;
+                    if (!joinedWest) {
+                        if (flux.volume<0) exit -= flux.volume*dx*dt;
+                        else incoming += flux.volume*dx*dt;
+                    }
+                }
+            }
+            if (y == 0) n.qy += k*p;
+            if (x+1 < nx) {
+                const double q = face<false>(c,cells[i+1],n,next[i+1],dry,k);
+                if (x+1 == section) flow += q*dx*dt;
+            } else if (joinedEast) {
+                const auto& delta=eastDelta[y];
+                n.h+=k*delta.h;
+                n.qx+=k*delta.qx;
+                n.qy+=k*delta.qy;
+            } else if (openEast && !c.solid) {
+                Cell downstream;
+                downstream.bed = c.bed;
+                State unused;
+                downstream.water.h = std::max(0., downstreamLevel-c.bed);
+                const double amount = face<false>(c,downstream,n,unused,dry,k)*dx*dt;
+                if (amount < 0) incoming -= amount;
+                else exit += amount;
+            } else n.qx -= k*p;
+            if (y+1 < ny) face<true>(c,cells[i+nx],n,next[i+nx],dry,k);
+            else n.qy -= k*p;
+        }
+    }
+    for (const auto& f : sources) {
+        if (time < f.begin || time >= f.end) continue;
+        const double a = (time-f.begin+dt*0.5)/(f.end-f.begin);
+        const double amount = (f.first + (f.last-f.first)*a)*dt;
+        if (f.cell < 0) {
+            std::size_t exposed = 0;
+            for (std::size_t i=0; i<next.size(); ++i) if (!cells[i].solid) {
+                next[i].h += amount;
+                ++exposed;
+            }
+            incoming += amount*dx*dx*static_cast<double>(exposed);
+        } else {
+            next[f.cell].h += amount/(dx*dx);
+            incoming += amount;
+        }
+    }
+    for (std::size_t i = 0; i < next.size(); ++i) {
+        auto& w = next[i];
+        if (w.h <= dry) w.qx = w.qy = 0;
+        else if (roughness > 0) {
+            const double v = std::sqrt(w.qx*w.qx+w.qy*w.qy)/w.h;
+            const double b = 1 + dt*g*roughness*roughness*v/std::pow(w.h,4./3);
+            w.qx /= b;
+            w.qy /= b;
+        }
+        if (!valid(w)) {
+            badCell = i;
+            if (!std::isfinite(w.h) || w.h >= 0) return Trial::Invalid;
+            return Trial::Retry;
+        }
+    }
+    return Trial::Ready;
+}
+
+void Flow::Commit(double end,double dt,const Budget& budget,bool publish)
+{
+    // Re-evaluate only the monitored faces, before overwriting the old
+    // state. Failed positivity retries must never publish a flux.
+    for (std::size_t j=0;j<sectionFlux.size();++j) {
+        const auto i=j*nx+section;
+        const auto& a=cells[i-1];
+        const auto& b=cells[i];
+        sectionFlux[j]=received(a,b,dry);
+    }
+    if (!publish) exchange.clear();
+    else exchange.swap(trialExchange);
+    lastDt=dt;
+    for (std::size_t i = 0; i < next.size(); ++i) cells[i].water = next[i];
+    added += budget.incoming;
+    lost += budget.exit;
+    crossed += budget.flow;
+    time = dt == end-time ? end : time+dt;
+    ++steps;
+}
+
+bool Flow::Step(double end, double minSignalSpeed)
+{
+    if (minSignalSpeed<0 || !std::isfinite(minSignalSpeed)) return false;
+    const bool flowX=nx>1 || !westGhost.empty();
+    double ax=flowX?minSignalSpeed:0, ay=ny>1?minSignalSpeed:0;
+    if (!Limits(end,ax,ay,flowX)) return false;
     const double cfl = !flowX || ny == 1 ? 0.45 : 0.4;
     double dt = end-time;
     if (ax+ay > 0) dt = std::min(dt, cfl*dx/(ax+ay));
     for (int attempt = 0; attempt < 12; ++attempt, dt *= 0.5) {
         if (!(time+dt > time)) return false;
-        const double k = dt/dx;
-        double exit = 0, incoming = 0, flow = 0;
-        ++evaluations;
-        for (std::size_t i = 0; i < cells.size(); ++i) next[i] = cells[i].water;
-        for (int y = 0; y < ny; ++y) {
-            for (int x = 0; x < nx; ++x) {
-                const auto i = static_cast<std::size_t>(y)*nx+x;
-                const auto& c = cells[i];
-                auto& n = next[i];
-                const auto p = pressure(c.water.h);
-                if (x == 0) {
-                    if (inlet.empty() || !inlet[y].active) n.qx += k*p;
-                    else {
-                        const auto& flux=inlet[y];
-                        n.h += k*flux.volume;
-                        n.qx += k*flux.normal;
-                        n.qy += k*flux.tangent;
-                        if (flux.volume<0) exit -= flux.volume*dx*dt;
-                        else incoming += flux.volume*dx*dt;
-                    }
-                }
-                if (y == 0) n.qy += k*p;
-                if (x+1 < nx) {
-                    const double q = face<false>(c,cells[i+1],n,next[i+1],dry,k);
-                    if (x+1 == section) flow += q*dx*dt;
-                } else if (openEast && !c.solid) {
-                    Cell downstream;
-                    downstream.bed = c.bed;
-                    State unused;
-                    downstream.water.h = std::max(0., downstreamLevel-c.bed);
-                    const double amount = face<false>(c,downstream,n,unused,dry,k)*dx*dt;
-                    if (amount < 0) incoming -= amount;
-                    else exit += amount;
-                } else n.qx -= k*p;
-                if (y+1 < ny) face<true>(c,cells[i+nx],n,next[i+nx],dry,k);
-                else n.qy -= k*p;
-            }
+        Budget budget;
+        const auto trial=Evaluate(dt,budget,false,false);
+        if (trial==Trial::Invalid) return false;
+        if (trial==Trial::Retry) { ++retries; continue; }
+        Commit(end,dt,budget,!westGhost.empty());
+        return true;
+    }
+    return false;
+}
+
+bool Flow::StepCoupled(Flow& east,double end,InterfaceTransfer& transfer)
+{
+    if (&east==this || time!=east.time || dry!=east.dry || openEast ||
+        !east.westFlux.empty() || !east.westGhost.empty() || ny<1 || east.ny<1) return false;
+    const int ratio=east.ny/ny;
+    if ((ratio!=1 && ratio!=2) || east.ny%ny || dx!=ratio*east.dx) return false;
+
+    // A common clock covers the fastest direction on either side, the
+    // finest cell and source events in both domains.
+    double ax=0,ay=0;
+    if (!Limits(end,ax,ay,true) || !east.Limits(end,ax,ay,true)) return false;
+    const double cfl=east.ny==1?.45:.4;
+    double dt=end-time;
+    if (ax+ay>0) dt=std::min(dt,cfl*east.dx/(ax+ay));
+
+    // Solve once per fine face. Each coarse row gets the width-weighted
+    // sum of its subfaces, including the pressure on blocked subfaces.
+    eastDelta.assign(ny,{});
+    east.trialExchange.resize(east.ny);
+    InterfaceTransfer rate;
+    for (int j=0;j<east.ny;++j) {
+        const auto& a=cells[(static_cast<std::size_t>(j/ratio)+1)*nx-1];
+        const auto& b=east.cells[static_cast<std::size_t>(j)*east.nx];
+        State l{},r{};
+        face<false>(a,b,l,r,dry,1.);
+        const auto sill=std::max({a.bed,b.bed,a.east});
+        const bool active=!a.solid && !b.solid &&
+            (a.water.h>sill-a.bed || b.water.h>sill-b.bed);
+        auto& delta=eastDelta[j/ratio];
+        delta.h+=l.h/ratio;
+        delta.qx+=l.qx/ratio;
+        delta.qy+=l.qy/ratio;
+        east.trialExchange[j]=active?FaceFlux{r.h,r.qx,r.qy,true}:FaceFlux{};
+        if (!active) continue;
+        if (r.h<0) rate.reverse-=r.h*east.dx;
+        else rate.forward+=r.h*east.dx;
+        rate.westNormal-=l.qx*east.dx;
+        rate.eastNormal+=r.qx*east.dx;
+        rate.tangent+=r.qy*east.dx;
+    }
+
+    for (int attempt=0;attempt<12;++attempt,dt*=.5) {
+        if (!(time+dt>time)) return false;
+        Budget left,right;
+        const auto a=Evaluate(dt,left,false,true);
+        if (a==Trial::Invalid) return false;
+        const auto b=east.Evaluate(dt,right,true,false);
+        if (b==Trial::Invalid) return false;
+        if (a==Trial::Retry || b==Trial::Retry) {
+            ++retries;
+            ++east.retries;
+            continue;
         }
-        for (const auto& f : sources) {
-            if (time < f.begin || time >= f.end) continue;
-            const double a = (time-f.begin+dt*0.5)/(f.end-f.begin);
-            const double amount = (f.first + (f.last-f.first)*a)*dt;
-            if (f.cell < 0) {
-                std::size_t exposed = 0;
-                for (std::size_t i=0; i<next.size(); ++i) if (!cells[i].solid) {
-                    next[i].h += amount;
-                    ++exposed;
-                }
-                incoming += amount*dx*dx*static_cast<double>(exposed);
-            } else {
-                next[f.cell].h += amount/(dx*dx);
-                incoming += amount;
-            }
-        }
-        bool repeat = false;
-        for (std::size_t i = 0; i < next.size(); ++i) {
-            auto& w = next[i];
-            if (w.h <= dry) w.qx = w.qy = 0;
-            else if (roughness > 0) {
-                const double v = std::sqrt(w.qx*w.qx+w.qy*w.qy)/w.h;
-                const double b = 1 + dt*g*roughness*roughness*v/std::pow(w.h,4./3);
-                w.qx /= b;
-                w.qy /= b;
-            }
-            if (!valid(w)) {
-                badCell = i;
-                if (!std::isfinite(w.h) || w.h >= 0) return false;
-                repeat = true;
-                break;
-            }
-        }
-        if (repeat) { ++retries; continue; }
-        // Re-evaluate only the monitored faces, before overwriting the old
-        // state. Failed positivity retries must never publish a flux.
-        for (std::size_t j=0;j<sectionFlux.size();++j) {
-            const auto i=j*nx+section;
-            const auto& a=cells[i-1];
-            const auto& b=cells[i];
-            sectionFlux[j]=received(a,b,dry);
-        }
-        if (westGhost.empty()) exchange.clear();
-        else exchange.swap(trialExchange);
-        lastDt=dt;
-        for (std::size_t i = 0; i < next.size(); ++i) cells[i].water = next[i];
-        added += incoming;
-        lost += exit;
-        crossed += flow;
-        time = dt == end-time ? end : time+dt;
-        ++steps;
+        const InterfaceTransfer accepted{rate.forward*dt,rate.reverse*dt,
+            rate.westNormal*dt,rate.eastNormal*dt,rate.tangent*dt};
+        if (!std::isfinite(accepted.forward) || !std::isfinite(accepted.reverse) ||
+            !std::isfinite(accepted.westNormal) || !std::isfinite(accepted.eastNormal) ||
+            !std::isfinite(accepted.tangent)) return false;
+        Commit(end,dt,left,!westGhost.empty());
+        east.Commit(end,dt,right,true);
+        transfer=accepted;
         return true;
     }
     return false;

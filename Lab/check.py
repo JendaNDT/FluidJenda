@@ -608,6 +608,46 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.locator('#cutTime option').count() == 13 and page.is_disabled('#cutPrev')
     page.tap('#dismiss')
     page.goto('about:blank')
+    page.goto(url+'#spojeni')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#joinStudy') and page.is_hidden('#cutStudy') and page.is_hidden('#reachStudy')
+    assert page.get_attribute('#reachJoin', 'aria-pressed') == 'true'
+    assert page.input_value('#joinCase') == 'mixed' and page.input_value('#joinTick') == '720'
+    assert '1843,109' in ''.join(page.inner_text('#joinNet').split())
+    assert '1,334' in page.inner_text('#joinBack') and page.is_disabled('#joinNext')
+    page.locator('#joinTimes button').first.tap()
+    assert page.is_disabled('#joinPrev') and '0,000' in page.inner_text('#joinFwd')
+    page.tap('#joinNext')
+    assert page.input_value('#joinTick') == '1'
+    page.locator('#joinTimes button').nth(2).tap()
+    page.locator('#joinPanels button').nth(1).tap()
+    assert '9,03 mm' in page.inner_text('#joinDelta') and page.is_hidden('#joinVolume')
+    page.locator('#joinPanels button').last.tap()
+    assert page.input_value('#joinStart') == '590' and '19,9970' in page.inner_text('#joinTrips')
+    assert '0,030 mm' in page.inner_text('#joinMargin') and '14 z 61' in page.inner_text('#joinDiff')
+    page.tap('#joinEarlier')
+    assert page.locator('#joinTrips .stop').count() == 1
+    page.tap('#joinFirst')
+    assert page.locator('#joinTrips .pass').count() == 2
+    page.select_option('#joinCase', 'replay')
+    assert page.input_value('#joinTick') == '611' and page.input_value('#joinStart') == '590'
+    assert page.locator('#joinTrips th').filter(has_text='Záznam').count() == 1
+    page.locator('#joinStart').press('Home')
+    for _ in range(44):
+        page.locator('#joinStart').press('ArrowRight')
+    assert '20,0017' in page.inner_text('#joinTrips')
+    page.select_option('#joinSample', '2')
+    assert '19,9972' in page.inner_text('#joinTrips')
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.locator('#joinPanels button').first.tap()
+    assert 'Přes hráz' in page.inner_text('#joinVolume')
+    page.tap('#reachGhost')
+    assert page.is_hidden('#joinStudy') and page.is_visible('#cutStudy')
+    page.tap('#reachJoin')
+    assert page.input_value('#joinCase') == 'mixed' and page.input_value('#joinSample') == '0'
+    page.tap('#dismiss')
+    assert page.evaluate("!playing && m[0]===0")
+    page.goto('about:blank')
     page.goto(url+'#vlna')
     page.wait_for_selector('body[data-ready="true"]')
     assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
@@ -631,4 +671,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, coupled grids, culvert, storage, files, touch and layout')

@@ -294,6 +294,39 @@ def shift_data(ghost=False):
     return json.dumps(study, allow_nan=False, separators=(',', ':'))
 
 
+def coupled_data():
+    """Compact 0.1 s readings for both joins and the previous one-way replay."""
+    folder = root/'Tests/Reference'
+    modes = ('control', 'mixed', 'cut-control', 'replay', 'ghost')
+    depths = {m: [] for m in modes}
+    volumes = {m: [] for m in ('mixed', 'replay')}
+    peaks = {m: [] for m in modes}
+    with (folder/'CoupledGauge.csv').open(encoding='utf-8', newline='') as source:
+        for i, row in enumerate(csv.DictReader(source)):
+            if int(row['tick']) != i:
+                raise ValueError('Missing coupled time')
+            for m in modes:
+                depths[m].append([round(float(row[f'{m}_{x}_m']), 8) for x in (40, 41, 90, 101)])
+            for m in volumes:
+                fields = ('west_m3', 'in_m3', 'back_m3', 'stored_m3', 'lost_m3', 'dam_m3')
+                up, net, back, down, lost, dam = (float(row[f'{m}_{k}']) for k in fields)
+                supply = dam if m == 'replay' else float(volumes[m][0][0]) if i else up
+                if min(up, back, down, lost) < 0 or max(abs(up+net-supply), abs(down+lost-net)) > 1e-5:
+                    raise ValueError('Unbalanced coupled gauges')
+                volumes[m].append([round(v, 6) for v in (up, net, back, down, lost, dam)])
+    with (folder/'CoupledPeaks.csv').open(encoding='utf-8', newline='') as source:
+        for r in csv.DictReader(source):
+            series = peaks[r['mode']]
+            values = [float(r[key]) for key in ('peak_m', 'stride_2_m', 'stride_4_m')]
+            if int(r['start_tick']) != 540+len(series) or not (0 <= values[2] <= values[1] <= values[0]) or (
+                    int(r['hit_step']) >= 0) != (values[0] >= .2):
+                raise ValueError('Invalid coupled drive')
+            series.append(values)
+    if any(len(depths[m]) != 721 or len(peaks[m]) != 61 for m in modes):
+        raise ValueError('Incomplete coupled measurements')
+    return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks), allow_nan=False, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
@@ -328,6 +361,9 @@ assert shift.count('__GHOST_DATA__') == 1
 shift = shift.replace('__SHIFT_DATA__', shift_data()).replace('__GHOST_DATA__', shift_data(ghost=True))
 template = template.replace('__SHIFT_SCRIPT__', shift)
 assert template.count('__FORECAST_SCRIPT__') == 1
+coupled = (lab / 'Coupled.js').read_text(encoding='utf-8')
+assert template.count('__COUPLED_SCRIPT__') == coupled.count('__COUPLED_DATA__') == 1
+template = template.replace('__COUPLED_SCRIPT__', coupled.replace('__COUPLED_DATA__', coupled_data()))
 template = template.replace('__FORECAST_SCRIPT__', (lab / 'Forecast.js').read_text(encoding='utf-8'))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))
 (out / 'FluidJenda.html').write_text(compiled, encoding='utf-8')

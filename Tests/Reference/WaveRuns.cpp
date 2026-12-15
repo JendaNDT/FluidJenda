@@ -1,6 +1,7 @@
 #include "Profiles.h"
 #include "ReturnFlow.h"
 #include "Ghost.h"
+#include "WaveTrips.h"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -66,52 +67,6 @@ bool record(const Path& folder)
 }
 
 using namespace Wave;
-
-// Each observation is at a fixed world position and a fixed time. All
-// departures share this passive trace, including after a car would stop.
-struct Trips {
-    Strip previous,current;
-    int index=First*PerTick;
-    std::array<std::vector<Sample>,Last-First+1> data;
-
-    bool observe(const Flow& f,int west)
-    {
-        if (f.time<First*.1) return true;
-        if (!current.Capture(f,west)) return false;
-        if (previous.res==0) previous=current;
-        while (index/(10.*PerTick)<=current.time) {
-            const double time=index/(10.*PerTick);
-            for (int tick=First;tick<=Last && tick*PerTick<=index;++tick) {
-                const int elapsed=index-tick*PerTick;
-                if (elapsed>Duration) continue;
-                auto& trip=data[tick-First];
-                if (elapsed==0) trip.reserve(Duration+1);
-                if (static_cast<int>(trip.size())!=elapsed ||
-                    !Measure(previous,current,time,elapsed,trip.emplace_back())) return false;
-            }
-            ++index;
-        }
-        std::swap(previous,current);
-        return true;
-    }
-
-    bool write(const Path& folder) const
-    {
-        std::ofstream out(folder/"wheels.csv");
-        out << std::setprecision(17) << "start_tick,elapsed_step,fl_m,fr_m,rl_m,rr_m\n";
-        for (int t=First;t<=Last;++t) {
-            const auto& trip=data[t-First];
-            if (trip.size()!=Duration+1) return false;
-            for (int i=0;i<=Duration;++i) {
-                out << t << ',' << i;
-                for (const auto& wheel:trip[i]) out << ',' << wheel[2];
-                out << '\n';
-            }
-        }
-        out.flush();
-        return out.good();
-    }
-};
 
 // Keep each experiment's physical origin, data set and optional time grid
 // explicit. The clock file contains mandatory end times for substeps.

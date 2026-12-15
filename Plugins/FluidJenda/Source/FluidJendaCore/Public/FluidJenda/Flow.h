@@ -21,6 +21,14 @@ struct FaceFlux {
     double volume = 0, normal = 0, tangent = 0; // m²/s, m³/s², m³/s²
     bool active = false;
 };
+// Transfers across a joined edge over ONE accepted step. Volume by
+// direction (m³), impulses positive east/north per unit density (m⁴/s).
+// The two normal impulses include the respective bed corrections.
+struct InterfaceTransfer {
+    double forward=0, reverse=0;
+    double westNormal=0, eastNormal=0, tangent=0;
+    double Net() const { return forward-reverse; }
+};
 struct BedEdit {
     std::size_t cell;
     double elevation;
@@ -74,11 +82,21 @@ public:
     // A subdomain can retain the CFL constraint of an omitted, quiescent pool.
     // The bound (m/s per axis) can only shorten the step.
     bool Step(double end, double minSignalSpeed = 0);
+    // Join this grid's east edge to the entire west edge of east.
+    // Equal resolution or two fine eastern rows per western row.
+    // Internal transfers are excluded from both grids' added/lost.
+    // On failure neither grid commits and transfer is unchanged.
+    bool StepCoupled(Flow& east, double end, InterfaceTransfer& transfer);
     bool Advance(double end);
     // Laboratory method B, only for the flat 1D channel without structures or sources.
     bool StepMuscl(double end);
 private:
-    std::vector<State> next;
+    struct Budget { double incoming=0, exit=0, flow=0; };
+    enum class Trial { Ready, Retry, Invalid };
+    bool Limits(double& end, double& ax, double& ay, bool flowX);
+    Trial Evaluate(double dt, Budget& budget, bool joinedWest, bool joinedEast);
+    void Commit(double end, double dt, const Budget& budget, bool publish);
+    std::vector<State> next, eastDelta;
     std::vector<FaceFlux> trialExchange, exchange;
 };
 }

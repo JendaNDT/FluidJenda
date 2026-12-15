@@ -198,7 +198,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Posun vstupu o 4 m](protokoly/E04-posun-vstupu.md)** · V 61,1 s se největší rozdíl hloubky přesunul s hranicí. Na novém vstupu je +219,42 mm a o metr dál +3,99 mm. První průjezd na jemné síti se posunul z 58,9 na 59,0 s. Zůstalo 13 neshod se sítí 25 cm a jedna přibyla.
 
-**[Přítok z pomocných buněk](protokoly/E04-pomocne-bunky.md)** · V 61,1 s klesl rozdíl mezi sítěmi na vstupu z 219,42 na 3,04 mm. Čistý přítok se změnil o −0,46 %. Při měření po centimetru klesl počet neshod ze 14 na 9. Při odjezdu v 58,4 s záleží na intervalu odečtu pod koly. Dále ověřit obousměrné propojení sítí společným tokem a bilanci celého údolí.
+**[Přítok z pomocných buněk](protokoly/E04-pomocne-bunky.md)** · V 61,1 s klesl rozdíl mezi sítěmi na vstupu z 219,42 na 3,04 mm. Čistý přítok se změnil o −0,46 %. Při měření po centimetru klesl počet neshod ze 14 na 9. Při odjezdu v 58,4 s záleží na intervalu odečtu pod koly.
+
+**[Obousměrné propojení sítí](protokoly/E04-spojeni-siti.md)** · Na 25 cm se rozdělené Údolí při všech 721 odečtech přesně shodovalo s celkem. Po zjemnění od 4 m za hrází na 12,5 cm zůstala zachovaná bilance. První úspěšný odjezd se posunul z 57,6 na 59,0 s. Liší se 14 z 61 jízd. Dále posunout rozhraní na 48 m za hrází a porovnat bilanci, hloubky, průjezdy a dobu výpočtu.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

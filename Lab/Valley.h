@@ -11,6 +11,9 @@ namespace Lab
 // Shared geometry downstream of the dam. Positions are in world metres.
 double RiverBed(double x, double y);
 
+// Shared by the complete valley and the upstream block in the coupled test.
+void ApplyBreach(FluidJenda::Flow& field,double elapsed);
+
 struct Closure {
     bool closed = false;
     double clearFrom = -1;

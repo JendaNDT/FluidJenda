@@ -82,6 +82,12 @@ if(BUILD_TESTING)
     target_include_directories(GhostTests PRIVATE Lab Tests/Reference)
     target_link_libraries(GhostTests PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Ghost COMMAND GhostTests)
+    add_executable(CoupledTests Tests/Core/CoupledTests.cpp)
+    target_link_libraries(CoupledTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Coupled COMMAND CoupledTests)
+    add_executable(CoupledRuns EXCLUDE_FROM_ALL Tests/Reference/CoupledRuns.cpp Lab/Valley.cpp)
+    target_include_directories(CoupledRuns PRIVATE Lab)
+    target_link_libraries(CoupledRuns PRIVATE FluidJendaCore)
     add_executable(WaveRuns EXCLUDE_FROM_ALL Tests/Reference/WaveRuns.cpp Lab/Valley.cpp)
     target_include_directories(WaveRuns PRIVATE Lab)
     target_link_libraries(WaveRuns PRIVATE FluidJendaCore)
@@ -124,6 +130,16 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareGhost.py"
                     "${wave_root}" --out "${wave_root}/report" --check
             DEPENDS CheckShift USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.CoupledAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CoupledTests.py")
+        add_custom_target(CheckCoupled
+            COMMAND $<TARGET_FILE:CoupledRuns> mixed "${wave_root}"
+            COMMAND $<TARGET_FILE:CoupledRuns> control "${wave_root}"
+            COMMAND $<TARGET_FILE:CoupledRuns> cut-control "${wave_root}"
+            COMMAND $<TARGET_FILE:CoupledRuns> replay "${wave_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareCoupled.py"
+                    "${wave_root}" --out "${wave_root}/report" --check
+            DEPENDS CheckGhost USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives
             COMMAND $<TARGET_FILE:DriveRuns> "${drive_root}/auto"

@@ -81,6 +81,6 @@ ctest --test-dir build/core -C Release -R FluidJenda.Ghost --output-on-failure
 cmake --build build/core --config Release --target CheckGhost
 ```
 
-## Další krok
+## Navazující měření
 
-Propojit síť 25 cm před řezem a 12,5 cm za řezem obousměrně. Na každé společné hraně počítat jediný přenos vody a hybnosti, objem přičíst na jedné straně a odečíst na druhé. Tlakovou korekci dna vyhodnotit pro každou stranu zvlášť. Zopakovat kontrolu na stejné síti, změřit bilanci celého údolí a porovnat všech 61 jízd. Tím půjde ověřit, zda se menší odchylka udrží také při zpětné vazbě do horního úseku.
+[Obousměrné propojení sítí](E04-spojeni-siti.md) zahrnuje i zpětnou vazbu do horního úseku a bilanci celého Údolí. Při stejném přítoku přes hráz se odchylka na vstupu zmenšila na 2,68 mm. U mostu se zvětšila na 8,82 mm. První úspěšný odjezd při měření po centimetru se posunul na 59,0 s.

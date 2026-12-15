@@ -290,6 +290,26 @@ button,select{touch-action:manipulation}
 #profileModes{background:none;padding:0;gap:6px}
 #profileModes button{border:1px solid var(--line)}
 #profileModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
+#joinStudy{font-variant-numeric:tabular-nums}
+#joinFlow{background:#0d1e23;border-radius:12px;padding:10px 12px;color:var(--muted);font-size:13px;margin:8px 0 4px}
+#joinFlow .row strong{color:var(--text);font-size:16px}
+#joinDiagram{display:grid;grid-template-columns:1fr 1.8fr 1fr;gap:7px;align-items:center;text-align:center;margin:10px 0}
+.joinGrid{width:60px;height:60px;background-color:#144349;background-image:linear-gradient(to right,#68ccbe 1px,transparent 1px),linear-gradient(to bottom,#68ccbe 1px,transparent 1px);background-size:20px 20px;box-shadow:1px 1px #68ccbe;margin:0 auto 5px}
+#joinDiagram>div:last-child .joinGrid{background-size:10px 10px}
+#joinArrows{color:var(--mint);font-size:15px;white-space:nowrap;align-self:start;padding-top:1px}
+#joinArrows svg{display:block;width:100%;height:28px;margin-block:2px}
+#joinBack{color:var(--sand)}
+#joinStudy input{width:100%;min-width:0;height:44px;margin:0;accent-color:var(--mint)}
+#joinStudy summary{padding:12px 0;min-height:44px;color:var(--mint);cursor:pointer;font-size:14px}
+#joinStudy .small{margin-block:7px}
+#joinStudy table td{white-space:nowrap;padding-inline:3px}
+#joinStudy .emphasis{background:#203d40;color:var(--mint)}
+#joinStudy .pass{color:var(--mint)}
+#joinStudy .stop{color:var(--alert)}
+#joinMargin{background:#102123;border-left:3px solid var(--sand);padding:9px 10px;margin:9px 0;font-size:13px}
+#joinFirst{width:100%;color:var(--mint)}
+@media(max-width:500px){#profileModes .extra{display:none}}
+@media(max-width:370px){#joinArrows{font-size:13px}#joinStudy table td{padding-inline:1px}#joinFlow{padding:9px}}
 #cutEdge{width:100%;margin-bottom:8px;color:var(--sand)}
 #cutBudget .emphasis{background:#203d40}
 #cutBudget th:nth-child(2),#cutWindow th:nth-child(2){color:var(--mint)}
@@ -450,9 +470,74 @@ button,select{touch-action:manipulation}
 </div>
 <div id="profileStudy" hidden>
  <div class="fordRanges" role="group" id="profileModes" aria-label="Měření v profilech">
-  <button id="reachStandard" aria-pressed="true" aria-controls="reachStudy">Řezy údolím</button>
-  <button id="reachShift" aria-pressed="false" aria-controls="cutStudy">Posun vstupu</button>
+  <button id="reachStandard" aria-pressed="true" aria-controls="reachStudy">Řezy<span class="extra"> údolím</span></button>
+  <button id="reachShift" aria-pressed="false" aria-controls="cutStudy">Posun<span class="extra"> vstupu</span></button>
   <button id="reachGhost" aria-pressed="false" aria-controls="cutStudy">Přítok</button>
+  <button id="reachJoin" aria-pressed="false" aria-controls="joinStudy">Spojení</button>
+ </div>
+ <div id="joinStudy" hidden>
+  <div class="row"><strong>Propojené sítě</strong>
+   <select id="joinCase" aria-label="Část simulace">
+    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option>
+   </select>
+  </div>
+  <div id="joinFlow">
+   <div class="row"><span>Přes rozhraní od průrvy</span><strong id="joinTime"></strong></div>
+   <div id="joinDiagram">
+    <div><div class="joinGrid"></div>25 cm</div>
+    <div id="joinArrows">
+     <strong id="joinFwd"></strong>
+     <svg viewBox="0 0 140 30" aria-hidden="true">
+      <path d="M1 7H137M129 1L137 7L129 13" fill="none" stroke="var(--mint)" stroke-width="2.5"/>
+      <path d="M139 23H3M11 17L3 23L11 29" fill="none" stroke="var(--sand)" stroke-width="2"/>
+     </svg>
+     <strong id="joinBack"></strong>
+    </div>
+    <div><div class="joinGrid"></div>12,5 cm</div>
+   </div>
+   <div class="row"><span>Čistý přenos</span><strong id="joinNet"></strong></div>
+  </div>
+  <div class="row tripSlider">
+   <button id="joinPrev" aria-label="O desetinu sekundy zpět">−</button>
+   <input id="joinTick" type="range" min="0" max="720" step="1" value="720" aria-label="Čas od průrvy">
+   <button id="joinNext" aria-label="O desetinu sekundy dál">+</button>
+  </div>
+  <div id="joinTimes" class="fordRanges" role="group" aria-label="Vybrat čas">
+   <button data-t="0">0 s</button><button data-t="200">20 s</button><button data-t="611">61,1 s</button><button data-t="720">72 s</button>
+  </div>
+  <div id="joinPanels" class="fordRanges" role="group" aria-label="Zobrazit podrobnosti">
+   <button aria-controls="joinVolume">Bilance</button><button aria-controls="joinGauges">Hloubky</button><button aria-controls="joinTrips">Průjezdy</button>
+  </div>
+  <div id="joinVolume">
+   <table aria-label="Objem vody v obou sítích a mimo mapu"><tbody></tbody></table>
+   <div class="small" id="joinNote"></div>
+  </div>
+  <div id="joinGauges" hidden>
+   <table aria-label="Hloubka od dna na straně pravé stopy v centimetrech"></table>
+   <p id="joinDelta" class="small"></p>
+  </div>
+  <div id="joinTrips" hidden>
+   <div class="row"><label for="joinStart">Odjezd <strong id="joinDeparture"></strong></label>
+    <select id="joinSample" aria-label="Četnost odečtu pod koly">
+     <option value="0">2,5 ms</option><option value="1">5 ms</option><option value="2">10 ms</option>
+    </select>
+   </div>
+   <div class="row tripSlider">
+    <button id="joinEarlier" aria-label="Odjet o desetinu dříve">−</button>
+    <input id="joinStart" type="range" min="540" max="600" step="1" value="590" aria-label="Čas odjezdu">
+    <button id="joinLater" aria-label="Odjet o desetinu později">+</button>
+   </div>
+   <table aria-label="Maximální hloubka nad mostovkou a průjezd nízkého vozu"></table>
+   <p id="joinMargin" role="status"></p>
+   <button id="joinFirst">První průjezd s propojením</button>
+   <p class="small" id="joinDiff"></p>
+  </div>
+  <details id="joinHow"><summary>Jak číst měření</summary>
+   <p class="small">Sítě sousedí 4 m za hrází. Jedna hrana na síti 25 cm navazuje na dvě hrany po 12,5 cm. Voda může současně téct jednou částí po proudu a druhou zpět. Šipky ukazují celkové objemy od průrvy do vybraného času.</p>
+   <p class="small">V celém údolí zahrnuje horní část nádrž. Ve volbě Od hráze napájí čtyři metry koryta uložený průtok přes hráz. Sloupec „Záznam“ zde ukazuje předchozí jednosměrnou vazbu s pomocnými buňkami.</p>
+   <p class="small">Sloupec „25 cm“ počítá obě části na hrubé síti. „Spojení“ používá za rozhraním jemnou síť. Hloubky měříme od dna na straně pravé stopy. Vůz zastaví, když pod kterýmkoli kolem naměří alespoň 20 cm vody nad mostovkou.</p>
+   <p class="small">Čas od průrvy a odjezd vozu se nastavují zvlášť. Čísla se zaokrouhlují až po výpočtu. Všechny výsledky pocházejí ze záznamu.</p>
+  </details>
  </div>
  <div id="cutStudy" hidden>
   <div class="row"><div><strong id="cutHeading">Vstup o 4 m dál</strong><br><small>Čas od průrvy</small></div>
@@ -1168,18 +1253,21 @@ __RELIABILITY_SCRIPT__
 __BYPASS_SCRIPT__
 __PROFILE_SCRIPT__
 __SHIFT_SCRIPT__
+__COUPLED_SCRIPT__
 __FORECAST_SCRIPT__
 __DRIVE_SCRIPT__
 __FORD_SCRIPT__
 function setupComparison(module){
  const study=setupFord(module),departures=setupDepartures(),bypass=setupBypass();
- const profiles=setupProfiles(),shift=setupShift();
- const profileModes=['reachStandard','reachShift','reachGhost'];
+ const profiles=setupProfiles(),shift=setupShift(),join=setupCoupled();
+ const profileModes=['reachStandard','reachShift','reachGhost','reachJoin'];
  function selectProfiles(id){
   const standard=id==='reachStandard';
-  by('reachStudy').hidden=!standard;by('cutStudy').hidden=standard;
+  const coupled=id==='reachJoin';
+  by('reachStudy').hidden=!standard;by('cutStudy').hidden=standard||coupled;
+  by('joinStudy').hidden=!coupled;
   profileModes.forEach(key=>by(key).setAttribute('aria-pressed',key===id));
-  if(standard)profiles.show();else shift.show(id==='reachGhost')
+  if(standard)profiles.show();else if(coupled)join.show();else shift.show(id==='reachGhost')
  }
  profileModes.forEach(id=>by(id).onclick=()=>selectProfiles(id));
  function view(mode){
@@ -1219,7 +1307,9 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(location.hash==='#posun'||location.hash==='#pritok'){
+ if(location.hash==='#spojeni'){
+  open(false);view('profiles');selectProfiles('reachJoin')
+ }else if(location.hash==='#posun'||location.hash==='#pritok'){
   open(false);view('profiles');selectProfiles(location.hash==='#pritok'?'reachGhost':'reachShift')
  }else if(location.hash==='#profily'){
   open(false);view('profiles')

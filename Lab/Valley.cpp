@@ -208,9 +208,13 @@ void Valley::MoveWater(double dt)
 
 void Valley::UpdateBreach()
 {
-    if (breachStart<0) return;
-    auto& f=field;
-    const double progress=std::min(1.,(f.time-breachStart)/4);
+    if (breachStart>=0) ApplyBreach(field,field.time-breachStart);
+}
+
+void ApplyBreach(FluidJenda::Flow& f,double elapsed)
+{
+    if (f.section<=0 || f.section>=f.nx || !(elapsed>=0)) return;
+    const double progress=std::min(1.,elapsed/4);
     for (int j=0;j<f.ny;++j) {
         auto& left=f.cells[j*f.nx+f.section-1];
         if (std::abs((j+.5)*f.dx-32)<=1+5*progress) left.east=3.*(1-progress);
