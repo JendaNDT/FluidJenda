@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1b21">
+<title>Potok • FluidJenda</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f6f1;--quiet:#acbfc2;--a:#76ebcf;--b:#ffcb80;--line:#31464e}
+body{margin:0;background:#0e1b21;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:clamp(10px,2vw,24px) auto 40px}
+header,.row,.controls,figcaption,.select{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.05;letter-spacing:-.03em;margin:4px 0}
+.tag{color:var(--a);font-size:12px;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px}
+figure{margin:0;position:relative;background:#142830;border-radius:12px;overflow:hidden}
+img{display:block;width:100%;height:auto;aspect-ratio:8/5}
+figcaption{position:absolute;inset:auto 0 0;padding:40px 14px 10px;background:linear-gradient(transparent,rgba(0,12,16,.91));font-weight:680}
+#one{color:var(--a)}#two{color:var(--b)}
+output,#frame{font-variant-numeric:tabular-nums;font-weight:650}
+output{font-size:clamp(18px,2vw,25px)}
+button,select{cursor:pointer;min-height:44px;background:#1a3039;color:var(--ink);border:1px solid #425961;padding:0 12px;font:inherit;border-radius:9px}
+button:hover,select:hover{border-color:var(--a)}
+:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+#play{background:var(--a);color:#082024;font-weight:680;width:8em;border:none}
+.controls{justify-content:flex-start;gap:8px}.step{width:44px;font-size:23px}
+#speed{margin-left:auto}
+input[type=range]{width:100%;margin:0;display:block;height:35px;cursor:pointer;accent-color:var(--a)}
+p,summary,#time{color:var(--quiet);margin:6px 0}
+small{font-size:13px;color:var(--quiet)}
+.panel{margin:10px 0 16px;padding:14px 16px 10px;border:1px solid var(--line);border-radius:12px}
+.select{margin:0 0 10px;flex-wrap:wrap;font-size:15px}
+canvas{display:block;width:100%;height:130px;cursor:crosshair;touch-action:pan-y}
+details{font-size:14px;max-width:78ch}
+summary{cursor:pointer;font-weight:650}
+@media (max-width:700px){.views{grid-template-columns:1fr;gap:7px;margin:10px 0}main{width:min(94%,435px)}figcaption{padding:24px 12px 7px}.panel{padding:10px}.select{gap:4px}small{font-size:12px}#play{width:auto;min-width:105px}select,button{padding:0 9px}.step{width:41px}.tag{font-size:10px}#frame{font-size:14px}.controls{gap:5px}}
+</style>
+<main>
+<header>
+<div><div class="tag">FluidJenda / Laboratoř</div><h1>Vlna v potoce</h1></div>
+<div style="text-align:right"><div id="frame"></div><small id="time"></small></div>
+</header>
+<div class="views">
+<figure><img id="imA" width="544" height="340" alt="Vlna kolem balvanu ve FluidJendě"><figcaption id="one">FluidJenda<output id="a"></output></figcaption></figure>
+<figure><img id="imB" width="544" height="340" alt="Vlna kolem balvanu v Blenderu"><figcaption id="two">Blender FLIP<output id="b"></output></figcaption></figure>
+</div>
+<div class="controls">
+<button id="play">Přehrát</button>
+<button id="prev" class="step" aria-label="Předchozí snímek">‹</button>
+<button id="next" class="step" aria-label="Další snímek">›</button>
+<select id="speed" aria-label="Rychlost přehrávání"><option value="6">¼ rychlosti</option><option value="12">½ rychlosti</option><option value="24">1×</option></select>
+</div>
+<input id="scrub" type="range" min="1" max="49" value="18" aria-label="Snímek">
+<div class="panel">
+<div class="select"><label for="where">Výška hladiny</label><select id="where">
+<option value="staff">U latě</option><option value="inlet">Před kamenem</option>
+<option value="side">Vedle kamene</option><option value="exit">Za kamenem</option></select></div>
+<canvas id="chart" role="img" aria-label="Průběh výšky hladiny v centimetrech podle čísla snímku"></canvas>
+<div class="row"><small id="delta"></small><small>1 dílek latě = 1 cm</small></div>
+</div>
+<details><summary>Jak číst měření</summary>
+<p>Obě okna přehrávají snímky z Blenderu. FluidJenda počítá hloubku vody v plošné mřížce. FLIP simuluje vodu v prostoru pomocí částic a mřížky. Kamera, osvětlení, materiál vody a reliéf jsou společné.</p>
+<p>Čísla ukazují první průsečík s hladinou při pohledu svisle shora, vztažený k nule latě. Výsledek může ovlivnit i oddělená kapka. Nejde o hloubku ode dna. Odezva a výchozí objemy se mohou lišit kvůli rozlišení, naplnění a tvorbě povrchu. Shodné číslo snímku označuje stejnou pozici na časové ose.</p>
+<p>Táhni po grafu nebo použij šipky na klávesnici. Mezerník spustí a zastaví přehrávání.</p>
+</details>
+</main>
+<script>
+'use strict';
+const [rows,frames]=/*DATA*/null;
+const id=x=>document.getElementById(x);
+let i=17,play=false,prev=0;
+const cm=(j,k)=>100*Number(rows[j][k+'_'+id('where').value+'_z_m']);
+const num=(n,d=1)=>n.toFixed(d).replace('.',',');
+function chart(){
+  const el=id('chart'),w=el.clientWidth,h=el.clientHeight;
+  const ratio=Math.min(3,window.devicePixelRatio||1);
+  el.width=w*ratio;el.height=h*ratio;
+  const c=el.getContext('2d');c.scale(ratio,ratio);
+  c.font='12px system-ui';c.fillStyle='#adc4c8';
+  const levels=rows.flatMap((r,j)=>[cm(j,'FJ'),cm(j,'FLIP')]);
+  const min=Math.floor(Math.min(...levels)/5)*5,max=Math.ceil(Math.max(...levels)/5)*5;
+  const x=j=>32+(w-41)*j/48,y=v=>10+(h-35)*(max-v)/(max-min||1);
+  for(let k=min;k<=max;k+=max-min>20?10:5){
+    c.fillText(k,2,y(k)+4);c.strokeStyle='#30454f';c.lineWidth=1;
+    c.beginPath();c.moveTo(29,y(k));c.lineTo(w-7,y(k));c.stroke();
+  }
+  for(const k of [0,12,24,36,48])c.fillText(k+1,x(k)-6,h-4);
+  c.strokeStyle='#eff4f578';c.beginPath();c.moveTo(x(i),0);c.lineTo(x(i),h-20);c.stroke();
+  for(const [key,color] of [['FJ','#76ebcf'],['FLIP','#ffcb80']]){
+    c.strokeStyle=color;c.fillStyle=color;c.lineWidth=2;c.beginPath();
+    rows.forEach((r,j)=>c.lineTo(x(j),y(cm(j,key))));c.stroke();
+    c.beginPath();c.arc(x(i),y(cm(i,key)),4,0,Math.PI*2);c.fill();
+  }
+}
+function go(n){
+  i=Math.max(0,Math.min(48,n));
+  id('scrub').value=i+1;
+  id('frame').textContent='Snímek '+(i+1)+' / 49';
+  id('time').textContent=num(i/24,2)+' s';
+  id('imA').src=frames.FJ[i];id('imB').src=frames.FLIP[i];
+  const a=cm(i,'FJ'),b=cm(i,'FLIP');
+  id('a').textContent=num(a)+' cm';id('b').textContent=num(b)+' cm';
+  id('delta').textContent='Rozdíl '+num(Math.abs(b-a))+' cm';chart();
+}
+function pause(){play=false;id('play').textContent='Přehrát'}
+function tick(t){
+  if(!play)return;
+  if(t-prev>=1000/+id('speed').value){
+    prev=t;
+    if(i===48){pause();return}
+    go(i+1);
+  }
+  requestAnimationFrame(tick);
+}
+function toggle(){
+  if(play){pause();return}
+  if(i===48)go(0);
+  play=true;id('play').textContent='Zastavit';prev=performance.now();requestAnimationFrame(tick);
+}
+id('play').onclick=toggle;
+id('where').onchange=()=>go(i);
+id('scrub').oninput=e=>{pause();go(+e.target.value-1)};
+id('next').onclick=()=>{pause();go(i+1)};
+id('prev').onclick=()=>{pause();go(i-1)};
+function jump(e){pause();go(Math.round(48*(e.offsetX-32)/(id('chart').clientWidth-41)))}
+id('chart').onpointerdown=e=>{id('chart').setPointerCapture(e.pointerId);jump(e)};
+id('chart').onpointermove=e=>{if(id('chart').hasPointerCapture(e.pointerId))jump(e)};
+window.onresize=chart;
+window.onkeydown=e=>{
+  if(['SELECT','INPUT','BUTTON','SUMMARY'].includes(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(['ArrowRight','ArrowLeft'].includes(e.key)){pause();go(i+(e.key==='ArrowRight'?1:-1))}
+};
+go(i);
+</script>
+</html>

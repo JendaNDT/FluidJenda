@@ -271,3 +271,10 @@ if(BUILD_TESTING)
     target_link_libraries(ObservationTests PRIVATE FluidJendaValley)
     add_test(NAME FluidJenda.Observations COMMAND ObservationTests)
 endif()
+
+# Blender is optional. The simulation regression needs only the portable core.
+add_executable(BrookRun Lab/Blender/Brook.cpp)
+target_link_libraries(BrookRun PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_test(NAME FluidJenda.Brook COMMAND BrookRun)
+endif()

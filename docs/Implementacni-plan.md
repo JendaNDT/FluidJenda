@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Potok v21](protokoly/Potok-v21.md)** · Zkouška E05 porovnává hladinu samostatného jádra a prostorovou simulaci Blenderu. K dispozici je [přenos scény pro UE](../Lab/Blender/IMPORT.md). Živý výpočet v enginu a přenos vody mezi prostorovou a plošnou simulací zůstávají otevřené. Herní profily v plánu jsou příklady využití univerzálního doplňku.
+
 **[Stav v20](protokoly/Laborator-v20.md)** · K dispozici je [návod k prvnímu spuštění](../START.md), zdrojový projekt UE, dva runtime moduly, základ dotazu pro Blueprinty a ověřené samostatné výpočty. Splnění etap vyžadujících editor, zabalenou hru nebo měření na cílovém hardwaru zůstává otevřené. Protokol rozlišuje samostatné experimenty E07–E11 od integrace s Údolím.
 
 

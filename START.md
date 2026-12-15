@@ -1,4 +1,6 @@
-# FluidJenda v20 · První spuštění
+# FluidJenda · První spuštění
+
+Pro **Potok v21** otevři [návod k Blenderu a srovnání obou simulací](docs/protokoly/Potok-v21.md). Níže jsou pokyny k Údolí, podjezdu a kolejím z [balíčků v20](https://github.com/JendaNDT/FluidJenda/releases/tag/v20).
 
 ## Telefon nebo notebook
 

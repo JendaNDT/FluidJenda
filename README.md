@@ -1,10 +1,18 @@
 # FluidJenda
 
-Návrh vlastního doplňku pro Unreal Engine 5, který propojí proudění vody, počasí, měkký terén a chování vozidel ve třech hrách. Návrh nevyžaduje nákup komerčních doplňků.
+FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzika vody pro libovolnou hru. Grand Tour Pilsen, rallye a budovatelská strategie slouží jako příklady použití. Samostatné jádro lze sestavit bez Unrealu.
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
-## Vývojová verze v20
+## v21 · Vlna v potoce
+
+[Scéna pro Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v21/FluidJenda-Potok.blend) · [Zpomalené video](https://github.com/JendaNDT/FluidJenda/releases/download/v21/Potok.mp4) · [Porovnání v prohlížeči](https://github.com/JendaNDT/FluidJenda/releases/download/v21/Potok.html) · [GLB a Alembic pro UE](https://github.com/JendaNDT/FluidJenda/releases/download/v21/Potok-UE.zip)
+
+Jeden balvan, dvě metody výpočtu. V Blenderu přepni mezi scénami **01 • FluidJenda** a **02 • Blender FLIP**. Pro porovnání zvol na obou časových osách snímek 18 a vykresli obrázek. [Návod, měření a omezení](docs/protokoly/Potok-v21.md) · [Sestavení z kódu](Lab/Blender/README.md)
+
+[![Vlna obtéká kámen ve FluidJendě](docs/media/Potok-FJ.jpg)](docs/protokoly/Potok-v21.md)
+
+## v20 · Údolí a webová laboratoř
 
 **[První spuštění na telefonu a PC](START.md)** · **[Co je ověřeno a co zbývá](docs/protokoly/Laborator-v20.md)** · [Projekt UE 5](FluidJendaLab.uproject)
 
