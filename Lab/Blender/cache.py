@@ -1,15 +1,24 @@
 """Export each animated water surface as one Alembic track for a geometry cache."""
 from pathlib import Path
+import argparse
 import sys
 import bpy
 
-root = Path(sys.argv[sys.argv.index('--')+1]).resolve()
-bpy.ops.wm.open_mainfile(filepath=str(root/'FluidJenda-Potok.blend'),load_ui=False)
+cli = argparse.ArgumentParser(description=__doc__)
+cli.add_argument('folder',type=Path)
+cli.add_argument('--pbf',action='store_true',help='Only export and check the new v22 surface')
+args = cli.parse_args(sys.argv[sys.argv.index('--')+1:])
+root = args.folder.resolve()
+key = 'PBF' if args.pbf else 'FLIP'
+blend = 'FluidJenda-Potok-3D.blend' if args.pbf else 'FluidJenda-Potok.blend'
+bpy.ops.wm.open_mainfile(filepath=str(root/blend),load_ui=False)
+if args.pbf:
+    bpy.context.window.scene = bpy.data.scenes['03 • FluidJenda 3D']
+    bpy.context.evaluated_depsgraph_get()
 scene = bpy.context.scene
 n = scene.frame_end
 assert bpy.app.build_options.alembic
-assert scene.name.startswith('01')
-fj = next(o for o in scene.objects if o.name.startswith('Hladina'))
+assert n==49 and scene.render.fps==24
 
 def write(ob,name):
     bpy.ops.object.select_all(action='DESELECT')
@@ -21,14 +30,17 @@ def write(ob,name):
     if 'FINISHED' not in r:
         raise RuntimeError(name)
 
-write(fj,'Voda-FJ')
+if not args.pbf:
+    assert scene.name.startswith('01')
+    fj = next(o for o in scene.objects if o.name.startswith('Hladina'))
+    write(fj,'Voda-FJ')
 # Mesh snapshots can change topology. Select a single instance by timeline index
 # and realize it in a temporary object. No scripts needed at playback time.
 library = bpy.data.collections.new('Per-frame geometry')
 for k in range(1,n+1):
-    snapshot = bpy.data.objects[f'FLIP • {k:02}']
+    snapshot = bpy.data.objects[f'{key} • {k:02}']
     library.objects.link(bpy.data.objects.new(f'Frame{k:02}',snapshot.data))
-body = bpy.data.objects.new('Voda_FLIP',bpy.data.meshes.new('Single track'))
+body = bpy.data.objects.new('Voda_'+key,bpy.data.meshes.new('Single track'))
 scene.collection.objects.link(body)
 ng = bpy.data.node_groups.new('Frames','GeometryNodeTree')
 ng.interface.new_socket(name='Geometry',in_out='OUTPUT',socket_type='NodeSocketGeometry')
@@ -53,12 +65,29 @@ ng.links.new(choose.outputs[0],part.inputs['Selection'])
 realize = ng.nodes.new('GeometryNodeRealizeInstances')
 ng.links.new(part.outputs['Selection'],realize.inputs[0])
 ng.links.new(realize.outputs[0],ng.nodes.new('NodeGroupOutput').inputs['Geometry'])
-body.modifiers.new('FLIP','NODES').node_group = ng
+body.modifiers.new(key,'NODES').node_group = ng
 for k in (1,18,n):
     scene.frame_set(k)
     deps = bpy.context.evaluated_depsgraph_get()
     mesh = body.evaluated_get(deps).data
-    target = bpy.data.objects[f'FLIP • {k:02}'].data
+    target = bpy.data.objects[f'{key} • {k:02}'].data
     if len(mesh.vertices)!=len(target.vertices):
-        raise RuntimeError(f'FLIP frame {k} has wrong size')
-write(body,'Voda-FLIP')
+        raise RuntimeError(f'{key} frame {k} has wrong size')
+write(body,'Voda-'+key)
+
+if args.pbf:
+    import numpy as np
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.fps = 24
+    bpy.ops.wm.alembic_import(filepath=str(root/'Voda-PBF.abc'),as_background_job=False)
+    track, = [o for o in sc.objects if o.type=='MESH']
+    for k in range(1,n+1):
+        sc.frame_set(k)
+        mesh = track.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        xyz = np.empty((len(mesh.vertices),3),dtype=np.float32)
+        mesh.vertices.foreach_get('co',xyz.ravel())
+        with np.load(root/f'liquid-{k:02}.npz',allow_pickle=False) as data:
+            assert len(mesh.polygons)==len(data['tri'])
+            assert np.allclose(xyz,data['xyz'],rtol=0,atol=.00002),k
+    print('Alembic PBF round trip OK, 49 frames',flush=True)

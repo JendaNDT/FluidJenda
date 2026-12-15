@@ -34,6 +34,6 @@ python3 Lab/Blender/preview.py build/brook
 
 ## Původ dat
 
-Všechny modely a materiály vznikají v těchto skriptech bez externích modelů, fotografií nebo placených služeb. Koryto a středový kámen jsou vypočteny v `Brook.cpp`. Dekorace mají pevné náhodné semeno. Do sítě GLB se přenášejí jednoduché materiály se základní barvou. FLIP i Cycles mohou na jiném zařízení vrátit trochu odlišné výsledky. Porovnání se týká konkrétního uloženého běhu.
+Všechny modely a materiály vznikají v těchto skriptech bez externích modelů, fotografií nebo placených služeb. Koryto a středový kámen jsou vypočteny v `BrookBed.h`. Dekorace mají pevné náhodné semeno. Do sítě GLB se přenášejí jednoduché materiály se základní barvou. FLIP i Cycles mohou na jiném zařízení vrátit trochu odlišné výsledky. Porovnání se týká konkrétního uloženého běhu.
 
 Volitelná kontrola `python3 Lab/Blender/test_preview.py build/brook` vyžaduje Playwright, Chromium a ffprobe. Zkouší dotykové ovládání, volbu měrky, přehrávání, všechny obrazy HTML bez sítě a parametry výsledného videa.

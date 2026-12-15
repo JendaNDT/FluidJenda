@@ -16,7 +16,7 @@ h1{font-size:clamp(25px,3vw,34px);line-height:1.05;letter-spacing:-.03em;margin:
 figure{margin:0;position:relative;background:#142830;border-radius:12px;overflow:hidden}
 img{display:block;width:100%;height:auto;aspect-ratio:8/5}
 figcaption{position:absolute;inset:auto 0 0;padding:40px 14px 10px;background:linear-gradient(transparent,rgba(0,12,16,.91));font-weight:680}
-#one{color:var(--a)}#two{color:var(--b)}
+#one{color:var(--a)}#method{color:var(--a);font-weight:650;background:#0b252a}#two{color:var(--b)}
 output,#frame{font-variant-numeric:tabular-nums;font-weight:650}
 output{font-size:clamp(18px,2vw,25px)}
 button,select{cursor:pointer;min-height:44px;background:#1a3039;color:var(--ink);border:1px solid #425961;padding:0 12px;font:inherit;border-radius:9px}
@@ -41,7 +41,7 @@ summary{cursor:pointer;font-weight:650}
 <div style="text-align:right"><div id="frame"></div><small id="time"></small></div>
 </header>
 <div class="views">
-<figure><img id="imA" width="544" height="340" alt="Vlna kolem balvanu ve FluidJendě"><figcaption id="one">FluidJenda<output id="a"></output></figcaption></figure>
+<figure><img id="imA" width="544" height="340" alt="Vlna kolem balvanu ve FluidJendě"><figcaption id="one"><span id="label">FluidJenda</span><select id="method" aria-label="Metoda výpočtu FluidJendy" hidden><option value="PBF">FluidJenda 3D</option><option value="FJ">FluidJenda 2D</option></select><output id="a"></output></figcaption></figure>
 <figure><img id="imB" width="544" height="340" alt="Vlna kolem balvanu v Blenderu"><figcaption id="two">Blender FLIP<output id="b"></output></figcaption></figure>
 </div>
 <div class="controls">
@@ -59,7 +59,7 @@ summary{cursor:pointer;font-weight:650}
 <div class="row"><small id="delta"></small><small>1 dílek latě = 1 cm</small></div>
 </div>
 <details><summary>Jak číst měření</summary>
-<p>Obě okna přehrávají snímky z Blenderu. FluidJenda počítá hloubku vody v plošné mřížce. FLIP simuluje vodu v prostoru pomocí částic a mřížky. Kamera, osvětlení, materiál vody a reliéf jsou společné.</p>
+<p>Obě okna přehrávají snímky z Blenderu. FluidJenda 2D počítá hloubku vody v plošné mřížce.<span id="about3d" hidden> FluidJenda 3D počítá pohyb 42 474 částic. Přepínačem v prvním záběru změníš metodu i odpovídající křivku.</span> FLIP simuluje vodu v prostoru pomocí částic a mřížky. Kamera, osvětlení, materiál vody a reliéf jsou společné.</p>
 <p>Čísla ukazují první průsečík s hladinou při pohledu svisle shora, vztažený k nule latě. Výsledek může ovlivnit i oddělená kapka. Nejde o hloubku ode dna. Odezva a výchozí objemy se mohou lišit kvůli rozlišení, naplnění a tvorbě povrchu. Shodné číslo snímku označuje stejnou pozici na časové ose.</p>
 <p>Táhni po grafu nebo použij šipky na klávesnici. Mezerník spustí a zastaví přehrávání.</p>
 </details>
@@ -69,6 +69,11 @@ summary{cursor:pointer;font-weight:650}
 const [rows,frames]=/*DATA*/null;
 const id=x=>document.getElementById(x);
 let i=17,play=false,prev=0;
+let method='FJ';
+if(frames.PBF){
+  method='PBF';id('label').hidden=true;id('method').hidden=false;id('about3d').hidden=false;
+  id('method').onchange=e=>{method=e.target.value;go(i)};
+}
 const cm=(j,k)=>100*Number(rows[j][k+'_'+id('where').value+'_z_m']);
 const num=(n,d=1)=>n.toFixed(d).replace('.',',');
 function chart(){
@@ -77,7 +82,7 @@ function chart(){
   el.width=w*ratio;el.height=h*ratio;
   const c=el.getContext('2d');c.scale(ratio,ratio);
   c.font='12px system-ui';c.fillStyle='#adc4c8';
-  const levels=rows.flatMap((r,j)=>[cm(j,'FJ'),cm(j,'FLIP')]);
+  const levels=rows.flatMap((r,j)=>[cm(j,method),cm(j,'FLIP')]);
   const min=Math.floor(Math.min(...levels)/5)*5,max=Math.ceil(Math.max(...levels)/5)*5;
   const x=j=>32+(w-41)*j/48,y=v=>10+(h-35)*(max-v)/(max-min||1);
   for(let k=min;k<=max;k+=max-min>20?10:5){
@@ -86,7 +91,7 @@ function chart(){
   }
   for(const k of [0,12,24,36,48])c.fillText(k+1,x(k)-6,h-4);
   c.strokeStyle='#eff4f578';c.beginPath();c.moveTo(x(i),0);c.lineTo(x(i),h-20);c.stroke();
-  for(const [key,color] of [['FJ','#76ebcf'],['FLIP','#ffcb80']]){
+  for(const [key,color] of [[method,'#76ebcf'],['FLIP','#ffcb80']]){
     c.strokeStyle=color;c.fillStyle=color;c.lineWidth=2;c.beginPath();
     rows.forEach((r,j)=>c.lineTo(x(j),y(cm(j,key))));c.stroke();
     c.beginPath();c.arc(x(i),y(cm(i,key)),4,0,Math.PI*2);c.fill();
@@ -97,8 +102,8 @@ function go(n){
   id('scrub').value=i+1;
   id('frame').textContent='Snímek '+(i+1)+' / 49';
   id('time').textContent=num(i/24,2)+' s';
-  id('imA').src=frames.FJ[i];id('imB').src=frames.FLIP[i];
-  const a=cm(i,'FJ'),b=cm(i,'FLIP');
+  id('imA').src=frames[method][i];id('imB').src=frames.FLIP[i];
+  const a=cm(i,method),b=cm(i,'FLIP');
   id('a').textContent=num(a)+' cm';id('b').textContent=num(b)+' cm';
   id('delta').textContent='Rozdíl '+num(Math.abs(b-a))+' cm';chart();
 }

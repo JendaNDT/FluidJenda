@@ -22,7 +22,13 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_content((root/'Potok.html').read_text(encoding='utf-8'))
-        page.wait_for_function('document.querySelector("#a").textContent==="17,0 cm"')
+        has_pbf = page.locator('#method').is_visible()
+        if has_pbf:
+            assert page.locator('#a').inner_text()=='16,1 cm'
+            assert page.evaluate('id("imA").src===frames.PBF[17]')
+            page.locator('#method').select_option('FJ')
+        assert page.locator('#a').inner_text()=='17,0 cm'
+        assert page.evaluate('id("imA").src===frames.FJ[17]')
         assert page.locator('#b').inner_text()=='18,3 cm'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         if width<500:
@@ -34,6 +40,9 @@ with sync_playwright() as pw:
         page.locator('#where').select_option('side')
         assert page.locator('#a').inner_text()=='29,3 cm'
         assert page.locator('#b').inner_text()=='35,1 cm'
+        if has_pbf:
+            page.locator('#method').select_option('PBF')
+            assert page.locator('#a').inner_text()=='29,2 cm'
         page.locator('#scrub').press('Home')
         assert '1 / 49' in page.locator('#frame').inner_text()
         page.locator('#speed').select_option('24')
@@ -50,7 +59,7 @@ with sync_playwright() as pw:
         page.screenshot(path=str(root/f'check-{width}.png'),full_page=True)
         if width==390:
             page.evaluate('''async () => {
-                for (const uri of [...frames.FJ,...frames.FLIP]) {
+                for (const uri of [...Object.values(frames).flat()]) {
                     const image = new Image(); image.src=uri; await image.decode();
                     if(image.naturalWidth!==544||image.naturalHeight!==340)throw Error('image dimensions');
                 }

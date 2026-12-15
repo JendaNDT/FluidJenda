@@ -4,6 +4,16 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v22 · Přelévání a první vlastní simulace vody ve 3D
+
+[Vyzkoušet přelévání](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Prelevani.html) · [Přehrát video na telefonu](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Prelevani.mp4) · [Porovnat tři výpočty potoka](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Potok-3D.html) · [Stáhnout scénu pro Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v22/FluidJenda-Potok-3D.blend)
+
+Náklonem nádoby přeliješ až litr vody. Každá z 1 000 částic představuje mililitr. Výpočet běží přímo v prohlížeči. Větší pokus s vlnou kolem kamene je předpočítaný. Na stejném snímku můžeš porovnat plošnou a prostorovou FluidJendu s Blenderem FLIP.
+
+[Výsledky, návod a omezení](docs/protokoly/Castice-v22.md) · [Sestavení z kódu](Lab/Particles/README.md) · [Podklady pro UE](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Potok-UE-3D.zip) · [Všechny soubory v22](https://github.com/JendaNDT/FluidJenda/releases/tag/v22)
+
+[![Vlna vypočtená z 42 474 částic](docs/media/Potok-PBF.jpg)](docs/protokoly/Castice-v22.md)
+
 ## v21 · Vlna v potoce
 
 [Scéna pro Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v21/FluidJenda-Potok.blend) · [Zpomalené video](https://github.com/JendaNDT/FluidJenda/releases/download/v21/Potok.mp4) · [Porovnání v prohlížeči](https://github.com/JendaNDT/FluidJenda/releases/download/v21/Potok.html) · [GLB a Alembic pro UE](https://github.com/JendaNDT/FluidJenda/releases/download/v21/Potok-UE.zip)

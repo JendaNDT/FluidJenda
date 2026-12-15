@@ -1,5 +1,13 @@
 # FluidJenda · První spuštění
 
+## Přelévání a potok ve 3D
+
+1. V [balíčku v22](https://github.com/JendaNDT/FluidJenda/releases/tag/v22) vyber `Prelevani.html`. Otevři ho v prohlížeči a zvol **60°**, potom **0°**. Sleduj rozdělení litru vody. Pokud telefon zobrazí jen náhled souboru, vyber `Prelevani.mp4`.
+2. V `Potok-3D.html` přepínej v prvním okně výpočet 3D a 2D. Druhé okno ukazuje Blender FLIP. Zkus snímky 18 až 22 u měřicí latě. Na telefonu lze stáhnout také `Potok-3D.mp4`.
+3. V Blenderu otevři `FluidJenda-Potok-3D.blend`. Zvol **Render → Render Image**. [Návod s výsledky](docs/protokoly/Castice-v22.md) vysvětluje rozdíly v hladinách. [Návod pro UE](Lab/Blender/IMPORT.md) popisuje přenos geometrie a záznamů, který ještě čeká na zkoušku v editoru.
+
+## Starší ukázky
+
 Pro **Potok v21** otevři [návod k Blenderu a srovnání obou simulací](docs/protokoly/Potok-v21.md). Níže jsou pokyny k Údolí, podjezdu a kolejím z [balíčků v20](https://github.com/JendaNDT/FluidJenda/releases/tag/v20).
 
 ## Telefon nebo notebook

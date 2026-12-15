@@ -7,6 +7,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Observations.cpp
     ${plugin_source}/FluidJendaCore/Private/Drainage.cpp
     ${plugin_source}/FluidJendaCore/Private/Flow.cpp
+    ${plugin_source}/FluidJendaCore/Private/Particles.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -277,4 +278,15 @@ add_executable(BrookRun Lab/Blender/Brook.cpp)
 target_link_libraries(BrookRun PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
     add_test(NAME FluidJenda.Brook COMMAND BrookRun)
+endif()
+
+add_executable(ParticleBrook EXCLUDE_FROM_ALL Lab/Particles/ParticleBrook.cpp)
+target_link_libraries(ParticleBrook PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(ParticleTests Tests/Core/ParticleTests.cpp)
+    target_include_directories(ParticleTests PRIVATE Lab/Particles)
+    target_link_libraries(ParticleTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Fall Momentum Reject Layers Jug Partial Pour)
+        add_test(NAME FluidJenda.Particles.${suite} COMMAND ParticleTests ${suite})
+    endforeach()
 endif()
