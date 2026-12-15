@@ -54,7 +54,7 @@ def clock(rows, budget):
     return ends
 
 
-def gauge(folder, mode, budget, times, *, signed_inlet=False):
+def gauge(folder, mode, budget, times, *, signed_inlet=False, reference=None):
     depths = []
     errors = [0.]*3
     for tick, row in enumerate(read(folder/mode/'wave.csv')):
@@ -67,8 +67,16 @@ def gauge(folder, mode, budget, times, *, signed_inlet=False):
         for k, expected in zip(('in_m3', 'x_m4_s', 'y_m4_s', 'source_out_m3'), (water, x, y, out)):
             check(abs(float(row[k])-expected) < TOL, f'bad {k} {mode} {tick}')
         for j, k in enumerate(('err_m3', 'err_x_m4_s', 'err_y_m4_s')):
-            check(errors[j] <= float(row[k]) < TOL, f'bad lane totals {mode} {tick}')
-            errors[j] = float(row[k])
+            value = float(row[k])
+            check(errors[j] <= value and math.isfinite(value), f'bad lane totals {mode} {tick}')
+            if reference is None:
+                check(value < TOL, f'prescribed lane changed {mode} {tick}')
+            else:
+                # The sum of absolute lane departures must at least cover
+                # the net change versus the previously prescribed flux.
+                check(abs(budget[i][j+1]-reference[i][j+1]) <= value+TOL,
+                      f'unaccounted exchange {mode} {tick}')
+            errors[j] = value
         check(abs(stored+lost-water) < TOL and (mode != 'coarse' or abs(lost-out) < TOL),
               f'bad balance {mode} {tick}')
         depths.append(h)

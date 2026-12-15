@@ -105,14 +105,15 @@ struct Audit {
     void accept(const Flow& f)
     {
         const int factor=f.ny/Rows;
+        const auto& inlet=f.westGhost.empty()?f.westFlux:f.WestExchange();
         for (int j=0;j<f.ny;++j) {
-            const auto& q=f.westFlux[j];
+            const auto& q=inlet[j];
             if (q.active && q.volume<0) reverse-=q.volume*f.dx*f.lastDt;
-            lanes[j/factor].add(f.westFlux[j],f.dx*f.lastDt);
-            actual.add(f.westFlux[j],f.dx*f.lastDt);
+            lanes[j/factor].add(q,f.dx*f.lastDt);
+            actual.add(q,f.dx*f.lastDt);
         }
     }
-    bool check(const Interval& source)
+    void compare(const Interval& source)
     {
         for (int j=0;j<Rows;++j) {
             Totals target;
@@ -122,6 +123,10 @@ struct Audit {
             errors.y+=std::abs(lanes[j].y-target.y);
             lanes[j]={};
         }
+    }
+    bool check(const Interval& source)
+    {
+        compare(source);
         return errors.water<1e-7 && errors.x<1e-7 && errors.y<1e-7 &&
                std::abs(actual.water-source.net)<1e-7;
     }

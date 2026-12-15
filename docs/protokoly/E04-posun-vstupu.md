@@ -69,6 +69,6 @@ ctest --test-dir build/core -C Release -R FluidJenda.Shift --output-on-failure
 cmake --build build/core --config Release --target CheckShift
 ```
 
-## Další krok
+## Navazující měření
 
-Vyzkoušet pomocné buňky před vstupem s uloženou hladinou a rychlostí. Tok včetně zpětného proudění by se počítal stejně jako uvnitř koryta podle okamžitého stavu na obou stranách hrany. Ověřit shodu na 25 cm, skutečný přenesený objem a hybnost, změnu odchylky 219 mm na jemné síti i všech 61 odjezdů. Menší odchylka při změně množství přivedené vody by sama o sobě zlepšení neprokázala.
+[Výpočet toku z pomocných buněk](E04-pomocne-bunky.md) zmenšil odchylku na vstupu ve 61,1 s z 219,42 na 3,04 mm. Změnil se i přenesený objem a hybnost. Při odečtu po centimetru se změnil výsledek pěti jízd.

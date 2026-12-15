@@ -1,5 +1,6 @@
 #include "Profiles.h"
 #include "ReturnFlow.h"
+#include "Ghost.h"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -112,35 +113,76 @@ struct Trips {
     }
 };
 
-bool replay(const Path& root,std::string_view mode)
+// Keep each experiment's physical origin, data set and optional time grid
+// explicit. The clock file contains mandatory end times for substeps.
+struct Replay {
+    std::string_view mode;
+    int west,res;
+    const char* output;
+    const char* clock;
+};
+constexpr Replay runs[]={
+    {"coarse",West,4,"coarse",nullptr},
+    {"fine",West,8,"fine",nullptr},
+    {"matched",West,4,"matched","fine/clock.csv"},
+    {"cut",West,4,"shift/source","fine/clock.csv"},
+    {"shift-control",Shifted,4,"shift/control",nullptr},
+    {"shift-fine",Shifted,8,"shift/fine",nullptr},
+    {"shift-clock",West,8,"shift/clock","shift/fine/clock.csv"},
+    {"ghost-control",Shifted,4,"ghost/control",nullptr},
+    {"ghost-fine",Shifted,8,"ghost/fine","shift/fine/clock.csv"},
+    {"ghost-clock",Shifted,8,"ghost/clock","ghost/fine/clock.csv"}
+};
+
+bool replay(const Path& root,const Replay& run)
 {
+    const auto& [mode,west,res,output,schedule]=run;
     const bool cut=mode=="cut";
-    const bool clockControl=mode=="shift-clock";
-    const bool shifted=mode=="shift-control" || mode=="shift-fine";
-    const bool matched=mode=="matched" || cut;
-    const int res=mode=="fine" || mode=="shift-fine" || clockControl?8:4;
-    const int west=shifted?Shifted:West;
-    const Path folder=shifted?root/"shift":root;
-    const Path dest=folder/(cut?"shift/source":clockControl?"shift/clock":
-                            mode=="shift-control"?"control":res==8?"fine":matched?"matched":"coarse");
+    const bool ghost=mode=="ghost-control" || mode=="ghost-fine";
+    const bool fixedFine=mode=="shift-fine" || mode=="ghost-clock";
+    const bool logExchange=ghost || mode=="ghost-clock";
+    const bool exactSteps=mode=="matched" || cut || mode=="ghost-control";
+    const Path folder=west==Shifted?root/"shift":root;
+    const Path dest=root/output;
     std::filesystem::create_directories(dest);
     std::ifstream steps(folder/"steps.csv"),faces(folder/"faces.csv"),clock;
     std::ofstream ticks(dest/"wave.csv"),times(dest/"clock.csv");
     std::string header;
     if (!std::getline(steps,header) || header!="step,end_s,dt_s,faces,net_m3,out_m3" ||
         !std::getline(faces,header) || header!="step,row,volume_m2_s,normal_m3_s2,tangent_m3_s2") return false;
-    if (matched || clockControl) {
-        clock.open(folder/(clockControl?"shift/fine/clock.csv":"fine/clock.csv"));
+    if (schedule) {
+        clock.open(root/schedule);
         if (!std::getline(clock,header) || header!="interval,end_s") return false;
+    }
+    std::ifstream outsideFrames,outsideStates;
+    std::ofstream exchange;
+    if (ghost) {
+        outsideFrames.open(root/"ghost/frames.csv");
+        outsideStates.open(root/"ghost/states.csv");
+        if (!std::getline(outsideFrames,header) || header!="step,start_s,rows" ||
+            !std::getline(outsideStates,header) || header!="step,row,h_m,qx_m2_s,qy_m2_s") return false;
+    }
+    if (logExchange) {
+        exchange.open(dest/"exchange.csv");
+        exchange << std::setprecision(17)
+                 << "interval,end_s,dt_s,net_m3_s,reverse_m3_s,x_m4_s2,y_m4_s2\n";
     }
     Flow f((Lab::Valley::Width-west)*res,Height*res,1./res);
     if (!channel(f,res,west)) return false;
     Recorder recorder;
-    if (cut) recorder.open(folder/"shift",f,(Shifted-West)*res);
+    std::ofstream frames,states;
+    if (cut) {
+        recorder.open(folder/"shift",f,(Shifted-West)*res);
+        std::filesystem::create_directories(folder/"ghost");
+        frames.open(folder/"ghost/frames.csv");
+        states.open(folder/"ghost/states.csv");
+        frames << std::setprecision(17) << "step,start_s,rows\n";
+        states << std::setprecision(17) << "step,row,h_m,qx_m2_s,qy_m2_s\n";
+    }
     const bool measure=mode!="coarse";
     Profiles profiles(res,west);
     std::ofstream cuts,returns;
-    if (shifted && res==8) {
+    if (fixedFine) {
         returns.open(dest/"returns.csv");
         returns << std::setprecision(17) << "step,from_row,to_row,volume_m3\n";
     }
@@ -162,8 +204,10 @@ bool replay(const Path& root,std::string_view mode)
         const double end=t*.1;
         while (f.time<end) {
             if (!input.read(steps,faces,++sequence,f.time,west) || input.end>end) return false;
-            input.impose(f);
-            if (shifted && res==8 && !routeReturns(f,input,returns)) {
+            if (ghost) {
+                if (!readOutside(f,outsideFrames,outsideStates,sequence)) return false;
+            } else input.impose(f);
+            if (fixedFine && !routeReturns(f,input,returns)) {
                 std::cerr << "Unresolved westward flux at " << f.time << '\n';
                 return false;
             }
@@ -172,12 +216,13 @@ bool replay(const Path& root,std::string_view mode)
                 int interval=0;
                 // Shifted steps subdivide the original clock. On the original
                 // domain only the end times agree, not the source indices.
-                if (matched || clockControl) {
-                    if (!row(clock,interval,target) || (matched && interval!=sequence) ||
+                if (schedule) {
+                    if (!row(clock,interval,target) || (mode!="shift-clock" && interval!=sequence) ||
                         !(target>f.time && target<=input.end)) return false;
                 }
                 const auto before=f.steps;
                 do {
+                    if (cut && !recordOutside(f,frames,states)) return false;
                     if (measure && !profiles.sample(f)) return false;
                     if (!f.Step(target) || !trips.observe(f,west)) {
                         std::cerr << "invalid replay at " << f.time << ", cell " << f.badCell << '\n';
@@ -185,13 +230,17 @@ bool replay(const Path& root,std::string_view mode)
                     }
                     if (cut && !recorder.write(f)) return false;
                     audit.accept(f);
+                    if (logExchange) writeExchange(f,sequence,exchange);
                     if (measure && !profiles.accept(f.lastDt)) return false;
                     times << sequence << ',' << f.time << '\n';
                 } while (f.time<target);
                 // Reject extra subdivisions on the common time grid.
-                if (matched && (f.steps!=before+1 || f.time!=target)) return false;
+                if (exactSteps && (f.steps!=before+1 || f.time!=target)) return false;
             }
-            if (!audit.check(input)) return false;
+            // A free exchange may differ from the recorded flux only on
+            // the refined grid. The 25 cm control must match every face.
+            if (mode=="ghost-fine") audit.compare(input);
+            else if (!audit.check(input)) return false;
         }
         if (measure && !profiles.snapshot(f,t,audit.actual.water,cuts,audit.reverse)) return false;
         const double volume=f.Volume(),east=f.lost-audit.reverse;
@@ -212,12 +261,14 @@ bool replay(const Path& root,std::string_view mode)
             std::cerr << dest << ' ' << f.time << " s, " << f.steps << " steps\n";
         }
     }
-    if (shifted && res==8 && !returns.flush()) return false;
-    if (cut && !recorder.finish()) return false;
+    if (fixedFine && !returns.flush()) return false;
+    if (cut && (!recorder.finish() || !frames.flush() || !states.flush())) return false;
+    if (logExchange && !exchange.flush()) return false;
+    if (ghost && (!(outsideFrames>>std::ws).eof() || !(outsideStates>>std::ws).eof())) return false;
     if (measure && !cuts.flush()) return false;
     ticks.flush(); times.flush();
     return ticks.good() && times.good() && (steps>>std::ws).eof() && (faces>>std::ws).eof()
-           && ((!matched && !clockControl) || (clock>>std::ws).eof()) && trips.write(dest);
+           && (!schedule || (clock>>std::ws).eof()) && trips.write(dest);
 }
 }
 
@@ -229,7 +280,6 @@ int main(int argc,char** argv)
         std::filesystem::create_directories(argv[2]);
         return record(argv[2])?0:1;
     }
-    if (mode!="coarse" && mode!="fine" && mode!="matched" && mode!="cut" &&
-        mode!="shift-control" && mode!="shift-fine" && mode!="shift-clock") return 2;
-    return replay(argv[2],mode)?0:1;
+    for (const auto& run:runs) if (run.mode==mode) return replay(argv[2],run)?0:1;
+    return 2;
 }

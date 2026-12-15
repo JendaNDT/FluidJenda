@@ -56,6 +56,17 @@ double face(const Cell& a, const Cell& b, State& l, State& r, double dry, double
     (Y ? r.qx : r.qy) += factor*tangent;
     return mass;
 }
+
+// Unit-width flux into the right-hand cell, including its bed correction.
+// If the sill is dry the caller applies the ordinary reflecting-wall term.
+FaceFlux received(const Cell& a,const Cell& b,double dry)
+{
+    const double sill=std::max({a.bed,b.bed,a.east});
+    if (a.solid || b.solid || (a.water.h<=sill-a.bed && b.water.h<=sill-b.bed)) return {};
+    State l{},r{};
+    face<false>(a,b,l,r,dry,1.);
+    return {r.h,r.qx,r.qy,true};
+}
 }
 
 bool Allocate(std::vector<Transfer>& jobs, const std::vector<double>& stock,
@@ -169,7 +180,24 @@ bool Flow::Step(double end, double minSignalSpeed)
                                 !std::isfinite(flux.normal) || !std::isfinite(flux.tangent))) return false;
         }
     }
-    double ax = nx>1 ? minSignalSpeed : 0, ay = ny>1 ? minSignalSpeed : 0;
+    const bool solveWest=!westGhost.empty();
+    const bool flowX=nx>1 || solveWest;
+    double ax = flowX ? minSignalSpeed : 0, ay = ny>1 ? minSignalSpeed : 0;
+    if (solveWest) {
+        if (!westFlux.empty() || westGhost.size()!=static_cast<std::size_t>(ny)) return false;
+        trialExchange.resize(ny);
+        for (std::size_t j=0;j<westGhost.size();++j) {
+            const auto& a=westGhost[j];
+            const auto& b=cells[j*nx];
+            if (!validCell(a) || !validCell(b)) return false;
+            const auto& w=a.water;
+            ax=std::max(ax,std::abs(speed(w.qx,w.h,dry))+std::sqrt(g*w.h));
+            const auto q=received(a,b,dry);
+            if (!std::isfinite(q.volume) || !std::isfinite(q.normal) || !std::isfinite(q.tangent)) return false;
+            trialExchange[j]=q;
+        }
+    }
+    const auto& inlet=solveWest?trialExchange:westFlux;
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
         const auto w = c.water;
@@ -178,7 +206,7 @@ bool Flow::Step(double end, double minSignalSpeed)
             return false;
         }
         const double wave = std::sqrt(g*w.h);
-        if (nx > 1) ax = std::max(ax, std::abs(speed(w.qx,w.h,dry))+wave);
+        if (flowX) ax = std::max(ax, std::abs(speed(w.qx,w.h,dry))+wave);
         if (ny > 1) ay = std::max(ay, std::abs(speed(w.qy,w.h,dry))+wave);
     }
     if (openEast) {
@@ -195,7 +223,7 @@ bool Flow::Step(double end, double minSignalSpeed)
         if (f.end > time) end = std::min(end, f.end);
         if (f.begin <= time && time < f.end) end = std::min(end, time+0.1);
     }
-    const double cfl = nx == 1 || ny == 1 ? 0.45 : 0.4;
+    const double cfl = !flowX || ny == 1 ? 0.45 : 0.4;
     double dt = end-time;
     if (ax+ay > 0) dt = std::min(dt, cfl*dx/(ax+ay));
     for (int attempt = 0; attempt < 12; ++attempt, dt *= 0.5) {
@@ -211,9 +239,9 @@ bool Flow::Step(double end, double minSignalSpeed)
                 auto& n = next[i];
                 const auto p = pressure(c.water.h);
                 if (x == 0) {
-                    if (westFlux.empty() || !westFlux[y].active) n.qx += k*p;
+                    if (inlet.empty() || !inlet[y].active) n.qx += k*p;
                     else {
-                        const auto& flux=westFlux[y];
+                        const auto& flux=inlet[y];
                         n.h += k*flux.volume;
                         n.qx += k*flux.normal;
                         n.qy += k*flux.tangent;
@@ -278,12 +306,10 @@ bool Flow::Step(double end, double minSignalSpeed)
             const auto i=j*nx+section;
             const auto& a=cells[i-1];
             const auto& b=cells[i];
-            const double sill=std::max({a.bed,b.bed,a.east});
-            const bool wet=a.water.h>sill-a.bed || b.water.h>sill-b.bed;
-            State l{},r{};
-            face<false>(a,b,l,r,dry,1.);
-            sectionFlux[j]=wet && !a.solid && !b.solid ? FaceFlux{r.h,r.qx,r.qy,true} : FaceFlux{};
+            sectionFlux[j]=received(a,b,dry);
         }
+        if (westGhost.empty()) exchange.clear();
+        else exchange.swap(trialExchange);
         lastDt=dt;
         for (std::size_t i = 0; i < next.size(); ++i) cells[i].water = next[i];
         added += incoming;

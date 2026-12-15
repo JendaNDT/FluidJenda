@@ -57,18 +57,23 @@ def validate_control(reference, cropped):
     return worst
 
 
-def journeys(paths):
+def journeys(paths, pairs=(('control', 'original'), ('control', 'shifted'), ('original', 'clock'),
+                           ('clock', 'shifted'), ('original', 'shifted')), *, sample_peaks=False):
     results, flags = [], {s: {} for s in STRIDES}
     for mode, folder in paths.items():
         for points, t in zip(tracks(folder/'wheels.csv', mode, area_only=True), DEPARTURES):
             values, stopped = channel_peak(points)
+            if sample_peaks:
+                for stride in STRIDES[1:]:
+                    sampled, _ = channel_peak(points[::stride])
+                    values[f'stride_{stride}_m'] = sampled['peak_m']
+                    values[f'stride_{stride}_step'] = sampled['peak_step']*stride
             results.append(dict(mode=mode, start_tick=t, **values))
             for s, flag in zip(STRIDES, stopped):
                 flags[s].setdefault(mode, {})[t] = flag
     reports = []
     for stride, picks in flags.items():
-        for a, b in [('control', 'original'), ('control', 'shifted'), ('original', 'clock'),
-                     ('clock', 'shifted'), ('original', 'shifted')]:
+        for a, b in pairs:
             reports.append(decisions(picks[a], picks[b], a+'_'+b, stride))
     return results, reports
 

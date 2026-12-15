@@ -290,6 +290,12 @@ button,select{touch-action:manipulation}
 #profileModes{background:none;padding:0;gap:6px}
 #profileModes button{border:1px solid var(--line)}
 #profileModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
+#cutEdge{width:100%;margin-bottom:8px;color:var(--sand)}
+#cutBudget .emphasis{background:#203d40}
+#cutBudget th:nth-child(2),#cutWindow th:nth-child(2){color:var(--mint)}
+#cutBudget th:last-child,#cutWindow th:last-child{color:var(--sand)}
+#cutBudget td{font-variant-numeric:tabular-nums}
+#cutBudgetNote{color:var(--text);margin-top:9px}
 #cutGraph{background:#0e1e24;border-radius:10px;padding-top:8px}
 #cutGraph .row{padding-inline:10px;font-size:12px}
 #cutLegend{display:flex;justify-content:center;gap:16px;font-size:13px;font-weight:650;margin-bottom:5px}
@@ -446,10 +452,11 @@ button,select{touch-action:manipulation}
  <div class="fordRanges" role="group" id="profileModes" aria-label="Měření v profilech">
   <button id="reachStandard" aria-pressed="true" aria-controls="reachStudy">Řezy údolím</button>
   <button id="reachShift" aria-pressed="false" aria-controls="cutStudy">Posun vstupu</button>
+  <button id="reachGhost" aria-pressed="false" aria-controls="cutStudy">Přítok</button>
  </div>
  <div id="cutStudy" hidden>
-  <div class="row"><div><strong>Vstup o 4 m dál</strong><br><small>Čas od průrvy</small></div>
-   <select id="cutTime" aria-label="Čas od průrvy při posunu vstupu"></select>
+  <div class="row"><div><strong id="cutHeading">Vstup o 4 m dál</strong><br><small>Čas od průrvy</small></div>
+   <select id="cutTime" aria-label="Čas od průrvy pro měření vstupu"></select>
   </div>
   <div class="fordRanges" id="cutRanges" role="group" aria-label="Část údolí">
    <button>Vstup</button><button>Zatáčka</button><button>Most</button><button>Celý tok</button>
@@ -465,25 +472,51 @@ button,select{touch-action:manipulation}
    <button id="cutNext" aria-label="O metr dál od hráze">+</button>
   </div>
   <div class="row"><output id="cutDistance" for="cutSlider"></output><small id="cutPlace"></small></div>
-  <table id="cutData" aria-label="Rozdíly při posunu vstupu">
+  <table id="cutData" aria-label="Hloubka a zásoba podle nastavení vstupu">
    <thead><tr><th>Síť</th><th>25 cm</th><th>12,5 cm</th><th>12,5 cm</th></tr></thead><tbody></tbody>
   </table>
   <p id="cutResult" role="status"></p>
   <details id="cutJourneys"><summary>Průjezdy objížďkou · limit 20 cm</summary>
+   <div id="cutSampling" hidden>
+    <div class="fordRanges" role="group" id="cutStrides" aria-label="Interval měření pod koly">
+     <button data-stride="1">2,5 ms</button><button data-stride="2">5 ms</button><button data-stride="4">10 ms</button>
+    </div>
+    <button id="cutEdge">Hraniční odjezd · 58,4 s</button>
+   </div>
    <div class="row"><label for="cutTick">Odjezd <b id="cutDeparture"></b></label><small>Maximum za 12 s</small></div>
    <div class="row tripSlider">
     <button id="cutEarlier" aria-label="Odjet o desetinu dříve">−</button>
     <input id="cutTick" type="range" min="540" max="600" value="576" aria-label="Čas odjezdu">
     <button id="cutLater" aria-label="Odjet o desetinu později">+</button>
    </div>
-   <table id="cutDrive" aria-label="Průjezd před posunem a po posunu">
+   <table id="cutDrive" aria-label="Průjezd podle nastavení vstupu">
     <thead><tr><th>Síť</th><th>25 cm</th><th>12,5 cm</th><th>12,5 cm</th></tr></thead><tbody></tbody>
    </table>
    <p class="small" id="cutClock"></p>
   </details>
+  <details id="cutWindow" hidden><summary>Průměrný rozdíl od 54 do 65 s</summary>
+   <table aria-label="Průměrná absolutní odchylka hloubky v milimetrech">
+    <thead><tr><th>Místo · mm</th><th>Pevný tok</th><th>Z buněk</th></tr></thead><tbody></tbody>
+   </table>
+   <p class="small">U každé měrky porovnáváme hloubku s výsledkem na síti 25 cm. Průměr počítáme ze 111 odečtů po 0,1 s bez ohledu na znaménko rozdílu.</p>
+  </details>
+  <details id="cutBudget" hidden><summary>Bilance vody a hybnosti za 72 s</summary>
+   <table aria-label="Bilance obou variant na síti 12,5 cm">
+    <thead><tr><th>12,5 cm</th><th>Pevný tok</th><th>Z buněk</th></tr></thead><tbody></tbody>
+   </table>
+   <p class="small" id="cutBudgetNote"></p>
+   <p class="small">Čistý přítok je rozdíl mezi vodou tekoucí dovnitř a zpět přes vstup. Rovná se součtu zásoby a odtoku na konci mapy. Zaokrouhlujeme až po výpočtu.</p>
+   <p class="small">Přenos hybnosti za jednotku hustoty uvádíme v m⁴/s. Směr x vede po proudu, y napříč. Pro bilanci používáme kontrolní přehrání pevného toku s kratšími kroky.</p>
+  </details>
   <details id="cutHow"><summary>Jak porovnání funguje</summary>
+   <div id="cutGhostHow" hidden>
+    <p class="small">Oba vstupy leží 4 m za hrází. Pevný tok přehrává záznam průtoku a hybnosti ze sítě 25 cm. Pomocné buňky přebírají stav vody těsně před vstupem. Výpočet toku pak zohledňuje i aktuální stav vody uvnitř výřezu. Voda se může vracet proti proudu.</p>
+    <p class="small">Graf porovnává hloubku od dna na straně pravé stopy vůči síti 25 cm. Zásoba je objem vody v metru za řezem. Menší rozdíl mezi sítěmi sám o sobě neurčuje přesnost výpočtu.</p>
+   </div>
+   <div id="cutShiftHow">
    <p class="small">Oba výpočty na síti 25 cm dávají v překryvu stejné hloubky. Graf ukazuje, o kolik se od nich liší jemná síť. Vzdálenost měříme od hráze v ose x. Posunutá síť začíná o 4 m dál, proto vlevo chybí její hodnoty.</p>
    <p class="small">Hloubku odečítáme od dna na straně pravé stopy. Zásoba je objem vody v metru za řezem. Vstup přehrává tok vody a hybnosti ze sítě 25 cm. U suchých buněk může část zpětného toku převzít sousední buňka.</p>
+   </div>
    <p class="small">Čas v grafu a odjezd vozu se nastavují zvlášť. O jízdě rozhoduje největší hloubka nad mostovkou pod kterýmkoli kolem za celou trasu.</p>
   </details>
  </div>
@@ -1141,14 +1174,14 @@ __FORD_SCRIPT__
 function setupComparison(module){
  const study=setupFord(module),departures=setupDepartures(),bypass=setupBypass();
  const profiles=setupProfiles(),shift=setupShift();
- function selectProfiles(moved){
-  by('reachStudy').hidden=moved;by('cutStudy').hidden=!moved;
-  by('reachStandard').setAttribute('aria-pressed',!moved);
-  by('reachShift').setAttribute('aria-pressed',moved);
-  if(moved)shift.show();else profiles.show()
+ const profileModes=['reachStandard','reachShift','reachGhost'];
+ function selectProfiles(id){
+  const standard=id==='reachStandard';
+  by('reachStudy').hidden=!standard;by('cutStudy').hidden=standard;
+  profileModes.forEach(key=>by(key).setAttribute('aria-pressed',key===id));
+  if(standard)profiles.show();else shift.show(id==='reachGhost')
  }
- by('reachStandard').onclick=()=>selectProfiles(false);
- by('reachShift').onclick=()=>selectProfiles(true);
+ profileModes.forEach(id=>by(id).onclick=()=>selectProfiles(id));
  function view(mode){
   const showJourneys=mode==='journeys',showBypass=mode==='bypass',showProfiles=mode==='profiles';
   by('profileStudy').hidden=!showProfiles;
@@ -1163,7 +1196,7 @@ function setupComparison(module){
   by('sampleRoad').parentElement.classList.toggle('departures',showJourneys);
   by('showStatus').setAttribute('aria-pressed',mode==='status');
   by('showDepartures').setAttribute('aria-pressed',showJourneys);
-  if(showProfiles)selectProfiles(false);
+  if(showProfiles)selectProfiles('reachStandard');
   else if(showBypass)bypass.show(fromBreach?Number(by('gridTick').value):576);
   else if(showJourneys)departures.select();
   else compareGrids()
@@ -1186,8 +1219,8 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(location.hash==='#posun'){
-  open(false);view('profiles');selectProfiles(true)
+ if(location.hash==='#posun'||location.hash==='#pritok'){
+  open(false);view('profiles');selectProfiles(location.hash==='#pritok'?'reachGhost':'reachShift')
  }else if(location.hash==='#profily'){
   open(false);view('profiles')
  }else if(location.hash==='#vlna'){

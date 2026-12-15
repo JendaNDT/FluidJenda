@@ -22,6 +22,8 @@ V **Porovnat sítě → Údolí → Profily** vyber **61,1 s** a **Max. rozdíl*
 
 V **Profilech → Posun vstupu** (odkaz s koncovkou `#posun`) porovnej odchylku na vstupu a o metr dál. Klepni na **Most** a rozbal **Průjezdy objížďkou**. [Posun o čtyři metry](docs/protokoly/E04-posun-vstupu.md) změnil výsledek jediného odjezdu v 58,9 s.
 
+V **Porovnat sítě → Údolí → Profily → Přítok** (odkaz s koncovkou `#pritok`) porovnej pevný tok s [výpočtem pomocí vnějších buněk](docs/protokoly/E04-pomocne-bunky.md). Rozbal **Průjezdy objížďkou**, zvol **Hraniční odjezd · 58,4 s** a přepni z 2,5 na 10 ms. Řidší měření pod koly mine krátké překročení limitu 20 cm.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

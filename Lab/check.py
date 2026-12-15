@@ -569,6 +569,45 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.is_hidden('#cutStudy') and page.is_visible('#reachStudy')
     page.tap('#dismiss')
     page.goto('about:blank')
+    page.goto(url+'#pritok')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#cutStudy') and page.get_attribute('#reachGhost', 'aria-pressed') == 'true'
+    assert page.get_attribute('#cutSlider', 'min') == '4' and page.is_disabled('#cutPrev')
+    assert '+219,42' in page.inner_text('#cutData') and '+3,04' in page.inner_text('#cutData')
+    assert page.locator('#cutTime option').count() == 13
+    page.tap('#cutNext')
+    assert '+4,26' in page.inner_text('#cutData') and 'zvětšil' in page.inner_text('#cutResult')
+    page.locator('#cutRanges button').nth(2).tap()
+    assert '+5,25' in page.inner_text('#cutData') and 'zmenšil' in page.inner_text('#cutResult')
+    page.tap('#cutJourneys summary')
+    page.locator('#cutDrive button').nth(1).tap()
+    assert page.input_value('#cutTick') == '590'
+    page.tap('#cutEarlier')
+    assert '20,014' in page.inner_text('#cutDrive')
+    page.tap('#cutEdge')
+    assert page.input_value('#cutTick') == '584' and '20,0017' in page.inner_text('#cutDrive')
+    assert page.locator('#cutDrive .stop').count() == 2
+    page.locator('#cutStrides button').nth(1).tap()
+    assert '20,0002' in page.inner_text('#cutDrive') and page.locator('#cutDrive .stop').count() == 2
+    page.locator('#cutStrides button').last.tap()
+    assert '19,9972' in page.inner_text('#cutDrive') and page.locator('#cutDrive .stop').count() == 1
+    assert page.input_value('#cutTick') == '584' and page.input_value('#cutSlider') == '65'
+    page.tap('#cutWindow summary')
+    assert '225,19' in page.inner_text('#cutWindow') and '3,19' in page.inner_text('#cutWindow')
+    page.tap('#cutBudget summary')
+    assert page.locator('#cutBudget tbody tr').count() == 7
+    assert '1846,351' in ''.join(page.inner_text('#cutBudget tr.emphasis').split())
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.tap('#cutHow summary')
+    assert page.is_visible('#cutGhostHow') and page.is_hidden('#cutShiftHow')
+    page.tap('#reachShift')
+    assert page.is_hidden('#cutBudget') and page.get_attribute('#cutSlider', 'min') == '0'
+    assert '-5,44' in page.inner_text('#cutData')
+    page.tap('#reachGhost')
+    assert page.is_visible('#cutBudget') and page.is_hidden('#cutBudget table')
+    assert page.locator('#cutTime option').count() == 13 and page.is_disabled('#cutPrev')
+    page.tap('#dismiss')
+    page.goto('about:blank')
     page.goto(url+'#vlna')
     page.wait_for_selector('body[data-ready="true"]')
     assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
@@ -592,4 +631,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, culvert, storage, files, touch and layout')

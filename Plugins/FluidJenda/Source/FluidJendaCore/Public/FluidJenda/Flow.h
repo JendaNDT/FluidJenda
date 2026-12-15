@@ -50,6 +50,12 @@ public:
     // Optional on the 2D Step path. Resize to ny to prescribe the west edge
     // or to sample the receiving side of section on each accepted step.
     std::vector<FaceFlux> westFlux, sectionFlux;
+    // Alternative west boundary for Step: one exterior cell per row.
+    // Held fixed until the caller updates it; never part of Volume().
+    // Cannot be combined with prescribed westFlux. The accepted exchange
+    // uses the same convention as sectionFlux and excludes wall reactions.
+    std::vector<Cell> westGhost;
+    const std::vector<FaceFlux>& WestExchange() const { return exchange; }
     double lastDt = 0;
     double time = 0, added = 0, lost = 0;
     double roughness = 0, dry = 1.e-10;
@@ -73,5 +79,6 @@ public:
     bool StepMuscl(double end);
 private:
     std::vector<State> next;
+    std::vector<FaceFlux> trialExchange, exchange;
 };
 }
