@@ -693,6 +693,49 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.is_visible('#placeHelp') and page.is_hidden('#joinHelp')
     page.tap('#dismiss')
     page.goto('about:blank')
+    page.goto(url+'#reference')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.input_value('#joinCase') == 'uniform' and page.is_visible('#refBand')
+    assert page.input_value('#joinStart') == '578' and page.is_hidden('#joinClock')
+    assert page.locator('#refTracks .refLine i').count() == 183
+    assert page.locator('#refTracks .mark').count() == 3
+    assert page.evaluate('''() => Array.from(by('refTracks').children).filter(r=>r.childElementCount)
+        .every(r=>r.children.length===61 && Array.from(r.children).every((c,j)=>
+          c.offsetWidth>1 && (!j || c.getBoundingClientRect().x>r.children[j-1].getBoundingClientRect().x)))''')
+    assert '20,9571' in page.inner_text('#joinTrips') and '56 / 61' in page.inner_text('#joinTrips')
+    assert '44 / 61' in page.inner_text('#joinTrips') and '12 sporných' in page.inner_text('#joinDiff')
+    assert 'dalších 5' in page.inner_text('#joinDiff')
+    page.tap('#refNext')
+    assert page.input_value('#joinStart') == '579'
+    page.locator('#refTracks .refLine').first.locator('i').nth(50).tap()
+    assert page.input_value('#joinStart') == '590'
+    assert page.locator('#joinTrips .pass').count() == 2 and '3,187 mm' in page.inner_text('#joinMargin')
+    page.tap('#joinFirst')
+    assert page.input_value('#joinStart') == '595' and '0,257 mm' in page.inner_text('#joinMargin')
+    assert page.locator('#joinTrips .pass').count() == 3
+    page.tap('#joinEarlier')
+    assert '20,0487' in page.inner_text('#joinTrips')
+    page.select_option('#joinSample', '2')
+    assert '20,0432' in page.inner_text('#joinTrips')
+    page.tap('#refNext')
+    assert page.input_value('#joinStart') == '578'
+    page.tap('#joinPanels [aria-controls="joinGauges"]')
+    assert page.input_value('#joinTick') == '611' and '86,06' in page.inner_text('#joinGauges')
+    assert '−1,65 mm' in page.inner_text('#joinDelta') and '−9,34 mm' in page.inner_text('#joinDelta')
+    page.locator('#joinTimes button').last.tap()
+    page.tap('#joinPanels [aria-controls="joinVolume"]')
+    assert '1357,40' in ''.join(page.inner_text('#joinVolume').split())
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.tap('#joinHow summary')
+    assert page.is_visible('#refHelp') and page.is_hidden('#placeHelp') and page.is_hidden('#joinHelp')
+    page.select_option('#joinCase', 'local')
+    assert page.is_visible('#placePerf') and page.is_hidden('#refBand')
+    page.select_option('#joinCase', 'uniform')
+    assert page.is_visible('#refBand') and page.is_hidden('#placePerf')
+    page.select_option('#joinCase', 'mixed')
+    assert page.is_visible('#joinFlow') and page.is_hidden('#refNext') and page.is_hidden('#refHelp')
+    page.tap('#dismiss')
+    page.goto('about:blank')
     page.goto(url+'#vlna')
     page.wait_for_selector('body[data-ready="true"]')
     assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
@@ -716,4 +759,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, coupled grids, paired placement, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, ghost cells, coupled grids, paired placement, uniform reference, culvert, storage, files, touch and layout')

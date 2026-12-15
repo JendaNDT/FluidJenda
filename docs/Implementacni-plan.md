@@ -202,7 +202,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Obousměrné propojení sítí](protokoly/E04-spojeni-siti.md)** · Na 25 cm se rozdělené Údolí při všech 721 odečtech přesně shodovalo s celkem. Po zjemnění od 4 m za hrází na 12,5 cm zůstala zachovaná bilance. První úspěšný odjezd se posunul z 57,6 na 59,0 s. Liší se 14 z 61 jízd.
 
-**[Poloha jemné sítě](protokoly/E04-poloha-site.md)** · Posun rozhraní ze 4 na 48 m za hrází snížil počet buněk o 33,7 % a dobu výpočtu o 37,7 %. Bilance zůstala zachovaná. Nízký vůz projel poprvé při odjezdu v 57,8 s místo 59,0 s. Před změnou herního nastavení ověřit 12 rozdílných jízd proti souvislé síti 12,5 cm se stejným dnem i v nádrži.
+**[Poloha jemné sítě](protokoly/E04-poloha-site.md)** · Posun rozhraní ze 4 na 48 m za hrází snížil počet buněk o 33,7 % a dobu výpočtu o 37,7 %. Bilance zůstala zachovaná. Nízký vůz projel poprvé při odjezdu v 57,8 s místo 59,0 s.
+
+**[Reference se stejným dnem v celé mapě](protokoly/E04-reference.md)** · Na souvislé síti 12,5 cm vůz poprvé projel při odjezdu v 59,5 s. Zjemnění od 4 m za hrází se s referencí shodlo u 56 z 61 jízd a zjemnění od 48 m u 44. V časech 59,0–59,4 s obě varianty umožnily průjezd předčasně. Prověřit přínos posunu jemné sítě na 4 m před hráz.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

@@ -85,6 +85,13 @@ if(BUILD_TESTING)
     add_executable(CoupledTests Tests/Core/CoupledTests.cpp)
     target_link_libraries(CoupledTests PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Coupled COMMAND CoupledTests)
+    add_executable(UniformTests Tests/Core/UniformTests.cpp Lab/Valley.cpp)
+    target_include_directories(UniformTests PRIVATE Lab Tests/Reference)
+    target_link_libraries(UniformTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Uniform COMMAND UniformTests)
+    add_executable(UniformRuns EXCLUDE_FROM_ALL Tests/Reference/UniformRuns.cpp Lab/Valley.cpp)
+    target_include_directories(UniformRuns PRIVATE Lab)
+    target_link_libraries(UniformRuns PRIVATE FluidJendaCore)
     add_executable(CoupledRuns EXCLUDE_FROM_ALL Tests/Reference/CoupledRuns.cpp Lab/Valley.cpp)
     target_include_directories(CoupledRuns PRIVATE Lab)
     target_link_libraries(CoupledRuns PRIVATE FluidJendaCore)
@@ -147,6 +154,13 @@ if(BUILD_TESTING)
             COMMAND $<TARGET_FILE:CoupledRuns> paired "${placement_root}"
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ComparePlacement.py"
                     "${placement_root}" --out "${placement_root}/report" --check
+            USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.UniformAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/UniformTests.py")
+        add_custom_target(CheckUniform
+            COMMAND $<TARGET_FILE:UniformRuns> "${placement_root}/uniform"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareUniform.py"
+                    "${placement_root}/uniform" --out "${placement_root}/report" --check
             USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives

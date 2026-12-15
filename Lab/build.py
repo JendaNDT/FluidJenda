@@ -324,7 +324,9 @@ def coupled_data():
             series.append(values)
     if any(len(depths[m]) != 721 or len(peaks[m]) != 61 for m in modes):
         raise ValueError('Incomplete coupled measurements')
-    placement = placement_data(folder, peaks, volumes['mixed'][0][0])
+    initial = volumes['mixed'][0][0]
+    placement = placement_data(folder, peaks, initial)
+    uniform_data(folder, placement, peaks, initial)
     return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks, placement=placement),
                       allow_nan=False, separators=(',', ':'))
 
@@ -372,6 +374,30 @@ def placement_data(folder, peaks, initial):
     if any(len(s['seconds']) != 72 for s in stats.values()):
         raise ValueError('Incomplete paired benchmark')
     return dict(series=series, stats=stats)
+
+
+def uniform_data(folder, placement, peaks, initial):
+    """Add the single-grid run to the same section and wheel comparisons."""
+    series = placement['series']['uniform'] = []
+    with (folder/'UniformGauge.csv').open(encoding='utf-8', newline='') as source:
+        for tick, record in enumerate(csv.DictReader(source)):
+            up, net, down, lost = (float(record[k+'_m3']) for k in ('up', 'net', 'down', 'lost'))
+            depths = [round(float(record[f'x{x}_m']), 8) for x in (84, 85, 90, 101)]
+            if (int(record['tick']) != tick or min(up, down, lost, *depths) < 0 or
+                    max(abs(up+net-initial), abs(down+lost-net)) > 1e-5):
+                raise ValueError('Invalid uniform gauge')
+            series.append([round(v, 6) for v in (up, net, down, lost)]+depths)
+    samples = peaks['uniform'] = []
+    with (folder/'UniformPeaks.csv').open(encoding='utf-8', newline='') as source:
+        for record in csv.DictReader(source):
+            values = [float(record[key]) for key in ('peak_m', 'stride_2_m', 'stride_4_m')]
+            if (record['mode'] != 'uniform' or int(record['start_tick']) != 540+len(samples) or
+                    not 0 <= values[2] <= values[1] <= values[0] or
+                    (values[0] >= .2) != (int(record['hit_step']) >= 0)):
+                raise ValueError('Invalid uniform drive')
+            samples.append(values)
+    if len(samples) != 61 or len(series) != 721:
+        raise ValueError('Missing uniform results')
 
 
 out = root / 'build/web'

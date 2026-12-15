@@ -291,6 +291,25 @@ button,select{touch-action:manipulation}
 #profileModes button{border:1px solid var(--line)}
 #profileModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
 #joinStudy{font-variant-numeric:tabular-nums}
+#refBand{margin:8px 0;background:#0d1e23;border-radius:12px;padding:10px 12px;font-size:13px}
+#refBand .row{margin-bottom:8px}
+#refBand .key{font-size:12px;white-space:nowrap;color:var(--muted)}
+#refBand .key:before{display:inline-block;content:"";width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--mint)}
+#refBand .key.halt:before{background:var(--alert)}
+#refTracks{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px 8px}
+#refTracks b{font-size:12px}
+#refTracks .refLine{display:flex;height:15px;position:relative;cursor:pointer;touch-action:manipulation}
+#refTracks .refLine i{display:block;flex:1;background:var(--mint);border-right:1px solid #0d1e23}
+#refTracks .refLine i.halt{background:var(--alert)}
+#refTracks .refLine i.mark{position:relative;outline:2px solid white;outline-offset:0}
+#refAxis{margin:4px 0 0 50px;display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+#refHeader{margin:6px 0 0}
+#refNext{width:100%;margin-bottom:8px;color:var(--sand)}
+#joinStudy.reference .emphasis{color:var(--mint)}
+#joinStudy.reference tr>*:last-child{background-color:#204043}
+#joinStudy.reference th:last-child{color:var(--mint)}
+#joinStudy.reference td{padding-inline:3px}
+@media(max-width:355px){#joinStudy.reference td{padding-inline:1px}#refBand{padding:9px}}
 #joinStudy [hidden]{display:none}
 #placeMap,#placeBars{border-radius:12px;background:#0d1e23;padding:10px 12px;margin:8px 0}
 #placeMap .row,#placeBars .row,#placeTime{font-size:13px}
@@ -497,11 +516,12 @@ button,select{touch-action:manipulation}
   <button id="reachJoin" aria-pressed="false" aria-controls="joinStudy">Spojení</button>
  </div>
  <div id="joinStudy" hidden>
-  <div class="row"><strong>Propojené sítě</strong>
+  <div class="row"><strong id="joinTitle">Propojené sítě</strong>
    <select id="joinCase" aria-label="Porovnání propojených sítí">
-    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option>
+    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option><option value="uniform">Reference</option>
    </select>
   </div>
+  <p id="refHeader" class="small" hidden>Zjemnění od 4 m a 48 m za hrází porovnáváme s celou mapou na 12,5 cm včetně nádrže.</p>
   <div id="placeMap" hidden>
    <div class="row"><span><i class="legendKey"></i>25 cm</span><strong>Od hráze · 92 m</strong><span><i class="legendKey"></i>12,5 cm</span></div>
    <div class="strip"><b>4 m</b><div><i style="width:calc(100% * 4 / 92)"></i></div></div>
@@ -567,6 +587,11 @@ button,select{touch-action:manipulation}
      <option value="0">2,5 ms</option><option value="1">5 ms</option><option value="2">10 ms</option>
     </select>
    </div>
+   <div id="refBand" hidden>
+    <div class="row"><strong>61 odjezdů</strong><span class="key halt">Zastaví</span><span class="key">Projede</span></div>
+    <div id="refTracks" aria-hidden="true"></div>
+    <div id="refAxis" aria-hidden="true"><span>54 s</span><span>56 s</span><span>58 s</span><span>60 s</span></div>
+   </div>
    <div class="row tripSlider">
     <button id="joinEarlier" aria-label="Odjet o desetinu dříve">−</button>
     <input id="joinStart" type="range" min="540" max="600" step="1" value="590" aria-label="Čas odjezdu">
@@ -574,10 +599,16 @@ button,select{touch-action:manipulation}
    </div>
    <table aria-label="Maximální hloubka nad mostovkou a průjezd nízkého vozu"></table>
    <p id="joinMargin" role="status"></p>
+   <button id="refNext" hidden>Další neshoda</button>
    <button id="joinFirst">První průjezd s propojením</button>
    <p class="small" id="joinDiff"></p>
   </div>
   <details id="joinHow"><summary>Jak číst měření</summary>
+   <div id="refHelp" hidden>
+    <p class="small">Celá mapa má 524 288 buněk. Každá čtveřice přebírá dno, počáteční hladinu a polohu hran původní buňky 25 cm. Hráz se otevírá ve stejných úsecích. Výpočet na jedné síti slouží ke srovnání. Přesnost vůči skutečnému proudění zatím neznáme.</p>
+    <p class="small">Klepni na proužek odjezdů nebo použij posuvník. Bílá značka ukazuje vybraný odjezd. Shoda počítá stejné výsledky jako ve sloupci Celá při zvoleném intervalu odečtu. Nízký vůz zastaví při 20 cm vody nad mostovkou pod kterýmkoli kolem.</p>
+    <p class="small">Hloubky v pravé stopě se měří od dna, mostovka je 65 cm nad ním. Bilance vždy dělí údolí v řezu 48 m za hrází. V horní části je i nádrž.</p>
+   </div>
    <div id="placeHelp" hidden>
     <p class="small">V Hloubkách porovnej příchod vlny v 17,5 s s ústupem v 61,1 s. U mostu se hloubka měří ode dna. Mostovka leží 65 cm nad ním.</p>
     <p class="small">Bílá čára označuje začátek jemné sítě 4 nebo 48 m za hrází. Zatáčka leží v 54 m a most v 65 m. Oba výpočty zahrnují nádrž a stejné dno.</p>
@@ -1360,9 +1391,10 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(location.hash==='#spojeni'||location.hash==='#zjemneni'){
+ if(['#spojeni','#zjemneni','#reference'].includes(location.hash)){
   open(false);view('profiles');selectProfiles('reachJoin');
-  if(location.hash==='#zjemneni')join.placement()
+  if(location.hash==='#zjemneni')join.placement();
+  if(location.hash==='#reference')join.reference()
  }else if(location.hash==='#posun'||location.hash==='#pritok'){
   open(false);view('profiles');selectProfiles(location.hash==='#pritok'?'reachGhost':'reachShift')
  }else if(location.hash==='#profily'){

@@ -87,6 +87,6 @@ ctest --test-dir build/core -C Release -R 'FluidJenda.(Shift|Placement)' --outpu
 cmake --build build/core --config Release --target CheckPlacement
 ```
 
-## Další krok
+## Navazující měření
 
-Porovnat obě varianty s celým údolím na 12,5 cm bez vnitřního rozhraní. Převzít původní výšky dna i v nádrži, počáteční hladinu a průběh otevírání jednotlivých úseků hráze. Znovu vyhodnotit všech 61 jízd, zejména 12 sporných odjezdů. Tím získáme podklad pro volbu levnějšího rozložení sítě.
+[Celé Údolí na jedné síti se shodným dnem](E04-reference.md) potvrdilo výsledek varianty od 4 m ve všech 12 sporných jízdách. U dalších pěti odjezdů od 59,0 do 59,4 s pustily vůz obě smíšené sítě. Na referenční síti vůz při těchto odjezdech zastavil.
