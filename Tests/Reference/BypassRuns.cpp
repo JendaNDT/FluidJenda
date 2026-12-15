@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <string_view>
 
 namespace
 {
@@ -18,13 +19,37 @@ struct Journey {
     std::vector<Sample> samples;
 };
 
-bool run(Valley& valley,const std::filesystem::path& folder)
+// The front right wheel at the fine-grid peak in the original experiment.
+// Sample the same physical square on every tick, even before the wave arrives.
+bool gauge(const Valley& v,std::ostream& out)
+{
+    const auto& f=v.field;
+    if (f.dx!=.125) return false;
+    double bed=0,h=0;
+    for (int j:{186,187}) for (int i:{808,809}) {
+        const auto& c=f.cells[j*f.nx+i]; // [101,101.25) x [23.25,23.5)
+        bed+=.25*c.bed;
+        h+=.25*c.water.h;
+    }
+    out << v.tick << ',' << f.steps << ',' << f.retries << ',' << v.initial << ','
+        << f.Volume() << ',' << f.lost << ',' << f.crossed << ',' << bed << ',' << h << '\n';
+    if (v.tick%50==0) out.flush();
+    return out.good();
+}
+
+bool run(Valley& valley,const std::filesystem::path& folder,std::ostream* wave=nullptr)
 {
     const auto& water=valley.field;
     if (valley.breachStart!=0 || valley.roadCm!=0 || valley.tick>First) return false;
+    if (wave) {
+        *wave << std::setprecision(17)
+              << "tick,steps,retries,initial_m3,stored_m3,lost_m3,crossed_m3,bed_m,depth_m\n";
+        if (!gauge(valley,*wave)) return false;
+    }
     const auto advance=[&](const Valley::Observer& observe) {
         if (!valley.Tick(observe) || water.time!=valley.tick*.1 ||
             !(std::abs(water.Volume()+water.lost-valley.initial)<1e-7)) return false;
+        if (wave && !gauge(valley,*wave)) return false;
         if (valley.tick%50==0)
             std::cerr << water.dx << " m: " << valley.tick/10 << " s, " << water.steps << " steps\n";
         return true;
@@ -99,8 +124,21 @@ bool run(Valley& valley,const std::filesystem::path& folder)
 
 int main(int argc,char** argv)
 {
-    if (argc!=2) {
-        std::cerr << "Usage: BypassRuns output-directory\n";
+    if (argc==4 && std::string_view(argv[1])=="--bed") {
+        const std::string_view mode=argv[2];
+        if (mode!="parent" && mode!="fine") return 2;
+        const auto folder=std::filesystem::path(argv[3])/argv[2];
+        std::filesystem::create_directories(folder);
+        std::ofstream wave(folder/"wave.csv");
+        Valley v(8);
+        if (!wave || (mode=="parent" && !InheritBed(v))) return 1;
+        v.Breach();
+        if (!run(v,folder,&wave)) return 1;
+        wave.flush();
+        return wave.good()?0:1;
+    }
+    if (argc!=2 || std::string_view(argv[1])=="--bed") {
+        std::cerr << "Usage: BypassRuns [--bed fine|parent] output-directory\n";
         return 2;
     }
     std::filesystem::create_directories(argv[1]);

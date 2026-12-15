@@ -143,22 +143,34 @@ def reliability_data():
 def bypass_data():
     """Only peaks and simultaneous samples are needed on the phone."""
     cases = {m: {g: [] for g in (250, 125)} for m in ('cell', 'linear', 'area')}
-    path = root/'Tests/Reference/BypassPeaks.csv'
-    with path.open(encoding='utf-8', newline='') as source:
-        for row in csv.DictReader(source):
-            series = cases[row['method']][int(row['grid_mm'])]
-            if int(row['start_tick']) != 540+len(series):
-                raise ValueError('Missing or duplicated bypass run')
-            peaks = [float(row[w+'_m']) for w in ('fl', 'fr', 'rl', 'rr')]
-            matched = [float(row['matched_'+w+'_m']) for w in ('fl', 'fr', 'rl', 'rr')]
-            step, hit = int(row['peak_step']), int(row['hit_step'])
-            if not (all(0 <= v <= h < 100 for v, h in zip(matched, peaks))
-                    and 0 <= step <= 4800 and -1 <= hit <= step
-                    and (hit >= 0) == (max(peaks) >= .2)
-                    and peaks[int(row['wheel'])] == max(peaks) == float(row['peak_m'])):
-                raise ValueError('Inconsistent bypass peak')
-            series.append(dict(peak=peaks, matched=matched, step=step, hit=hit,
-                               anchor=int(row['matched_step'])))
+    cases['bed'] = {250: [], 125: cases['area'][125]}
+    # The two keys in bed mode identify the terrain, not the water cells.
+    for file in ('BypassPeaks', 'ValleyBedPeaks'):
+        path = root/'Tests/Reference'/(file+'.csv')
+        with path.open(encoding='utf-8', newline='') as source:
+            for row in csv.DictReader(source):
+                if file == 'ValleyBedPeaks':
+                    if row['method'] != 'area':
+                        continue
+                    series = cases['bed'][250]
+                    index = len(series)
+                    for grid, name in [(250, 'coarse'), (125, 'fine')]:
+                        if abs(max(cases['area'][grid][index]['peak'])-float(row[name+'_peak_m'])) > 1e-7:
+                            raise ValueError('Bypass reference changed during terrain comparison')
+                else:
+                    series = cases[row['method']][int(row['grid_mm'])]
+                if int(row['start_tick']) != 540+len(series):
+                    raise ValueError('Missing or duplicated bypass run')
+                peaks = [float(row[w+'_m']) for w in ('fl', 'fr', 'rl', 'rr')]
+                matched = [float(row['matched_'+w+'_m']) for w in ('fl', 'fr', 'rl', 'rr')]
+                step, hit = int(row['peak_step']), int(row['hit_step'])
+                if not (all(0 <= v <= h < 100 for v, h in zip(matched, peaks))
+                        and 0 <= step <= 4800 and -1 <= hit <= step
+                        and (hit >= 0) == (max(peaks) >= .2)
+                        and peaks[int(row['wheel'])] == max(peaks) == float(row['peak_m'])):
+                    raise ValueError('Inconsistent bypass peak')
+                series.append(dict(peak=peaks, matched=matched, step=step, hit=hit,
+                                   anchor=int(row['matched_step'])))
     for grids in cases.values():
         for series in grids.values():
             if len(series) != 61 or any(r['anchor'] != ref['step']
@@ -166,7 +178,17 @@ def bypass_data():
                 raise ValueError('Mismatched bypass sample time')
     if cases['cell'][250] != cases['area'][250]:
         raise ValueError('Inconsistent 25 cm area')
-    return json.dumps(cases, allow_nan=False, separators=(',', ':'))
+    del cases['bed'][125]  # reuse the fine run in the browser too
+    wave = []
+    with (root/'Tests/Reference/ValleyBedGauge.csv').open(encoding='utf-8', newline='') as source:
+        for row in csv.DictReader(source):
+            depths = [float(row[key+'_m']) for key in ('parent', 'fine')]
+            if int(row['tick']) != len(wave) or not all(0 <= h < 100 for h in depths):
+                raise ValueError('Invalid bypass wave')
+            wave.append([round(max(0, h-.65)*100000) for h in depths])
+    if len(wave) != 721:
+        raise ValueError('Incomplete wave')
+    return json.dumps(dict(runs=cases, wave=wave), allow_nan=False, separators=(',', ':'))
 
 
 out = root / 'build/web'

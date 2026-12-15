@@ -1,0 +1,4 @@
+method,departures,coarse_pass_s,parent_pass_s,fine_pass_s,original,original_s,resolved,resolved_s,remaining,remaining_s,new,new_s,changed_by_bed,changed_by_bed_s
+cell,61,57.6-60.0,60.0-60.0,59.8-60.0,22,57.6-59.7,0,,22,57.6-59.7,2,59.8-59.9,2,59.8-59.9
+linear,61,57.1-60.0,59.8-60.0,59.7-60.0,26,57.1-59.6,0,,26,57.1-59.6,1,59.7-59.7,1,59.7-59.7
+area,61,57.6-60.0,59.8-60.0,59.3-60.0,17,57.6-59.2,0,,17,57.6-59.2,5,59.3-59.7,5,59.3-59.7

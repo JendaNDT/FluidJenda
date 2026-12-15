@@ -11,6 +11,25 @@ constexpr double Deck=.65;
 using Reading=std::array<double,3>; // cell, bilinear depth, aligned 25 cm area
 using Sample=std::array<Reading,4>; // FL, FR, RL, RR
 
+// Only alter the initially dry reach downstream of the dam. Keep the
+// reservoir, crest faces and breach schedule on the original fine grid.
+inline bool InheritBed(Lab::Valley& v)
+{
+    auto& f=v.field;
+    if (f.dx!=.125 || f.section!=288 || f.time!=0 || v.tick || v.roadCm ||
+        v.culvert || v.breachStart>=0) return false;
+    for (int j=0;j<f.ny;++j) for (int i=f.section;i<f.nx;++i) {
+        const auto& c=f.cells[j*f.nx+i];
+        if (c.solid || c.water.h!=0 || c.water.qx!=0 || c.water.qy!=0) return false;
+    }
+    for (int j=0;j<f.ny;j+=2) for (int i=f.section;i<f.nx;i+=2) {
+        const double bed=Lab::RiverBed((i+1)*f.dx,(j+1)*f.dx);
+        for (int dj=0;dj<2;++dj) for (int di=0;di<2;++di)
+            f.cells[(j+dj)*f.nx+i+di].bed=bed;
+    }
+    return true;
+}
+
 // Retain the two metres around the vehicle, not a second full valley.
 struct Strip {
     int res=0;

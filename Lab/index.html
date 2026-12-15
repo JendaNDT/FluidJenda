@@ -263,6 +263,16 @@ button,select{touch-action:manipulation}
 #bypassWheels th,#bypassWheels td{padding-inline:3px}
 #bypassMoment{margin:8px 0}
 #bypassStudy [hidden]{display:none}
+#bpStudyModes{background:none;padding:0;gap:6px;margin-block:8px}
+#bpStudyModes button{border:1px solid var(--line);background:transparent}
+#bpStudyModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
+#bpReference{font-size:13px;border-left:3px solid var(--sand);padding-left:9px;margin:12px 0}
+#bpWave{border-top:1px solid var(--line);margin-top:12px}
+#bpWave summary{min-height:44px;padding-block:12px;color:var(--mint);font-weight:600;cursor:pointer}
+#bpWavePlot{width:100%;display:block;background:#0e1e24;border-radius:10px;touch-action:pan-y}
+#bpWaveTick{width:100%;margin:0;min-width:0;height:44px;accent-color:var(--mint)}
+#bpWaveValues{font-size:14px}
+#bpWaveValues b{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -387,6 +397,10 @@ button,select{touch-action:manipulation}
 </div>
 <div id="bypassStudy" hidden>
  <div class="row"><strong>Průrva · Objížďka C</strong><span class="small">Nízký vůz · 20 cm</span></div>
+ <div class="fordRanges" role="group" id="bpStudyModes" aria-label="Co porovnat na objížďce">
+  <button id="bpSampling" aria-pressed="true">Odečet pod koly</button>
+  <button id="bpTerrain" aria-pressed="false">Rozlišení dna</button>
+ </div>
  <div id="bypassMethods" class="fordRanges" role="group" aria-label="Způsob měření vody nad mostovkou">
   <button data-method="cell" aria-pressed="true">Buňka</button>
   <button data-method="linear" aria-pressed="false">Interpolace</button>
@@ -401,7 +415,7 @@ button,select{touch-action:manipulation}
   <button id="bypassLater" aria-label="Na objížďku o 0,1 s později">+</button>
  </div>
  <table id="bypassSummary" aria-label="Porovnání průjezdnosti na objížďce">
-  <thead><tr><th>Buňka</th><th><span class="key"></span>25 cm</th><th><span class="key fine"></span>12,5 cm</th></tr></thead>
+  <thead><tr><th id="bpHeading">Buňka</th><th><span class="key"></span>25 cm</th><th><span class="key fine"></span>12,5 cm</th></tr></thead>
   <tbody>
    <tr><th scope="row">Maximum</th><td id="bpMax250"></td><td id="bpMax125"></td></tr>
    <tr><th scope="row">Výsledek</th><td id="bpPass250"></td><td id="bpPass125"></td></tr>
@@ -409,6 +423,23 @@ button,select{touch-action:manipulation}
   </tbody>
  </table>
  <p id="bypassDelta" class="note" role="status"></p>
+ <p id="bpReference" hidden></p>
+ <details id="bpWave" hidden>
+  <summary>Průběh vlny na objížďce</summary>
+  <p class="small">Voda nad mostovkou na jednom místě v pravé stopě. Posuvník mění čas od průrvy nezávisle na odjezdu.</p>
+  <svg id="bpWavePlot" viewBox="0 0 340 142" role="img" aria-label="Hloubka nad mostovkou v centimetrech na stejné ploše po dobu 72 sekund"></svg>
+  <div class="row tripSlider">
+   <button id="bpWaveEarlier" aria-label="Vlna o 0,1 s dříve">−</button>
+   <input type="range" min="0" max="720" value="200" id="bpWaveTick" aria-label="Čas od průrvy">
+   <button id="bpWaveLater" aria-label="Vlna o 0,1 s později">+</button>
+  </div>
+  <div id="bpWaveValues" class="row">
+   <b id="bpWaveTime"></b>
+   <div><span class="key"></span>Dno 25 cm<br><b id="bpWave250"></b></div>
+   <div><span class="key fine"></span>Dno 12,5 cm<br><b id="bpWave125"></b></div>
+  </div>
+  <p class="note" id="bpWaveDelta"></p>
+ </details>
  <h3>Hloubky pod koly</h3>
  <div class="fordRanges" role="group" aria-label="Které hloubky zobrazit">
   <button id="bpPeaks" aria-pressed="true">Maxima kol</button>
@@ -421,7 +452,7 @@ button,select{touch-action:manipulation}
  </table>
  <p class="note" id="bypassBreakdown" hidden></p>
  <p class="small" id="bpOriginal"></p>
- <p class="small">Měřicí vůz jede i po dosažení 20 cm. Všechny tři způsoby odečtu pracují se záznamem a neovlivní hru.</p>
+ <p class="small">Měřicí vůz jede i po dosažení 20 cm. Přehled pracuje se záznamem a neovlivní hru.</p>
 </div>
 <div id="valleyOptions">
 <p class="small">Měření s původním brodem. Tvoje scéna zůstane v pauze.</p>

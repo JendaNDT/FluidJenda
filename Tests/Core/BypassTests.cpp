@@ -26,6 +26,31 @@ void bank()
     require(near(fine-mean,-.006992628656546),"local bed relative to mean");
 }
 
+void inheritedBed()
+{
+    Lab::Valley fine(8),original(8),coarse(4);
+    auto& f=fine.field;
+    require(!InheritBed(coarse),"wrong grid");
+    auto& last=f.cells.back();
+    last.water.h=.1;
+    require(!InheritBed(fine) && f.cells[f.section].bed==original.field.cells[f.section].bed,
+            "refuse wet reach before changing any cell");
+    last.water.h=0;
+    require(InheritBed(fine),"dry fine grid");
+    for (int j=0;j<f.ny;++j) for (int i=0;i<f.nx;++i) {
+        const auto& c=f.cells[j*f.nx+i];
+        const auto& ref=original.field.cells[j*f.nx+i];
+        const auto& parent=coarse.field.cells[(j/2)*coarse.field.nx+i/2];
+        require(c.bed==(i<f.section?ref.bed:parent.bed),"only copy downstream elevations");
+        require(c.water.h==ref.water.h && c.water.qx==ref.water.qx && c.water.qy==ref.water.qy &&
+                c.east==ref.east && c.north==ref.north && c.solid==ref.solid,"water and faces intact");
+    }
+    require(f.Volume()==original.initial && f.roughness==original.field.roughness,
+            "initial volume and roughness");
+    fine.Breach();
+    require(!InheritBed(fine),"never replace bed after breach");
+}
+
 void plane(int res)
 {
     FluidJenda::Flow f(128*res,64*res,1./res);
@@ -62,6 +87,7 @@ void plane(int res)
 int main()
 {
     bank();
+    inheritedBed();
     plane(4);
     plane(8);
     Strip a,b;

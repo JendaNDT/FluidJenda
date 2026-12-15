@@ -110,5 +110,14 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareBypass.py"
                     "${bypass_root}" --out "${bypass_root}/report" --check
             DEPENDS BypassRuns USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.ValleyBed
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ValleyBedTests.py")
+        set(valley_bed_root "${CMAKE_CURRENT_BINARY_DIR}/valley-bed")
+        add_custom_target(CheckValleyBed
+            COMMAND $<TARGET_FILE:BypassRuns> --bed parent "${valley_bed_root}"
+            COMMAND $<TARGET_FILE:BypassRuns> --bed fine "${valley_bed_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareValleyBed.py"
+                    "${valley_bed_root}" --out "${valley_bed_root}/report" --check
+            DEPENDS BypassRuns USES_TERMINAL VERBATIM)
     endif()
 endif()

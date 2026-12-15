@@ -188,7 +188,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Celé Údolí na 12,5 cm](protokoly/E04-udoli-125.md)** · Z 24 sporných odjezdů se síť 12,5 cm v 19 případech shodla s 25 cm a v pěti s 50 cm. Mezi 25 a 12,5 cm se celkem změnilo 33 voleb trasy z 2 404 odjezdů s vlnou. Z toho 22 připadá na objížďku po průrvě u nízkého vozu.
 
-**[Hloubky pod koly na objížďce](protokoly/E04-objizdka.md)** · Při odečtu na stejné ploše 25 × 25 cm zbývá 17 z 22 neshod. Interpolace mezi středy buněk vede k 26 neshodám. Zachovat stávající pravidlo jízdy. Na síti 12,5 cm zopakovat průrvu s výškami dna pod hrází převzatými z 25 cm a změřit vliv této jediné změny.
+**[Hloubky pod koly na objížďce](protokoly/E04-objizdka.md)** · Při odečtu na stejné ploše 25 × 25 cm zbývá 17 z 22 neshod. Interpolace mezi středy buněk vede k 26 neshodám. Zachovat stávající pravidlo jízdy.
+
+**[Vliv dna na celé Údolí](protokoly/E04-dno-udoli.md)** · Na vodní síti 12,5 cm posunulo převzetí dna pod hrází z 25 cm první průjezd při měření stejné plochy z 59,3 na 59,8 s. Vůči původní vodní síti 25 cm zůstalo všech 17 neshod a přibylo pět dalších. Další pokus má na obou vodních sítích zachovat dno 25 cm a stejný přítok za hrází včetně hybnosti. Tím se oddělí vznik vlny od jejího šíření k vozům.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

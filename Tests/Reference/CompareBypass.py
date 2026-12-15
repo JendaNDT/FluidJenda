@@ -15,21 +15,28 @@ STRIDES = (1, 2, 4)
 LIMIT = .2
 
 
-def controls(folder, grid):
-    old = {int(r['start_tick']): float(r[f'C_peak_{grid}_m'])
-           for r in read(ROOT/'RefinementTrace.csv')
-           if r['case'] == 'breach' and r['limit_cm'] == '20'}
+def native_peaks(folder, grid):
     actual = {}
     for r in read(folder/f'controls-{grid}.csv'):
         tick, peak, stopped = int(r['start_tick']), float(r['peak_m']), int(r['stopped'])
         check(tick in DEPARTURES and tick not in actual and float(r['dx_m']) == grid/1000
               and tick/10-1e-8 <= float(r['peak_s']) <= tick/10+12+1e-8
               and int(r['wheel']) in range(4), f'invalid control {grid} {tick}')
-        check(stopped == (peak >= LIMIT) == (old[tick] >= LIMIT)
-              and abs(peak-old[tick]) < 1e-7, f'original drive changed {grid} {tick}')
-        actual[tick] = stopped
+        check(0 <= peak < 100 and stopped == (peak >= LIMIT), f'bad control peak {grid} {tick}')
+        actual[tick] = peak
     check(len(actual) == len(DEPARTURES), f'missing controls {grid}')
     return actual
+
+
+def controls(folder, grid):
+    old = {int(r['start_tick']): float(r[f'C_peak_{grid}_m'])
+           for r in read(ROOT/'RefinementTrace.csv')
+           if r['case'] == 'breach' and r['limit_cm'] == '20'}
+    peaks = native_peaks(folder, grid)
+    for tick, h in peaks.items():
+        check((h >= LIMIT) == (old[tick] >= LIMIT) and abs(h-old[tick]) < 1e-7,
+              f'original drive changed {grid} {tick}')
+    return {t: int(h >= LIMIT) for t, h in peaks.items()}
 
 
 def tracks(path, grid):

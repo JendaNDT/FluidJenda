@@ -42,7 +42,7 @@ Při odjezdu v 57,6 s ve výše uvedeném okamžiku leží průměrné dno jemn�
 
 Ponechat ve hře stávající odečet a varování při neshodě sítí. Lepší shoda při průměrování sama o sobě nedokazuje vyšší věrnost. Neznáme skutečnou hladinu a průměrování může skrýt lokální maximum.
 
-**Další pokus** bude mít dvě simulace se stejnou sítí 12,5 cm. V jedné se dno pod hrází spočítá přímo, ve druhé každá čtveřice jemných buněk převezme výšku z odpovídající buňky sítě 25 cm. Nádrž, průrva, profil vozu i odečet na stejné ploše zůstanou stejné. Tak zjistíme, jak se na zbývajících 17 neshodách podílí způsob vytvoření dna pod hrází.
+[Navazující pokus s rozlišením dna](E04-dno-udoli.md) mění pouze výšky dna pod hrází při stejném rozlišení vody 12,5 cm. Při převzetí výšek ze sítě 25 cm zbývá všech 17 původních neshod a přibývá dalších pět.
 
 ## Co ukazuje telefon
 
