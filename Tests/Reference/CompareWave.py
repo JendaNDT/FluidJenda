@@ -12,18 +12,19 @@ TICKS = 721
 TOL = 1e-7
 
 
-def source(steps, faces):
+def source(steps, faces, *, shifted=False):
     """Independently integrate each 25 cm patch at the original time step."""
+    first, last = (0, 256) if shifted else (104, 152)
     budget = [(0., 0., 0., 0., 0.)]
     water = normal = transverse = 0.
     for i, step in enumerate(steps, 1):
         end, dt, count = float(step['end_s']), float(step['dt_s']), int(step['faces'])
         check(int(step['step']) == i and end > budget[-1][0] and dt > 0
-              and abs(end-budget[-1][0]-dt) < 1e-12 and 0 <= count <= 48, f'interval {i}')
-        previous = 103
+              and abs(end-budget[-1][0]-dt) < 1e-12 and 0 <= count <= last-first, f'interval {i}')
+        previous = first-1
         for _ in range(count):
             face = next(faces, None)
-            check(face is not None and int(face['step']) == i and previous < int(face['row']) < 152,
+            check(face is not None and int(face['step']) == i and previous < int(face['row']) < last,
                   f'bad lane at interval {i}')
             previous = int(face['row'])
             water += float(face['volume_m2_s'])*.25*dt
@@ -53,7 +54,7 @@ def clock(rows, budget):
     return ends
 
 
-def gauge(folder, mode, budget, times):
+def gauge(folder, mode, budget, times, *, signed_inlet=False):
     depths = []
     errors = [0.]*3
     for tick, row in enumerate(read(folder/mode/'wave.csv')):
@@ -62,7 +63,7 @@ def gauge(folder, mode, budget, times):
         t, water, x, y, out = budget[i]
         h, stored, lost = (float(row[k]) for k in ('depth_m', 'stored_m3', 'lost_m3'))
         check(tick == int(row['tick']) and times[n] == t == tick*.1 and int(row['retries']) >= 0
-              and 0 <= h < 100 and stored >= 0 and lost >= 0, f'bad gauge {mode} {tick}')
+              and 0 <= h < 100 and stored >= 0 and lost >= (-1e-10 if signed_inlet else 0), f'bad gauge {mode} {tick}')
         for k, expected in zip(('in_m3', 'x_m4_s', 'y_m4_s', 'source_out_m3'), (water, x, y, out)):
             check(abs(float(row[k])-expected) < TOL, f'bad {k} {mode} {tick}')
         for j, k in enumerate(('err_m3', 'err_x_m4_s', 'err_y_m4_s')):

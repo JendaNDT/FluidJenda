@@ -78,6 +78,6 @@ ctest --test-dir build/core -C Release -R FluidJenda.Profile --output-on-failure
 cmake --build build/core --config Release --target CheckProfiles
 ```
 
-## Další krok
+## Navazující měření
 
-Posunout vstupní řez ze 36 na 40 m. Zaznamenat v novém řezu průtok a obě složky toku hybnosti z téhož výpočtu na síti 25 cm. Opakovat kontrolu na hrubé síti a porovnat oba výřezy na jemné síti. Pokud velká odchylka sleduje novou hranici, změříme, jak daleko se její vliv přenáší a zda mění 13 sporných jízd.
+[Posun vstupního řezu ze 36 na 40 m](E04-posun-vstupu.md) ukázal, že velká odchylka sleduje hranici. Na jemné síti se změnil výsledek jediného odjezdu v 58,9 s.

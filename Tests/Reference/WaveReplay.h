@@ -8,19 +8,21 @@ namespace Wave
 using FluidJenda::Flow;
 using FluidJenda::FaceFlux;
 constexpr int West=36, Width=Lab::Valley::Width-West, Height=Lab::Valley::Height;
-constexpr int Rows=Height*4;
+constexpr int Rows=Height*4, Shifted=West+4;
+inline bool validWest(int west) {return west==West || west==Shifted;}
 
 // Spatially constant on each original 25 cm patch. The fine grid splits
 // the patch into four copies. The reservoir is outside this domain.
-inline bool channel(Flow& f,int res)
+inline bool channel(Flow& f,int res,int west=West)
 {
-    if ((res!=4 && res!=8) || f.nx!=Width*res || f.ny!=Height*res || f.dx!=1./res) return false;
+    if (!validWest(west) || (res!=4 && res!=8) || f.nx!=(Lab::Valley::Width-west)*res ||
+        f.ny!=Height*res || f.dx!=1./res) return false;
     f.roughness=.024;
     f.dry=1.e-6;
     f.openEast=true;
     const int factor=res/4;
     for (int j=0;j<f.ny;++j) for (int i=0;i<f.nx;++i)
-        f.cells[j*f.nx+i].bed=Lab::RiverBed(West+(i/factor+.5)*.25,(j/factor+.5)*.25);
+        f.cells[j*f.nx+i].bed=Lab::RiverBed(west+(i/factor+.5)*.25,(j/factor+.5)*.25);
     return true;
 }
 
@@ -49,19 +51,22 @@ struct Interval {
     double end=0,dt=0,net=0,lost=0;
     std::array<FaceFlux,Rows> rates{};
 
-    bool read(std::istream& steps,std::istream& faces,int expected,double start)
+    bool read(std::istream& steps,std::istream& faces,int expected,double start,int west=West)
     {
+        if (!validWest(west)) return false;
+        // Only the original section is bounded by the 12 m breach.
+        const int first=west==West?26*4:0,last=west==West?38*4:Rows;
         int count=0;
         if (!row(steps,index,end,dt,count,net,lost) || index!=expected ||
             !(end>start && dt>0 && std::abs((end-start)-dt)<1e-12) ||
-            !(net>=0 && lost>=0 && lost<=net) || count<0 || count>48) return false;
+            !(net>=0 && lost>=0 && lost<=net) || count<0 || count>last-first) return false;
         int previous=-1;
         rates.fill({});
         for (int i=0;i<count;++i) {
             int step,j;
             FaceFlux q;
             if (!row(faces,step,j,q.volume,q.normal,q.tangent) || step!=index ||
-                j<=previous || j<26*4 || j>=38*4 || !std::isfinite(q.volume) ||
+                j<=previous || j<first || j>=last || !std::isfinite(q.volume) ||
                 !std::isfinite(q.normal) || !std::isfinite(q.tangent)) return false;
             q.active=true;
             rates[j]=q;
@@ -96,10 +101,13 @@ struct Totals {
 struct Audit {
     std::array<Totals,Rows> lanes{};
     Totals actual{},errors{};
+    double reverse=0; // Flow::lost includes westward returns and eastward outflow.
     void accept(const Flow& f)
     {
         const int factor=f.ny/Rows;
         for (int j=0;j<f.ny;++j) {
+            const auto& q=f.westFlux[j];
+            if (q.active && q.volume<0) reverse-=q.volume*f.dx*f.lastDt;
             lanes[j/factor].add(f.westFlux[j],f.dx*f.lastDt);
             actual.add(f.westFlux[j],f.dx*f.lastDt);
         }

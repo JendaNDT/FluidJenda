@@ -21,14 +21,14 @@ def axis(x):
     return (math.floor((32+7*math.sin((x+.125-36)*.084))*4)+.5)/4
 
 
-def scan(rows, wave, mode):
+def scan(rows, wave, mode, xs=XS):
     """Match each metre to its neighbours and to independent volume gauges."""
-    result = {x: [] for x in XS}
+    result = {x: [] for x in xs}
     maximum = 0.
     for t, state in enumerate(wave):
         check(int(state['tick']) == t, 'wave sequence')
         incoming, total = float(state['in_m3']), 0.
-        for x in XS:
+        for x in xs:
             row = next(rows, None)
             key = f'{mode} tick {t} x {x}'
             check(row is not None and int(row['tick']) == t and int(row['x_m']) == x

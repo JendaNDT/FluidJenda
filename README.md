@@ -20,6 +20,8 @@ V **Objížďka → Šíření vlny** se za hrází přehrává stejný přítok
 
 V **Porovnat sítě → Údolí → Profily** vyber **61,1 s** a **Max. rozdíl**. V okolí objížďky najdeš největší odchylku v zatáčce 54 m od hráze. Klepni na **Objížďka** a porovnej hloubku u kola, v ose koryta i zásobu vody v metrovém úseku. [Měření ústupu vlny](docs/protokoly/E04-profily.md) zahrnuje 92 profilů na obou sítích.
 
+V **Profilech → Posun vstupu** (odkaz s koncovkou `#posun`) porovnej odchylku na vstupu a o metr dál. Klepni na **Most** a rozbal **Průjezdy objížďkou**. [Posun o čtyři metry](docs/protokoly/E04-posun-vstupu.md) změnil výsledek jediného odjezdu v 58,9 s.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

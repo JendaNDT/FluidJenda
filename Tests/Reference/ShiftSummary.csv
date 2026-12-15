@@ -1,0 +1,16 @@
+comparison,sample_ms,departures,pass_a_s,pass_b_s,differences,different_s
+control_original,2.5,61,57.6-60.0,58.9-60.0,13,57.6-58.8
+control_shifted,2.5,61,57.6-60.0,59.0-60.0,14,57.6-58.9
+original_clock,2.5,61,58.9-60.0,58.9-60.0,0,
+clock_shifted,2.5,61,58.9-60.0,59.0-60.0,1,58.9-58.9
+original_shifted,2.5,61,58.9-60.0,59.0-60.0,1,58.9-58.9
+control_original,5,61,57.6-60.0,58.9-60.0,13,57.6-58.8
+control_shifted,5,61,57.6-60.0,59.0-60.0,14,57.6-58.9
+original_clock,5,61,58.9-60.0,58.9-60.0,0,
+clock_shifted,5,61,58.9-60.0,59.0-60.0,1,58.9-58.9
+original_shifted,5,61,58.9-60.0,59.0-60.0,1,58.9-58.9
+control_original,10,61,57.6-60.0,58.9-60.0,13,57.6-58.8
+control_shifted,10,61,57.6-60.0,59.0-60.0,14,57.6-58.9
+original_clock,10,61,58.9-60.0,58.9-60.0,0,
+clock_shifted,10,61,58.9-60.0,59.0-60.0,1,58.9-58.9
+original_shifted,10,61,58.9-60.0,59.0-60.0,1,58.9-58.9

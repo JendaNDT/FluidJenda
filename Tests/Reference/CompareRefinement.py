@@ -128,7 +128,7 @@ def verify(name, rows):
         for k, v in row.items():
             if k in ('seconds', 'peak_rss_kib'):
                 continue
-            if k.endswith(('_m', '_m3')):
+            if k.endswith(('_m', '_m3')) and v != '' and expected[k] != '':
                 ok = abs(float(v)-float(expected[k])) <= 1e-7
             else:
                 ok = v == expected[k]

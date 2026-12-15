@@ -74,6 +74,10 @@ if(BUILD_TESTING)
     target_include_directories(ProfileTests PRIVATE Lab Tests/Reference)
     target_link_libraries(ProfileTests PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Profiles COMMAND ProfileTests)
+    add_executable(ShiftTests Tests/Core/ShiftTests.cpp Lab/Valley.cpp)
+    target_include_directories(ShiftTests PRIVATE Lab Tests/Reference)
+    target_link_libraries(ShiftTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Shift COMMAND ShiftTests)
     add_executable(WaveRuns EXCLUDE_FROM_ALL Tests/Reference/WaveRuns.cpp Lab/Valley.cpp)
     target_include_directories(WaveRuns PRIVATE Lab)
     target_link_libraries(WaveRuns PRIVATE FluidJendaCore)
@@ -97,6 +101,16 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareProfiles.py"
                     "${wave_root}" --out "${wave_root}/report" --check
             DEPENDS CheckWave USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.ShiftAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ShiftTests.py")
+        add_custom_target(CheckShift
+            COMMAND $<TARGET_FILE:WaveRuns> cut "${wave_root}"
+            COMMAND $<TARGET_FILE:WaveRuns> shift-control "${wave_root}"
+            COMMAND $<TARGET_FILE:WaveRuns> shift-fine "${wave_root}"
+            COMMAND $<TARGET_FILE:WaveRuns> shift-clock "${wave_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareShift.py"
+                    "${wave_root}" --out "${wave_root}/report" --check
+            DEPENDS CheckProfiles USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives
             COMMAND $<TARGET_FILE:DriveRuns> "${drive_root}/auto"

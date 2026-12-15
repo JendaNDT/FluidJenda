@@ -8,15 +8,17 @@ namespace Wave
 // for the wetted area and all three patches. Locate the channel axis on
 // the shared bed, so changing resolution never moves a sampling patch.
 struct Profiles {
-    int res;
-    std::array<int,Width> axis{};
-    std::array<double,Width-1> crossed{};
+    const int res,west,width;
+    std::vector<int> axis;
+    std::vector<double> crossed;
     std::vector<double> rates;
 
-    explicit Profiles(int resolution) : res(resolution)
+    explicit Profiles(int resolution,int origin=West) :
+        res(resolution),west(origin),width(validWest(origin)?Lab::Valley::Width-origin:0),
+        axis(width),crossed(width?width-1:0)
     {
-        for (int m=0;m<Width;++m) {
-            const double x=West+m+.125;
+        for (int m=0;m<width;++m) {
+            const double x=west+m+.125;
             for (int j=1;j<Rows;++j)
                 if (Lab::RiverBed(x,(j+.5)*.25)<Lab::RiverBed(x,(axis[m]+.5)*.25)) axis[m]=j;
         }
@@ -24,7 +26,7 @@ struct Profiles {
 
     bool sample(const Flow& f)
     {
-        return (res==4 || res==8) && f.nx==Width*res && f.ny==Height*res &&
+        return (res==4 || res==8) && width>0 && f.nx==width*res && f.ny==Height*res &&
                f.dx==1./res && f.Discharges(res,rates);
     }
 
@@ -36,13 +38,13 @@ struct Profiles {
         return true;
     }
 
-    bool snapshot(const Flow& f,int tick,double incoming,std::ostream& out) const
+    bool snapshot(const Flow& f,int tick,double incoming,std::ostream& out,double reverse=0) const
     {
-        if ((res!=4 && res!=8) || f.nx!=Width*res || f.ny!=Height*res ||
+        if ((res!=4 && res!=8) || width==0 || f.nx!=width*res || f.ny!=Height*res ||
             f.dx!=1./res || f.time!=tick*.1 || f.cells.size()!=static_cast<std::size_t>(f.nx)*f.ny)
             return false;
         const int n=res/4;
-        for (int m=0;m<Width;++m) {
+        for (int m=0;m<width;++m) {
             double volume=0,area=0;
             std::array<double,Rows> patch{};
             for (int j=0;j<f.ny;++j) for (int i=0;i<res;++i) {
@@ -53,10 +55,10 @@ struct Profiles {
                     patch[j/n]+=h/(n*n);
                 }
             }
-            const double outgoing=m+1==Width?f.lost:crossed[m];
+            const double outgoing=m+1==width?f.lost-reverse:crossed[m];
             const int a=axis[m];
             if (a<14 || a+14>=Rows || !(std::abs(volume+outgoing-incoming)<1e-7)) return false;
-            out << tick << ',' << West+m << ',' << (a+.5)*.25 << ',' << incoming << ','
+            out << tick << ',' << west+m << ',' << (a+.5)*.25 << ',' << incoming << ','
                 << outgoing << ',' << volume << ',' << area << ',' << patch[a-14] << ','
                 << patch[a] << ',' << patch[a+14] << '\n';
             incoming=outgoing;

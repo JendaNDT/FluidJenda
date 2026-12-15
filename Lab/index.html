@@ -287,6 +287,27 @@ button,select{touch-action:manipulation}
 #reachLinks button{flex:1;padding:4px 5px;color:var(--muted);background:transparent}
 #reachLinks button[aria-pressed=true]{color:var(--mint);background:#173c3d;border-color:#539b8c}
 @media(max-width:355px){#reachLinks button,#profileStudy select{font-size:12px}}
+#profileModes{background:none;padding:0;gap:6px}
+#profileModes button{border:1px solid var(--line)}
+#profileModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
+#cutGraph{background:#0e1e24;border-radius:10px;padding-top:8px}
+#cutGraph .row{padding-inline:10px;font-size:12px}
+#cutLegend{display:flex;justify-content:center;gap:16px;font-size:13px;font-weight:650;margin-bottom:5px}
+#cutLegend span:first-child,#cutData th:nth-child(3),#cutDrive th:nth-child(3){color:var(--mint)}
+#cutLegend span:last-child,#cutData th:last-child,#cutDrive th:last-child{color:var(--sand)}
+#cutLegend span::before{content:'';display:inline-block;width:15px;vertical-align:middle;border-top:2px solid;margin-right:5px}
+#cutLegend span:last-child::before{border-top-style:dashed}
+#cutPlot{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+#cutSlider,#cutTick{accent-color:var(--mint);width:100%;height:44px;min-width:0;margin:0}
+#cutDistance{font-size:16px;font-weight:650;color:var(--text)}
+#cutResult{background:#102123;border-left:3px solid var(--sand);padding:9px 10px;margin:9px 0;font-size:13px}
+#cutStudy summary{padding:12px 0;min-height:44px;cursor:pointer;color:var(--mint);font-size:14px;font-weight:600}
+#cutDrive button{width:100%;padding-inline:4px}
+#cutDrive .pass{color:var(--mint)}
+#cutDrive .stop{color:var(--alert)}
+#cutData .emphasis{background:#203d40}
+#cutStudy td{white-space:nowrap;padding-inline:3px}
+#cutStudy .small{margin-block:5px}
 #bpStudyModes{background:none;padding:0;gap:6px;margin-block:8px}
 #bpStudyModes button{border:1px solid var(--line);background:transparent}
 #bpStudyModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
@@ -422,6 +443,51 @@ button,select{touch-action:manipulation}
 <button id="showProfiles" aria-controls="profileStudy" aria-pressed="false">Profily</button>
 </div>
 <div id="profileStudy" hidden>
+ <div class="fordRanges" role="group" id="profileModes" aria-label="Měření v profilech">
+  <button id="reachStandard" aria-pressed="true" aria-controls="reachStudy">Řezy údolím</button>
+  <button id="reachShift" aria-pressed="false" aria-controls="cutStudy">Posun vstupu</button>
+ </div>
+ <div id="cutStudy" hidden>
+  <div class="row"><div><strong>Vstup o 4 m dál</strong><br><small>Čas od průrvy</small></div>
+   <select id="cutTime" aria-label="Čas od průrvy při posunu vstupu"></select>
+  </div>
+  <div class="fordRanges" id="cutRanges" role="group" aria-label="Část údolí">
+   <button>Vstup</button><button>Zatáčka</button><button>Most</button><button>Celý tok</button>
+  </div>
+  <div id="cutGraph">
+   <div class="row"><strong>Rozdíl hloubky · mm</strong><small>12,5 − 25 cm</small></div>
+   <svg id="cutPlot" viewBox="0 0 340 142" role="img" aria-label="Rozdíl hloubek na jemné a hrubé síti podle vzdálenosti od hráze"></svg>
+   <div id="cutLegend"><span>Od hráze</span><span>Od 4. metru</span></div>
+  </div>
+  <div class="row tripSlider">
+   <button id="cutPrev" aria-label="O metr blíž k hrázi">−</button>
+   <input type="range" id="cutSlider" min="0" max="10" value="4" aria-label="Vzdálenost od hráze v metrech">
+   <button id="cutNext" aria-label="O metr dál od hráze">+</button>
+  </div>
+  <div class="row"><output id="cutDistance" for="cutSlider"></output><small id="cutPlace"></small></div>
+  <table id="cutData" aria-label="Rozdíly při posunu vstupu">
+   <thead><tr><th>Síť</th><th>25 cm</th><th>12,5 cm</th><th>12,5 cm</th></tr></thead><tbody></tbody>
+  </table>
+  <p id="cutResult" role="status"></p>
+  <details id="cutJourneys"><summary>Průjezdy objížďkou · limit 20 cm</summary>
+   <div class="row"><label for="cutTick">Odjezd <b id="cutDeparture"></b></label><small>Maximum za 12 s</small></div>
+   <div class="row tripSlider">
+    <button id="cutEarlier" aria-label="Odjet o desetinu dříve">−</button>
+    <input id="cutTick" type="range" min="540" max="600" value="576" aria-label="Čas odjezdu">
+    <button id="cutLater" aria-label="Odjet o desetinu později">+</button>
+   </div>
+   <table id="cutDrive" aria-label="Průjezd před posunem a po posunu">
+    <thead><tr><th>Síť</th><th>25 cm</th><th>12,5 cm</th><th>12,5 cm</th></tr></thead><tbody></tbody>
+   </table>
+   <p class="small" id="cutClock"></p>
+  </details>
+  <details id="cutHow"><summary>Jak porovnání funguje</summary>
+   <p class="small">Oba výpočty na síti 25 cm dávají v překryvu stejné hloubky. Graf ukazuje, o kolik se od nich liší jemná síť. Vzdálenost měříme od hráze v ose x. Posunutá síť začíná o 4 m dál, proto vlevo chybí její hodnoty.</p>
+   <p class="small">Hloubku odečítáme od dna na straně pravé stopy. Zásoba je objem vody v metru za řezem. Vstup přehrává tok vody a hybnosti ze sítě 25 cm. U suchých buněk může část zpětného toku převzít sousední buňka.</p>
+   <p class="small">Čas v grafu a odjezd vozu se nastavují zvlášť. O jízdě rozhoduje největší hloubka nad mostovkou pod kterýmkoli kolem za celou trasu.</p>
+  </details>
+ </div>
+ <div id="reachStudy">
  <div class="row"><div><strong>Průrva · Řezy údolím</strong><br><small>Čas od průrvy</small></div>
   <select id="reachTime" aria-label="Čas od průrvy"></select>
  </div>
@@ -453,6 +519,7 @@ button,select{touch-action:manipulation}
   <p class="small">Průtok a pokles počítáme za sekundu kolem zvoleného času. Kladný pokles značí ústup vody. Zásoba udává objem vody v prvním metru za profilem.</p>
   <p class="small" id="reachTiming"></p>
  </details>
+ </div>
 </div>
 <div id="bypassStudy" hidden>
  <div class="row"><strong>Průrva · Objížďka C</strong><span class="small">Nízký vůz · 20 cm</span></div>
@@ -1067,12 +1134,21 @@ function compareGrids(){
 __RELIABILITY_SCRIPT__
 __BYPASS_SCRIPT__
 __PROFILE_SCRIPT__
+__SHIFT_SCRIPT__
 __FORECAST_SCRIPT__
 __DRIVE_SCRIPT__
 __FORD_SCRIPT__
 function setupComparison(module){
  const study=setupFord(module),departures=setupDepartures(),bypass=setupBypass();
- const profiles=setupProfiles();
+ const profiles=setupProfiles(),shift=setupShift();
+ function selectProfiles(moved){
+  by('reachStudy').hidden=moved;by('cutStudy').hidden=!moved;
+  by('reachStandard').setAttribute('aria-pressed',!moved);
+  by('reachShift').setAttribute('aria-pressed',moved);
+  if(moved)shift.show();else profiles.show()
+ }
+ by('reachStandard').onclick=()=>selectProfiles(false);
+ by('reachShift').onclick=()=>selectProfiles(true);
  function view(mode){
   const showJourneys=mode==='journeys',showBypass=mode==='bypass',showProfiles=mode==='profiles';
   by('profileStudy').hidden=!showProfiles;
@@ -1087,7 +1163,7 @@ function setupComparison(module){
   by('sampleRoad').parentElement.classList.toggle('departures',showJourneys);
   by('showStatus').setAttribute('aria-pressed',mode==='status');
   by('showDepartures').setAttribute('aria-pressed',showJourneys);
-  if(showProfiles)profiles.show();
+  if(showProfiles)selectProfiles(false);
   else if(showBypass)bypass.show(fromBreach?Number(by('gridTick').value):576);
   else if(showJourneys)departures.select();
   else compareGrids()
@@ -1110,7 +1186,9 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(location.hash==='#profily'){
+ if(location.hash==='#posun'){
+  open(false);view('profiles');selectProfiles(true)
+ }else if(location.hash==='#profily'){
   open(false);view('profiles')
  }else if(location.hash==='#vlna'){
   open(false);view('bypass');by('bpPropagation').click()

@@ -233,6 +233,42 @@ def profile_data():
     return json.dumps(dict(times=times, profiles=profiles), allow_nan=False, separators=(',', ':'))
 
 
+def shift_data():
+    """Compare only co-located patches. The first four metres are outside the new run."""
+    folder = root/'Tests/Reference'
+    modes = ('control', 'original', 'clock', 'shifted')
+    frames = {}
+    with (folder/'ShiftProfiles.csv').open(encoding='utf-8', newline='') as source:
+        for r in csv.DictReader(source):
+            x = int(r['x_m'])
+            frame = frames.setdefault(int(r['tick']), [])
+            if x != 36+len(frame):
+                raise ValueError('Misplaced inlet shift profile')
+            patch = []
+            for mode in modes:
+                depth, stored = (r[mode+'_'+k] for k in ('lower_m', 'stored_m3'))
+                if mode == 'shifted' and x < 40:
+                    if depth or stored:
+                        raise ValueError('Unexpected upstream measurement')
+                    patch.append(None)
+                else:
+                    patch.append([round(float(depth), 8), round(float(stored), 6)])
+            frame.append(patch)
+    if 611 not in frames or len(frames) != 13 or any(len(f) != 92 for f in frames.values()):
+        raise ValueError('Incomplete inlet shift measurements')
+    trips = {mode: [] for mode in modes}
+    with (folder/'ShiftPeaks.csv').open(encoding='utf-8', newline='') as source:
+        for r in csv.DictReader(source):
+            series = trips[r['mode']]
+            peak, hit = float(r['peak_m']), int(r['hit_step'])
+            if int(r['start_tick']) != 540+len(series) or (hit >= 0) != (peak >= .2):
+                raise ValueError('Invalid inlet shift drive')
+            series.append(peak)
+    if any(len(s) != 61 for s in trips.values()):
+        raise ValueError('Incomplete inlet shift drives')
+    return json.dumps(dict(frames=frames, trips=list(trips.values())), allow_nan=False, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
@@ -261,6 +297,9 @@ template = template.replace('__BYPASS_SCRIPT__', bypass.replace('__BYPASS_DATA__
 profiles = (lab / 'Profiles.js').read_text(encoding='utf-8')
 assert template.count('__PROFILE_SCRIPT__') == profiles.count('__PROFILE_DATA__') == 1
 template = template.replace('__PROFILE_SCRIPT__', profiles.replace('__PROFILE_DATA__', profile_data()))
+shift = (lab / 'Shift.js').read_text(encoding='utf-8')
+assert template.count('__SHIFT_SCRIPT__') == shift.count('__SHIFT_DATA__') == 1
+template = template.replace('__SHIFT_SCRIPT__', shift.replace('__SHIFT_DATA__', shift_data()))
 assert template.count('__FORECAST_SCRIPT__') == 1
 template = template.replace('__FORECAST_SCRIPT__', (lab / 'Forecast.js').read_text(encoding='utf-8'))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))

@@ -1,4 +1,5 @@
 #include "Profiles.h"
+#include "ReturnFlow.h"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -11,40 +12,56 @@ using namespace Bypass;
 using FluidJenda::Flow;
 using Path=std::filesystem::path;
 
+// A second recording uses the very same 25 cm solution and time grid
+// as the baseline, but samples the Riemann flux four metres downstream.
+struct Recorder {
+    std::ofstream steps,faces;
+    double volume=0;
+
+    void open(const Path& folder,Flow& f,int column)
+    {
+        std::filesystem::create_directories(folder);
+        f.section=column;
+        f.sectionFlux.resize(f.ny);
+        steps.open(folder/"steps.csv");
+        faces.open(folder/"faces.csv");
+        steps << std::setprecision(17) << "step,end_s,dt_s,faces,net_m3,out_m3\n";
+        faces << std::setprecision(17) << "step,row,volume_m2_s,normal_m3_s2,tangent_m3_s2\n";
+    }
+
+    bool write(const Flow& state)
+    {
+        int count=0;
+        for (int j=0;j<state.ny;++j) {
+            const auto& q=state.sectionFlux[j];
+            if (!q.active) continue;
+            faces << state.steps << ',' << j << ',' << q.volume << ',' << q.normal << ','
+                  << q.tangent << '\n';
+            volume+=q.volume*state.dx*state.lastDt;
+            ++count;
+        }
+        steps << state.steps << ',' << state.time << ',' << state.lastDt << ',' << count
+              << ',' << state.crossed << ',' << state.lost << '\n';
+        return steps.good() && faces.good() && std::abs(volume-state.crossed)<1e-8;
+    }
+
+    bool finish() {return steps.flush() && faces.flush();}
+};
+
 bool record(const Path& folder)
 {
     Lab::Valley source(4);
     auto& f=source.field;
-    f.sectionFlux.resize(f.ny);
+    Recorder recorder;
+    recorder.open(folder,f,f.section);
     source.Breach();
-    std::ofstream steps(folder/"steps.csv"),faces(folder/"faces.csv");
-    steps << std::setprecision(17) << "step,end_s,dt_s,faces,net_m3,out_m3\n";
-    faces << std::setprecision(17) << "step,row,volume_m2_s,normal_m3_s2,tangent_m3_s2\n";
-    double volume=0;
     while (source.tick<Last+Duration/PerTick) {
-        if (!source.Tick([&](const Flow& state) {
-            int count=0;
-            for (int j=0;j<state.ny;++j) {
-                const auto& q=state.sectionFlux[j];
-                if (!q.active) continue;
-                faces << state.steps << ',' << j << ',' << q.volume << ',' << q.normal << ','
-                      << q.tangent << '\n';
-                volume+=q.volume*state.dx*state.lastDt;
-                ++count;
-            }
-            steps << state.steps << ',' << state.time << ',' << state.lastDt << ',' << count
-                  << ',' << state.crossed << ',' << state.lost << '\n';
-            return steps.good() && faces.good() && std::abs(volume-state.crossed)<1e-8;
-        })) return false;
+        if (!source.Tick([&](const Flow& state) {return recorder.write(state);})) return false;
         if (!(std::abs(f.Volume()+f.lost-source.initial)<1e-7)) return false;
-        if (source.tick%100==0) {
-            steps.flush(); faces.flush();
+        if (source.tick%100==0)
             std::cerr << "source: " << f.time << " s, " << f.steps << " steps\n";
-        }
     }
-    steps.flush();
-    faces.flush();
-    return steps.good() && faces.good();
+    return recorder.finish();
 }
 
 using namespace Wave;
@@ -56,10 +73,10 @@ struct Trips {
     int index=First*PerTick;
     std::array<std::vector<Sample>,Last-First+1> data;
 
-    bool observe(const Flow& f)
+    bool observe(const Flow& f,int west)
     {
         if (f.time<First*.1) return true;
-        if (!current.Capture(f,West)) return false;
+        if (!current.Capture(f,west)) return false;
         if (previous.res==0) previous=current;
         while (index/(10.*PerTick)<=current.time) {
             const double time=index/(10.*PerTick);
@@ -95,24 +112,38 @@ struct Trips {
     }
 };
 
-bool replay(const Path& folder,int res,bool matched)
+bool replay(const Path& root,std::string_view mode)
 {
-    const Path dest=folder/(matched?"matched":res==4?"coarse":"fine");
+    const bool cut=mode=="cut";
+    const bool clockControl=mode=="shift-clock";
+    const bool shifted=mode=="shift-control" || mode=="shift-fine";
+    const bool matched=mode=="matched" || cut;
+    const int res=mode=="fine" || mode=="shift-fine" || clockControl?8:4;
+    const int west=shifted?Shifted:West;
+    const Path folder=shifted?root/"shift":root;
+    const Path dest=folder/(cut?"shift/source":clockControl?"shift/clock":
+                            mode=="shift-control"?"control":res==8?"fine":matched?"matched":"coarse");
     std::filesystem::create_directories(dest);
     std::ifstream steps(folder/"steps.csv"),faces(folder/"faces.csv"),clock;
     std::ofstream ticks(dest/"wave.csv"),times(dest/"clock.csv");
     std::string header;
     if (!std::getline(steps,header) || header!="step,end_s,dt_s,faces,net_m3,out_m3" ||
         !std::getline(faces,header) || header!="step,row,volume_m2_s,normal_m3_s2,tangent_m3_s2") return false;
-    if (matched) {
-        clock.open(folder/"fine/clock.csv");
+    if (matched || clockControl) {
+        clock.open(folder/(clockControl?"shift/fine/clock.csv":"fine/clock.csv"));
         if (!std::getline(clock,header) || header!="interval,end_s") return false;
     }
-    Flow f(Width*res,Height*res,1./res);
-    if (!channel(f,res)) return false;
-    const bool measure=matched || res==8;
-    Profiles profiles(res);
-    std::ofstream cuts;
+    Flow f((Lab::Valley::Width-west)*res,Height*res,1./res);
+    if (!channel(f,res,west)) return false;
+    Recorder recorder;
+    if (cut) recorder.open(folder/"shift",f,(Shifted-West)*res);
+    const bool measure=mode!="coarse";
+    Profiles profiles(res,west);
+    std::ofstream cuts,returns;
+    if (shifted && res==8) {
+        returns.open(dest/"returns.csv");
+        returns << std::setprecision(17) << "step,from_row,to_row,volume_m3\n";
+    }
     if (measure) {
         cuts.open(dest/"profiles.csv");
         cuts << std::setprecision(17)
@@ -130,20 +161,29 @@ bool replay(const Path& folder,int res,bool matched)
     for (int t=0;t<=Last+Duration/PerTick;++t) {
         const double end=t*.1;
         while (f.time<end) {
-            if (!input.read(steps,faces,++sequence,f.time) || input.end>end) return false;
+            if (!input.read(steps,faces,++sequence,f.time,west) || input.end>end) return false;
             input.impose(f);
+            if (shifted && res==8 && !routeReturns(f,input,returns)) {
+                std::cerr << "Unresolved westward flux at " << f.time << '\n';
+                return false;
+            }
             while (f.time<input.end) {
                 double target=input.end;
                 int interval=0;
-                if (matched && (!row(clock,interval,target) || interval!=sequence ||
-                                !(target>f.time && target<=input.end))) return false;
+                // Shifted steps subdivide the original clock. On the original
+                // domain only the end times agree, not the source indices.
+                if (matched || clockControl) {
+                    if (!row(clock,interval,target) || (matched && interval!=sequence) ||
+                        !(target>f.time && target<=input.end)) return false;
+                }
                 const auto before=f.steps;
                 do {
                     if (measure && !profiles.sample(f)) return false;
-                    if (!f.Step(target) || !trips.observe(f)) {
+                    if (!f.Step(target) || !trips.observe(f,west)) {
                         std::cerr << "invalid replay at " << f.time << ", cell " << f.badCell << '\n';
                         return false;
                     }
+                    if (cut && !recorder.write(f)) return false;
                     audit.accept(f);
                     if (measure && !profiles.accept(f.lastDt)) return false;
                     times << sequence << ',' << f.time << '\n';
@@ -153,28 +193,31 @@ bool replay(const Path& folder,int res,bool matched)
             }
             if (!audit.check(input)) return false;
         }
-        if (measure && !profiles.snapshot(f,t,audit.actual.water,cuts)) return false;
-        const double volume=f.Volume();
-        if (!(std::abs(volume+f.lost-audit.actual.water)<1e-7)) return false;
+        if (measure && !profiles.snapshot(f,t,audit.actual.water,cuts,audit.reverse)) return false;
+        const double volume=f.Volume(),east=f.lost-audit.reverse;
+        if (!(east>=-1e-8 && std::abs(f.added-audit.reverse-audit.actual.water)<1e-7)) return false;
+        if (!(std::abs(volume+east-audit.actual.water)<1e-7)) return false;
         // The aligned 25 cm patch under the right-front wheel at
         // (101.20, 23.38) m. Report raw water depth, before deck clipping.
         const int width=res/4;
         double depth=0;
         for (int j=0;j<width;++j) for (int i=0;i<width;++i)
-            depth+=f.cells[(93*width+j)*f.nx+(101-West)*res+i].water.h/(width*width);
+            depth+=f.cells[(93*width+j)*f.nx+(101-west)*res+i].water.h/(width*width);
         ticks << t << ',' << sequence << ',' << f.steps << ',' << f.retries << ','
               << audit.actual.water << ',' << audit.actual.x << ',' << audit.actual.y << ','
               << audit.errors.water << ',' << audit.errors.x << ',' << audit.errors.y << ','
-              << volume << ',' << f.lost << ',' << input.lost << ',' << depth << '\n';
+              << volume << ',' << east << ',' << input.lost << ',' << depth << '\n';
         if (t%50==0) {
             ticks.flush(); times.flush();
             std::cerr << dest << ' ' << f.time << " s, " << f.steps << " steps\n";
         }
     }
+    if (shifted && res==8 && !returns.flush()) return false;
+    if (cut && !recorder.finish()) return false;
     if (measure && !cuts.flush()) return false;
     ticks.flush(); times.flush();
     return ticks.good() && times.good() && (steps>>std::ws).eof() && (faces>>std::ws).eof()
-           && (!matched || (clock>>std::ws).eof()) && trips.write(dest);
+           && ((!matched && !clockControl) || (clock>>std::ws).eof()) && trips.write(dest);
 }
 }
 
@@ -186,6 +229,7 @@ int main(int argc,char** argv)
         std::filesystem::create_directories(argv[2]);
         return record(argv[2])?0:1;
     }
-    if (mode!="coarse" && mode!="fine" && mode!="matched") return 2;
-    return replay(argv[2],mode=="fine"?8:4,mode=="matched")?0:1;
+    if (mode!="coarse" && mode!="fine" && mode!="matched" && mode!="cut" &&
+        mode!="shift-control" && mode!="shift-fine" && mode!="shift-clock") return 2;
+    return replay(argv[2],mode)?0:1;
 }

@@ -539,6 +539,36 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.locator('#reachTime option').count() == 13
     page.tap('#dismiss')
     page.goto('about:blank')
+    page.goto(url+'#posun')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#cutStudy') and page.is_hidden('#reachStudy')
+    assert page.input_value('#cutTime') == '611' and page.input_value('#cutSlider') == '4'
+    assert '+219,42' in page.inner_text('#cutData') and '-5,44' in page.inner_text('#cutData')
+    page.tap('#cutNext')
+    assert '+3,99' in page.inner_text('#cutData')
+    page.locator('#cutSlider').press('Home')
+    assert page.is_disabled('#cutPrev') and '—' in page.inner_text('#cutData tr.emphasis')
+    page.locator('#cutRanges button').nth(1).tap()
+    assert page.input_value('#cutSlider') == '54' and '+41,08' in page.inner_text('#cutData')
+    page.locator('#cutRanges button').nth(2).tap()
+    assert page.input_value('#cutSlider') == '65' and '+0,59' in page.inner_text('#cutResult')
+    page.select_option('#cutTime', value='624')
+    assert '+8,72' in page.inner_text('#cutData')
+    page.tap('#cutJourneys summary')
+    assert page.input_value('#cutTick') == '589' and '20,014' in page.inner_text('#cutDrive')
+    assert page.locator('#cutDrive .stop').count() == 1
+    page.tap('#cutLater')
+    assert page.locator('#cutDrive .stop').count() == 0
+    page.tap('#cutDrive button >> nth=1')
+    assert page.input_value('#cutTick') == '589' and page.input_value('#cutTime') == '624'
+    page.locator('#cutRanges button').last.tap()
+    page.locator('#cutSlider').press('End')
+    assert page.input_value('#cutSlider') == '91' and page.is_disabled('#cutNext')
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.tap('#reachStandard')
+    assert page.is_hidden('#cutStudy') and page.is_visible('#reachStudy')
+    page.tap('#dismiss')
+    page.goto('about:blank')
     page.goto(url+'#vlna')
     page.wait_for_selector('body[data-ready="true"]')
     assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
@@ -562,4 +592,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, shifted inlet, culvert, storage, files, touch and layout')

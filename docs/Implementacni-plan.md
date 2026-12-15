@@ -194,7 +194,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Šíření vlny k objížďce](protokoly/E04-sireni-vlny.md)** · Při stejném přítoku, hybnosti, dně a časových krocích zbývá 13 z 22 neshod. První úspěšný odjezd i pokles pod 20 cm v pravé stopě nastávají na jemné síti o 1,3 s později.
 
-**[Ústup vlny v 92 profilech](protokoly/E04-profily.md)** · V 61,1 s má síť 12,5 cm u objížďky v pravé stopě o 7,80 mm vody víc, v ose koryta o 9,81 mm méně a v metrovém úseku o 24,14 litru méně. Velká odchylka zásoby se objevila hned v prvním metru za hrází. Před úpravou řešiče ověřit vliv posunu vstupního řezu o 4 m na výsledek jízd.
+**[Ústup vlny v 92 profilech](protokoly/E04-profily.md)** · V 61,1 s má síť 12,5 cm u objížďky v pravé stopě o 7,80 mm vody víc, v ose koryta o 9,81 mm méně a v metrovém úseku o 24,14 litru méně. Velká odchylka zásoby se objevila hned v prvním metru za hrází.
+
+**[Posun vstupu o 4 m](protokoly/E04-posun-vstupu.md)** · V 61,1 s se největší rozdíl hloubky přesunul s hranicí. Na novém vstupu je +219,42 mm a o metr dál +3,99 mm. První průjezd na jemné síti se posunul z 58,9 na 59,0 s. Zůstalo 13 neshod se sítí 25 cm a jedna přibyla. Dále vyzkoušet výpočet toku z hladiny a rychlosti v pomocných buňkách před vstupem a ověřit přenesený objem, hybnost i průjezdy.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 
