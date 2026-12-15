@@ -23,6 +23,9 @@ struct ParticleSettings {
     double spacing=.05;    // m, volume per sample = spacing cubed
     double smoothing=.075; // symmetric XSPH velocity averaging per step [0,1]
     int iterations=4;
+    // Reflect density support across the six axis-aligned box faces.
+    // Extra geometry supplied by ParticleBoundary is not reflected.
+    bool mirrorWalls=false;
 };
 
 // Optional additional contact constraint, applied inside a closed box.
@@ -36,6 +39,9 @@ struct ParticleBoundary {
 // A failed Reset or Step leaves both the clock and the particles unchanged.
 class FLUIDJENDACORE_API ParticleLiquid {
 public:
+    // Configure an empty domain for a subsequent SurfaceExchange.
+    bool Prepare(const ParticleSettings& settings);
+    double Spacing() const { return cfg.spacing; }
     bool Reset(const ParticleSettings& settings, std::vector<LiquidParticle> particles);
     // One substep. Reduce dt on excessive displacement (half a spacing).
     bool Step(double dt, const ParticleBoundary* boundary=nullptr);
@@ -46,6 +52,12 @@ public:
     double ContactRadius() const { return .48*cfg.spacing; }
     static constexpr double Support = 1.8; // in particle spacings
 private:
+    friend class SurfaceExchange;
+    bool Configure(const ParticleSettings& settings, std::vector<LiquidParticle> particles);
+    void ResizeWork();
+    struct Image { int i,j; Point3 push; int axes; };
+    std::vector<Image> images;
+    bool AddImages(int i,int j,Point3 delta,Point3 fromLow,Point3 fromHigh);
     struct Pair { int i,j; Point3 push; double weight; };
     struct Work { Point3 sum,offset; double rho=1, squared=0, multiplier=0; };
     ParticleSettings cfg;

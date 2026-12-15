@@ -8,6 +8,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Drainage.cpp
     ${plugin_source}/FluidJendaCore/Private/Flow.cpp
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
+    ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -288,5 +289,21 @@ if(BUILD_TESTING)
     target_link_libraries(ParticleTests PRIVATE FluidJendaCore)
     foreach(suite IN ITEMS Fall Momentum Reject Layers Jug Partial Pour)
         add_test(NAME FluidJenda.Particles.${suite} COMMAND ParticleTests ${suite})
+    endforeach()
+endif()
+
+add_executable(ParticleFlume Lab/Hybrid/Flume.cpp)
+target_link_libraries(ParticleFlume PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_test(NAME FluidJenda.Particles.Flume COMMAND ParticleFlume)
+endif()
+add_executable(CarryRuns EXCLUDE_FROM_ALL Lab/Hybrid/Run.cpp)
+target_link_libraries(CarryRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(SurfaceExchangeTests Tests/Core/SurfaceExchangeTests.cpp)
+    target_include_directories(SurfaceExchangeTests PRIVATE Lab/Hybrid)
+    target_link_libraries(SurfaceExchangeTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS RoundTrip Landing Guards Quantum Carry Partial)
+        add_test(NAME FluidJenda.Exchange.${suite} COMMAND SurfaceExchangeTests ${suite})
     endforeach()
 endif()

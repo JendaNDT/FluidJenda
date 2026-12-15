@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v23 · Nabrat, přenést a vylít
+
+[Interaktivní ukázka](https://github.com/JendaNDT/FluidJenda/releases/download/v23/Prenos.html) · [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v23/Prenos.mp4) · [Výsledky](docs/protokoly/Prenos-v23.md) · [Sestavení](Lab/Hybrid/README.md)
+
+Přenes 300, 500 nebo 700 ml vody mezi dvěma nádržemi. Plošný výpočet a prostorové částice si předávají objem i vodorovnou hybnost. Záložka **Vlna ve žlabu** porovnává útlum a periodu před úpravou výpočtu u stěn i po ní. Ukázka běží mimo Unreal Engine.
+
 ## v22 · Přelévání a první vlastní simulace vody ve 3D
 
 [Vyzkoušet přelévání](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Prelevani.html) · [Přehrát video na telefonu](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Prelevani.mp4) · [Porovnat tři výpočty potoka](https://github.com/JendaNDT/FluidJenda/releases/download/v22/Potok-3D.html) · [Stáhnout scénu pro Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v22/FluidJenda-Potok-3D.blend)

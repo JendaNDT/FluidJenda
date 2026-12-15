@@ -16,6 +16,12 @@ constexpr double cube(double a) { return a*a*a; }
 // All shells inside the support on the initially cubic lattice, including self.
 constexpr double rest=1.+6*cube(1.-invH2)+12*cube(1.-2*invH2)+8*cube(1.-3*invH2);
 
+// Reflection in marked axes of a polar vector, followed by negation.
+Point3 oppositeImage(Point3 g,int axes)
+{
+    return {(axes&1)?g.x:-g.x,(axes&2)?g.y:-g.y,(axes&4)?g.z:-g.z};
+}
+
 Point3 contain(Point3 p,const ParticleSettings& c)
 {
     const double r=.48*c.spacing;
@@ -27,15 +33,28 @@ Point3 contain(Point3 p,const ParticleSettings& c)
 
 bool ParticleLiquid::Reset(const ParticleSettings& s, std::vector<LiquidParticle> particles)
 {
+    return !particles.empty() && Configure(s,std::move(particles));
+}
+
+bool ParticleLiquid::Prepare(const ParticleSettings& s)
+{
+    return Configure(s,{});
+}
+
+bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParticle> particles)
+{
     if (!finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||
         !(s.spacing>=1.e-6 && s.spacing<=1.e3 && s.smoothing>=0 && s.smoothing<=1) ||
-        s.iterations<1 || s.iterations>32 || particles.empty() || particles.size()>1000000)
+        s.iterations<1 || s.iterations>32 || particles.size()>1000000)
         return false;
     const auto cells=[&](double extent){
         const double count=std::ceil(extent/(Support*s.spacing));
         return extent>=s.spacing && count>=1 && count<=1000000 ? static_cast<int>(count) : 0;
     };
     const auto box=s.upper-s.lower;
+    // With at least one support radius between opposite planes, only
+    // the nearer image can be in range on each axis.
+    if (s.mirrorWalls && std::min({box.x,box.y,box.z})<Support*s.spacing) return false;
     const int a=cells(box.x), b=cells(box.y), c=cells(box.z);
     const auto size=static_cast<long long>(a)*b*c;
     if (size<1 || size>8000000) return false;
@@ -47,11 +66,16 @@ bool ParticleLiquid::Reset(const ParticleSettings& s, std::vector<LiquidParticle
     nx=a; ny=b; nz=c;
     head.resize(static_cast<std::size_t>(size));
     state=std::move(particles);
+    ResizeWork();
+    elapsed=0;
+    return true;
+}
+
+void ParticleLiquid::ResizeWork()
+{
     next.resize(state.size());
     link.resize(state.size());
     work.resize(state.size());
-    elapsed=0;
-    return true;
 }
 
 bool ParticleLiquid::Constrain(Point3& centre,const ParticleBoundary* boundary) const
@@ -63,15 +87,50 @@ bool ParticleLiquid::Constrain(Point3& centre,const ParticleBoundary* boundary) 
     return (centre-contain(centre,cfg)).SquaredLength()==0;
 }
 
+// Images supply the density missing behind a wall. A mirrored neighbour
+// is never closer than the real neighbour, so we reuse the real pair list.
+// Images are constraints only and have no mass, momentum or XSPH samples.
+bool ParticleLiquid::AddImages(int i,int j,Point3 d,Point3 lo,Point3 hi)
+{
+    const double x=std::abs(lo.x)<std::abs(hi.x)?lo.x:hi.x;
+    const double y=std::abs(lo.y)<std::abs(hi.y)?lo.y:hi.y;
+    const double z=std::abs(lo.z)<std::abs(hi.z)?lo.z:hi.z;
+    const int mask=(std::abs(x)<Support?1:0)|(std::abs(y)<Support?2:0)|(std::abs(z)<Support?4:0);
+    // Include all relevant combinations for edges and corners.
+    for (int axes=mask;axes;axes=(axes-1)&mask) {
+        const Point3 delta{(axes&1)?x:d.x,(axes&2)?y:d.y,(axes&4)?z:d.z};
+        const double t=1.-delta.SquaredLength()*invH2;
+        if (t<=0.) continue;
+        if (images.size()>=next.size()*96) return false;
+        const Point3 g=delta*(6.*invH2*t*t);
+        work[i].rho+=cube(t);
+        work[i].sum=work[i].sum+g;
+        if (i==j) {
+            // Moving a particle by dx moves its own image by -dx.
+            work[i].sum=work[i].sum+g;
+        } else {
+            work[j].rho+=cube(t);
+            work[j].sum=work[j].sum+oppositeImage(g,axes);
+            work[i].squared+=g.SquaredLength();
+            work[j].squared+=g.SquaredLength();
+        }
+        images.push_back({i,j,g,axes});
+    }
+    return true;
+}
+
 bool ParticleLiquid::Neighbours()
 {
     // One insertion per particle. Each unordered pair is encountered exactly once.
     std::fill(head.begin(),head.end(),-1);
     std::fill(work.begin(),work.end(),Work{});
     pairs.clear();
+    images.clear();
     const double scale=1./cfg.spacing;
     for (int i=0;i<static_cast<int>(next.size());++i) {
         const Point3 p=next[i].position;
+        if (cfg.mirrorWalls && !AddImages(i,i,{},(p-cfg.lower)*(scale*2),(p-cfg.upper)*(scale*2)))
+            return false;
         const Point3 grid=(p-cfg.lower)*(scale/Support);
         const int x=std::min(static_cast<int>(grid.x),nx-1);
         const int y=std::min(static_cast<int>(grid.y),ny-1);
@@ -87,7 +146,7 @@ bool ParticleLiquid::Neighbours()
                 // Coincident samples have no well-defined separation direction.
                 if (r2<1.e-16) return false;
                 // Refuse collapsed clouds before quadratic storage can exhaust memory.
-                if (pairs.size()>=state.size()*96) return false;
+                if (pairs.size()>=next.size()*96) return false;
                 const double w=cube(u);
                 const Point3 g=d*(6.*invH2*u*u);
                 auto& a=work[i];
@@ -102,6 +161,11 @@ bool ParticleLiquid::Neighbours()
                     a.offset=a.offset+separate; b.offset=b.offset-separate;
                 }
                 pairs.push_back({i,j,g,w});
+                if (cfg.mirrorWalls) {
+                    const auto sum=p+next[j].position;
+                    if (!AddImages(i,j,d,(sum-cfg.lower*2)*scale,(sum-cfg.upper*2)*scale))
+                        return false;
+                }
             }
         }
         const int cell=(z*ny+y)*nx+x;
@@ -113,7 +177,11 @@ bool ParticleLiquid::Neighbours()
 
 bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
 {
-    if (state.empty() || !(dt>0 && dt<=.1 && elapsed+dt>elapsed)) return false;
+    if (nx==0 || !(dt>0 && dt<=.1 && elapsed+dt>elapsed)) return false;
+    if (state.empty()) {
+        elapsed+=dt;
+        return true;
+    }
     const double d=cfg.spacing;
     for (std::size_t i=0;i<state.size();++i) {
         const auto move=(state[i].velocity+cfg.gravity*dt)*dt;
@@ -133,6 +201,13 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
             const auto corr=pair.push*(a.multiplier+b.multiplier);
             a.offset=a.offset+corr;
             b.offset=b.offset-corr;
+        }
+        for (const auto& image:images) {
+            auto& a=work[image.i];
+            auto& b=work[image.j];
+            const auto corr=image.push*(a.multiplier+b.multiplier);
+            a.offset=a.offset+corr;
+            if (image.i!=image.j) b.offset=b.offset+oppositeImage(corr,image.axes);
         }
         for (std::size_t i=0;i<next.size();++i) {
             if (work[i].offset.SquaredLength()>.25) return false;

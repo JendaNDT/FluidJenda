@@ -1,5 +1,9 @@
 # FluidJenda · První spuštění
 
+## Přenos mezi nádržemi
+
+Ve [vydání v23](https://github.com/JendaNDT/FluidJenda/releases/tag/v23) stáhni `Prenos.html` a otevři ho v prohlížeči s WebAssembly. Vyber **500 ml**, **120°** a **Nabrat a přenést**. Vpravo se objem zvýší ze 3 500 na 4 000 ml. Pokud se na telefonu ukáže jen náhled souboru, použij `Prenos.mp4`. V [návodu a výsledcích](docs/protokoly/Prenos-v23.md) najdeš také postup pro částečné přelití a srovnání vln ve žlabu.
+
 ## Přelévání a potok ve 3D
 
 1. V [balíčku v22](https://github.com/JendaNDT/FluidJenda/releases/tag/v22) vyber `Prelevani.html`. Otevři ho v prohlížeči a zvol **60°**, potom **0°**. Sleduj rozdělení litru vody. Pokud telefon zobrazí jen náhled souboru, vyber `Prelevani.mp4`.
