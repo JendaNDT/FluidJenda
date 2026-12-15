@@ -14,6 +14,13 @@ struct Cell {
     double east = -1.e100, north = -1.e100;
     bool solid = false;
 };
+// Incoming flux per metre of a vertical face. Positive x points east.
+// Normal momentum includes the pressure and receiving-side bed correction.
+// An inactive face is a local reflecting wall, not a zero-pressure opening.
+struct FaceFlux {
+    double volume = 0, normal = 0, tangent = 0; // m²/s, m³/s², m³/s²
+    bool active = false;
+};
 struct BedEdit {
     std::size_t cell;
     double elevation;
@@ -40,6 +47,10 @@ public:
     const double dx;
     std::vector<Cell> cells;
     std::vector<Forcing> sources;
+    // Optional on the 2D Step path. Resize to ny to prescribe the west edge
+    // or to sample the receiving side of section on each accepted step.
+    std::vector<FaceFlux> westFlux, sectionFlux;
+    double lastDt = 0;
     double time = 0, added = 0, lost = 0;
     double roughness = 0, dry = 1.e-10;
     bool openEast = false;

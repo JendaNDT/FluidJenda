@@ -93,4 +93,4 @@ cmake --build build/core --config Release --target CheckValleyBed
 
 Rozlišení dna pod hrází samo nevysvětluje původní neshody. Rozdíl mezi výpočty vody na 25 a 12,5 cm zahrnuje i změnu nádrže, průrvy, časového kroku a šíření vlny. Počet shod neurčuje skutečnou přesnost předpovědi.
 
-Další pokus má použít v obou rozlišeních vody stejné dno 25 cm a stejný časový i prostorový průběh přítoku těsně za hrází včetně hybnosti. To pomůže oddělit vliv vzniku vlny u hráze od jejího šíření k objížďce.
+[Navazující pokus se šířením vlny](E04-sireni-vlny.md) zachoval v obou rozlišeních vody stejné dno 25 cm a stejný časový i prostorový průběh přítoku těsně za hrází včetně hybnosti. I při stejných časových krocích zůstalo 13 sporných odjezdů.

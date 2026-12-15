@@ -66,9 +66,27 @@ if(BUILD_TESTING)
     add_executable(BypassRuns EXCLUDE_FROM_ALL Tests/Reference/BypassRuns.cpp Lab/Valley.cpp)
     target_include_directories(BypassRuns PRIVATE Lab)
     target_link_libraries(BypassRuns PRIVATE FluidJendaCore)
+    add_executable(WaveTests Tests/Core/WaveTests.cpp Lab/Valley.cpp)
+    target_include_directories(WaveTests PRIVATE Lab Tests/Reference)
+    target_link_libraries(WaveTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.WaveReplay COMMAND WaveTests)
+    add_executable(WaveRuns EXCLUDE_FROM_ALL Tests/Reference/WaveRuns.cpp Lab/Valley.cpp)
+    target_include_directories(WaveRuns PRIVATE Lab)
+    target_link_libraries(WaveRuns PRIVATE FluidJendaCore)
     # The full minute of departures takes several minutes of CPU time.
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME FluidJenda.WaveAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WaveTests.py")
+        set(wave_root "${CMAKE_CURRENT_BINARY_DIR}/wave")
+        add_custom_target(CheckWave
+            COMMAND $<TARGET_FILE:WaveRuns> record "${wave_root}"
+            COMMAND $<TARGET_FILE:WaveRuns> coarse "${wave_root}"
+            COMMAND $<TARGET_FILE:WaveRuns> fine "${wave_root}"
+            COMMAND $<TARGET_FILE:WaveRuns> matched "${wave_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareWave.py"
+                    "${wave_root}" --out "${wave_root}/report" --check
+            DEPENDS WaveRuns USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives
             COMMAND $<TARGET_FILE:DriveRuns> "${drive_root}/auto"

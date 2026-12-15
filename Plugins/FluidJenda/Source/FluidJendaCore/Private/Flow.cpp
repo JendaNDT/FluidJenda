@@ -140,6 +140,16 @@ bool Flow::Step(double end, double minSignalSpeed)
         nx <= 0 || ny <= 0 || cells.size() != next.size() ||
         cells.size() != static_cast<std::size_t>(nx)*ny || !std::isfinite(dry) || dry < 0 ||
         !std::isfinite(downstreamLevel) || !std::isfinite(roughness) || roughness < 0) return false;
+    if (!sectionFlux.empty() && (sectionFlux.size()!=static_cast<std::size_t>(ny) ||
+                                 section<=0 || section>=nx)) return false;
+    if (!westFlux.empty()) {
+        if (westFlux.size()!=static_cast<std::size_t>(ny)) return false;
+        for (std::size_t j=0;j<westFlux.size();++j) {
+            const auto& flux=westFlux[j];
+            if (flux.active && (cells[j*nx].solid || !std::isfinite(flux.volume) ||
+                                !std::isfinite(flux.normal) || !std::isfinite(flux.tangent))) return false;
+        }
+    }
     double ax = nx>1 ? minSignalSpeed : 0, ay = ny>1 ? minSignalSpeed : 0;
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
@@ -181,7 +191,17 @@ bool Flow::Step(double end, double minSignalSpeed)
                 const auto& c = cells[i];
                 auto& n = next[i];
                 const auto p = pressure(c.water.h);
-                if (x == 0) n.qx += k*p;
+                if (x == 0) {
+                    if (westFlux.empty() || !westFlux[y].active) n.qx += k*p;
+                    else {
+                        const auto& flux=westFlux[y];
+                        n.h += k*flux.volume;
+                        n.qx += k*flux.normal;
+                        n.qy += k*flux.tangent;
+                        if (flux.volume<0) exit -= flux.volume*dx*dt;
+                        else incoming += flux.volume*dx*dt;
+                    }
+                }
                 if (y == 0) n.qy += k*p;
                 if (x+1 < nx) {
                     const double q = face<false>(c,cells[i+1],n,next[i+1],dry,k);
@@ -233,6 +253,19 @@ bool Flow::Step(double end, double minSignalSpeed)
             }
         }
         if (repeat) { ++retries; continue; }
+        // Re-evaluate only the monitored faces, before overwriting the old
+        // state. Failed positivity retries must never publish a flux.
+        for (std::size_t j=0;j<sectionFlux.size();++j) {
+            const auto i=j*nx+section;
+            const auto& a=cells[i-1];
+            const auto& b=cells[i];
+            const double sill=std::max({a.bed,b.bed,a.east});
+            const bool wet=a.water.h>sill-a.bed || b.water.h>sill-b.bed;
+            State l{},r{};
+            face<false>(a,b,l,r,dry,1.);
+            sectionFlux[j]=wet && !a.solid && !b.solid ? FaceFlux{r.h,r.qx,r.qy,true} : FaceFlux{};
+        }
+        lastDt=dt;
         for (std::size_t i = 0; i < next.size(); ++i) cells[i].water = next[i];
         added += incoming;
         lost += exit;

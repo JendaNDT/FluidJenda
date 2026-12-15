@@ -16,6 +16,8 @@ V **Porovnat sítě → Údolí → Objížďka** prozkoumej [měření pod vše
 
 Na objížďce zvol **Rozlišení dna** a klepni na **59,3 s**. Oba výpočty používají pro vodu buňky 12,5 cm. Při změně dna se liší výsledek pěti jízd. V [protokolu o vlivu dna na celé Údolí](docs/protokoly/E04-dno-udoli.md) najdeš časový průběh vlny a postup ověření měření ze ZIPu.
 
+V **Objížďka → Šíření vlny** se za hrází přehrává stejný přítok se stejnou hybností. Zvol **Stejný krok** a odjezd **57,6 s**. Vůz na síti 25 cm projede, na jemnější zastaví. Rozbal **Průběh vlny na objížďce** a porovnej časy poklesu pod 20 cm. [Pokus se společným přítokem](docs/protokoly/E04-sireni-vlny.md) vysvětluje, proč zůstává sporných 13 z 61 odjezdů.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

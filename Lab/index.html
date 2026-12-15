@@ -253,9 +253,9 @@ button,select{touch-action:manipulation}
 #bypassStudy .pass{color:var(--mint)}
 #bypassStudy .key{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--mint)}
 #bypassStudy .fine{background:var(--sand);border-radius:1px}
-#bypassSummary button{min-height:44px;width:100%;padding:5px 6px}
+#bpCrossings button,#bypassSummary button{min-height:44px;width:100%;padding:5px 6px}
 #bypassSummary td,#bypassWheels td{white-space:nowrap;min-width:27%}
-#bypassSummary td:nth-child(2){padding-right:5px}
+#bpCrossings td:nth-child(2),#bypassSummary td:nth-child(2){padding-right:5px}
 #bypassStudy .note{font-size:13px;border-radius:9px;padding:10px;margin:9px 0;background:#0e1e24}
 #bypassStudy h3{margin-top:15px}
 #bypassWheels .focus{background:#203d40}
@@ -266,6 +266,7 @@ button,select{touch-action:manipulation}
 #bpStudyModes{background:none;padding:0;gap:6px;margin-block:8px}
 #bpStudyModes button{border:1px solid var(--line);background:transparent}
 #bpStudyModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
+@media(max-width:500px){#bpStudyModes .extra{display:none}}
 #bpReference{font-size:13px;border-left:3px solid var(--sand);padding-left:9px;margin:12px 0}
 #bpWave{border-top:1px solid var(--line);margin-top:12px}
 #bpWave summary{min-height:44px;padding-block:12px;color:var(--mint);font-weight:600;cursor:pointer}
@@ -398,8 +399,13 @@ button,select{touch-action:manipulation}
 <div id="bypassStudy" hidden>
  <div class="row"><strong>Průrva · Objížďka C</strong><span class="small">Nízký vůz · 20 cm</span></div>
  <div class="fordRanges" role="group" id="bpStudyModes" aria-label="Co porovnat na objížďce">
-  <button id="bpSampling" aria-pressed="true">Odečet pod koly</button>
+  <button id="bpSampling" aria-pressed="true">Odečet<span class="extra"> pod koly</span></button>
   <button id="bpTerrain" aria-pressed="false">Rozlišení dna</button>
+  <button id="bpPropagation" aria-pressed="false">Šíření vlny</button>
+ </div>
+ <div id="bpWaveModes" class="fordRanges" role="group" aria-label="Časové kroky výpočtu vody" hidden>
+  <button id="bpNative" aria-pressed="false">Vlastní krok</button>
+  <button id="bpSynced" aria-pressed="true">Stejný krok</button>
  </div>
  <div id="bypassMethods" class="fordRanges" role="group" aria-label="Způsob měření vody nad mostovkou">
   <button data-method="cell" aria-pressed="true">Buňka</button>
@@ -435,10 +441,17 @@ button,select{touch-action:manipulation}
   </div>
   <div id="bpWaveValues" class="row">
    <b id="bpWaveTime"></b>
-   <div><span class="key"></span>Dno 25 cm<br><b id="bpWave250"></b></div>
-   <div><span class="key fine"></span>Dno 12,5 cm<br><b id="bpWave125"></b></div>
+   <div><span class="key"></span><span class="bpAxis">Dno</span> 25 cm<br><b id="bpWave250"></b></div>
+   <div><span class="key fine"></span><span class="bpAxis">Dno</span> 12,5 cm<br><b id="bpWave125"></b></div>
   </div>
   <p class="note" id="bpWaveDelta"></p>
+  <table id="bpCrossings" aria-label="První vzorky při dosažení a poklesu pod 20 cm v pravé stopě" hidden>
+   <thead><tr><th>Pravá stopa</th><th>25 cm</th><th>12,5 cm</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Dosaženo 20 cm</th><td><button id="bpRise250"></button></td><td><button id="bpRise125"></button></td></tr>
+    <tr><th scope="row">Zpět pod 20 cm</th><td><button id="bpFall250"></button></td><td><button id="bpFall125"></button></td></tr>
+   </tbody>
+  </table>
  </details>
  <h3>Hloubky pod koly</h3>
  <div class="fordRanges" role="group" aria-label="Které hloubky zobrazit">
@@ -1031,7 +1044,10 @@ function setupComparison(module){
  by('showDepartures').onclick=()=>view(true);
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(!by('departureStudy').hidden);
- by('dismiss').onclick=()=>by('comparison').close()
+ by('dismiss').onclick=()=>by('comparison').close();
+ if(location.hash==='#vlna'){
+  open(false);view(false,true);by('bpPropagation').click()
+ }
 }
 let previous=0,noticeTimeout;
 async function start(){

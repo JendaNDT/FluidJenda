@@ -39,23 +39,24 @@ def controls(folder, grid):
     return {t: int(h >= LIMIT) for t, h in peaks.items()}
 
 
-def tracks(path, grid):
+def tracks(path, grid, area_only=False):
     # Process one journey at a time. Never use a stopped car as the reference
     # for the rest of the trajectory.
     with path.open(newline='', encoding='utf-8') as file:
         rows = csv.reader(file)
-        names = [f'{w}_{m}_m' for w in WHEELS for m in METHODS]
+        names = ([f'{w}_m' for w in WHEELS] if area_only else
+                 [f'{w}_{m}_m' for w in WHEELS for m in METHODS])
         check(next(rows, None) == ['start_tick', 'elapsed_step']+names, 'unexpected wheel channels')
         for tick in DEPARTURES:
             points = []
             for step in range(STEPS+1):
                 row = next(rows, None)
-                if not row or len(row) != 14 or int(row[0]) != tick or int(row[1]) != step:
+                if not row or len(row) != len(names)+2 or int(row[0]) != tick or int(row[1]) != step:
                     raise ValueError(f'missing or misplaced sample {grid} {tick} {step}')
                 h = tuple(map(float, row[2:]))
                 if not all(0 <= v < 100 for v in h):
                     raise ValueError(f'bad depth {grid} {tick} {step}')
-                if grid == 250 and h[::3] != h[2::3]:
+                if not area_only and grid == 250 and h[::3] != h[2::3]:
                     raise ValueError(f'25 cm area must match the cell {tick} {step}')
                 points.append(h)
             yield points
@@ -64,7 +65,10 @@ def tracks(path, grid):
 
 def peak(points, method):
     """For ties use the first time, then the first wheel, as in Drive::Observe."""
-    channels = [p[method::3] for p in points]
+    return channel_peak([p[method::3] for p in points])
+
+
+def channel_peak(channels):
     maxima = list(map(max, channels))
     step = maxima.index(max(maxima))
     first = next((i for i, h in enumerate(maxima) if h >= LIMIT), -1)

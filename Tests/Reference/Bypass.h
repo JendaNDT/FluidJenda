@@ -36,16 +36,17 @@ struct Strip {
     double time=0;
     std::vector<double> depths;
 
-    bool Capture(const FluidJenda::Flow& f)
+    bool Capture(const FluidJenda::Flow& f,int west=0)
     {
         if (f.dx!=.25 && f.dx!=.125) return false;
         res=f.dx==.25?4:8;
-        if (f.nx!=Lab::Valley::Width*res || f.ny!=Lab::Valley::Height*res ||
+        if (west<0 || west>101 || f.nx!=(Lab::Valley::Width-west)*res ||
+            f.ny!=Lab::Valley::Height*res ||
             !std::isfinite(f.time)) return false;
         time=f.time;
         depths.resize(2*res*f.ny);
         for (int j=0;j<f.ny;++j) for (int i=0;i<2*res;++i) {
-            const auto& c=f.cells[j*f.nx+101*res+i];
+            const auto& c=f.cells[j*f.nx+(101-west)*res+i];
             if (c.solid || !std::isfinite(c.water.h) || c.water.h<0) return false;
             depths[j*2*res+i]=c.water.h;
         }

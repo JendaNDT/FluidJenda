@@ -127,7 +127,36 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     page.locator('#bpWaveTick').press('End')
     assert page.is_disabled('#bpWaveLater') and page.input_value('#bpWaveTick') == '720'
     assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    # Identical inflow, impulse, footprint and downstream bed. Keep both
+    # cursors in place when switching the coarse grid's integration clock.
+    page.tap('#bpPropagation')
+    assert page.is_visible('#bpWaveModes') and page.is_hidden('#bypassMethods')
+    assert page.inner_text('#bpHeading') == 'Síť' and 'Síť' in page.inner_text('#bpWaveValues')
+    assert '19,978' in page.inner_text('#bpMax250') and '20,758' in page.inner_text('#bpMax125')
+    assert '13 z 61' in page.inner_text('#bypassDelta') and '22 z 61' in page.inner_text('#bpReference')
+    assert '58,9' in page.inner_text('#bpFirst125') and '7,029' in page.inner_text('#bpWave250')
+    assert '7,82' in page.inner_text('#bypassBreakdown')
+    page.tap('#bpNative')
+    assert '19,967' in page.inner_text('#bpMax250') and '7,025' in page.inner_text('#bpWave250')
+    assert page.input_value('#bpWaveTick') == '720' and page.input_value('#bypassTick') == '576'
+    page.tap('#bpRise250')
+    assert page.input_value('#bpWaveTick') == '196' and '18,900' in page.inner_text('#bpWave125')
+    page.tap('#bpRise125')
+    assert page.input_value('#bpWaveTick') == '197'
+    page.tap('#bpFall250')
+    assert page.input_value('#bpWaveTick') == '611'
+    page.tap('#bpFall125')
+    assert page.input_value('#bpWaveTick') == '624' and page.input_value('#bypassTick') == '576'
+    page.tap('#bpFirst125')
+    assert page.input_value('#bypassTick') == '589' and page.inner_text('#bpPass125') == 'Projede'
+    page.tap('#bypassEarlier')
+    assert page.inner_text('#bpPass125') == 'Zastaví'
+    page.tap('#bpSynced')
+    page.tap('#bpFirst250')
+    assert page.input_value('#bypassTick') == '576'
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
     page.tap('#bpSampling')
+    assert page.is_hidden('#bpWaveModes')
     assert page.is_hidden('#bpWave') and page.inner_text('#bpHeading') == 'Buňka'
     assert '19,967' in page.inner_text('#bpMax250')
     page.tap('[data-method=linear]')
@@ -465,6 +494,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
         page.tap('#dismiss')
     page.close()
 
+    page = browser.new_page(is_mobile=True, has_touch=True, viewport=dict(width=320, height=640))
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url+'#vlna')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
+    assert page.input_value('#bypassTick') == '576'
+    page.tap('#dismiss')
+    assert page.is_hidden('#comparison') and page.evaluate("!playing && m[0]===0")
+    page.close()
+
     # A browser with storage blocked must still support the in-memory slot.
     page = browser.new_page()
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -480,4 +519,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, culvert, storage, files, touch and layout')

@@ -145,11 +145,14 @@ def bypass_data():
     cases = {m: {g: [] for g in (250, 125)} for m in ('cell', 'linear', 'area')}
     cases['bed'] = {250: [], 125: cases['area'][125]}
     # The two keys in bed mode identify the terrain, not the water cells.
-    for file in ('BypassPeaks', 'ValleyBedPeaks'):
+    cases['replay'] = {mode: [] for mode in ('coarse', 'matched', 'fine')}
+    for file in ('BypassPeaks', 'ValleyBedPeaks', 'WavePeaks'):
         path = root/'Tests/Reference'/(file+'.csv')
         with path.open(encoding='utf-8', newline='') as source:
             for row in csv.DictReader(source):
-                if file == 'ValleyBedPeaks':
+                if file == 'WavePeaks':
+                    series = cases['replay'][row['mode']]
+                elif file == 'ValleyBedPeaks':
                     if row['method'] != 'area':
                         continue
                     series = cases['bed'][250]
@@ -179,16 +182,22 @@ def bypass_data():
     if cases['cell'][250] != cases['area'][250]:
         raise ValueError('Inconsistent 25 cm area')
     del cases['bed'][125]  # reuse the fine run in the browser too
-    wave = []
-    with (root/'Tests/Reference/ValleyBedGauge.csv').open(encoding='utf-8', newline='') as source:
-        for row in csv.DictReader(source):
-            depths = [float(row[key+'_m']) for key in ('parent', 'fine')]
-            if int(row['tick']) != len(wave) or not all(0 <= h < 100 for h in depths):
-                raise ValueError('Invalid bypass wave')
-            wave.append([round(max(0, h-.65)*100000) for h in depths])
-    if len(wave) != 721:
-        raise ValueError('Incomplete wave')
-    return json.dumps(dict(runs=cases, wave=wave), allow_nan=False, separators=(',', ':'))
+
+    def gauge(file, names):
+        wave = []
+        with (root/'Tests/Reference'/file).open(encoding='utf-8', newline='') as source:
+            for row in csv.DictReader(source):
+                depths = [float(row[key+'_m']) for key in names]
+                if int(row['tick']) != len(wave) or not all(0 <= h < 100 for h in depths):
+                    raise ValueError('Invalid bypass wave')
+                wave.append([round(max(0, h-.65)*100000) for h in depths])
+        if len(wave) != 721:
+            raise ValueError('Incomplete wave')
+        return wave
+
+    wave = gauge('ValleyBedGauge.csv', ('parent', 'fine'))
+    replay = gauge('WaveGauge.csv', ('coarse', 'matched', 'fine'))
+    return json.dumps(dict(runs=cases, wave=wave, replay=replay), allow_nan=False, separators=(',', ':'))
 
 
 out = root / 'build/web'

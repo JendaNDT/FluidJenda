@@ -1,6 +1,6 @@
 // Passive, full-length tracks. These measurements do not affect the live drive.
 function setupBypass(){
- const {runs,wave}=__BYPASS_DATA__;
+ const {runs,wave,replay}=__BYPASS_DATA__;
  runs.bed[125]=runs.area[125];
  const grids=[250,125],names=['Levé přední','Pravé přední','Levé zadní','Pravé zadní'];
  const colours=['var(--mint)','var(--sand)'];
@@ -16,10 +16,11 @@ function setupBypass(){
  const depth=h=>(h<.2&&Math.round(h*100000)===20000?'< ':'')+fmt(h*100,3)+' cm';
  const signed=h=>(h>0?'+':'')+fmt(h*1000,2)+' mm';
  const maximum=r=>Math.max(...r.peak);
- let method='cell',matched=false,terrain=false;
+ let method='cell',matched=false,study='sampling',synced=true;
  const old=runs.area[250],parent=runs.bed[250],fineBed=runs.bed[125];
  const differs=(a,b)=>(a.hit<0)!==(b.hit<0);
  const disputes=old.filter((v,j)=>differs(v,fineBed[j])).length;
+ const separate=old.filter((v,j)=>differs(v,parent[j])).length;
  const remaining=old.filter((v,j)=>differs(v,fineBed[j])&&differs(v,parent[j])).length;
  const extra=old.filter((v,j)=>!differs(v,fineBed[j])&&differs(v,parent[j])).length;
 
@@ -38,7 +39,7 @@ function setupBypass(){
   svg+='<path d="M'+x(index)+' 10V118" stroke="var(--text)" stroke-opacity=".65"/>';
   values.forEach((v,g)=>{
    const d=v.map((h,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(h).toFixed(2)).join('');
-   svg+='<path d="'+d+'" stroke="'+colours[g]+'" stroke-width="2.4" stroke-dasharray="'+(g&&terrain?'6 3':'none')+'" fill="none" stroke-linejoin="round"/>';
+   svg+='<path d="'+d+'" stroke="'+colours[g]+'" stroke-width="2.4" stroke-dasharray="'+(g&&study!=='sampling'?'6 3':'none')+'" fill="none" stroke-linejoin="round"/>';
    const px=x(index),py=y(v[index]);
    svg+=(g?'<rect x="'+(px-4)+'" y="'+(py-4)+'" width="8" height="8"':'<circle cx="'+px+'" cy="'+py+'" r="4.5"')+
     ' stroke="#0e1e24" stroke-width="1.5" fill="'+colours[g]+'"/>'
@@ -47,17 +48,35 @@ function setupBypass(){
  }
 
  const waveSlider=by('bpWaveTick'),wavePlot=by('bpWavePlot');
+ function crossings(){
+  by('bpCrossings').hidden=study!=='propagation';
+  if(study!=='propagation')return;
+  for(const g of grids){
+   const column=g===125?2:synced?1:0;
+   const rise=replay.findIndex(r=>r[column]>=20000);
+   const fall=rise<0?-1:replay.findIndex((r,j)=>j>rise&&r[column]<20000);
+   for(const [event,t] of [['Rise',rise],['Fall',fall]]){
+    const button=by('bp'+event+g);
+    button.textContent=t<0?'—':time(t);
+    button.disabled=t<0;
+    button.onclick=()=>atWave(t)
+   }
+  }
+ }
  function atWave(t){
   waveSlider.value=t;
-  const j=Number(waveSlider.value),[a,b]=wave[j];
+  const propagation=study==='propagation';
+  const traces=propagation?replay.map(r=>[r[synced?1:0],r[2]]):wave;
+  const j=Number(waveSlider.value),[a,b]=traces[j];
+  by('bpWaveValues').querySelectorAll('.bpAxis').forEach(el=>el.textContent=propagation?'Síť':'Dno');
   by('bpWaveTime').textContent=time(j);
   waveSlider.setAttribute('aria-valuetext',time(j));
   by('bpWaveEarlier').disabled=j===0;
   by('bpWaveLater').disabled=j===720;
   by('bpWave250').textContent=depth(a/100000);
   by('bpWave125').textContent=depth(b/100000);
-  by('bpWaveDelta').textContent='Změna hloubky při zjemnění dna je '+signed((b-a)/100000)+'.';
-  draw(wavePlot,[0,1].map(n=>wave.map(pair=>pair[n]/1000)),j,0,.1)
+  by('bpWaveDelta').textContent='Změna hloubky při zjemnění '+(propagation?'vodní sítě':'dna')+' je '+signed((b-a)/100000)+'.';
+  draw(wavePlot,[0,1].map(n=>traces.map(pair=>pair[n]/1000)),j,0,.1)
  }
  function clicked(e,svg,length){
   const box=svg.getBoundingClientRect();
@@ -91,7 +110,11 @@ function setupBypass(){
   });
   const note=by('bypassBreakdown');
   note.hidden=!matched;
-  if(matched&&terrain){
+  if(matched&&study==='propagation'){
+   const a=runs.replay.coarse[i].matched[k],b=runs.replay.matched[i].matched[k],c=runs.replay.fine[i].matched[k];
+   note.textContent=names[k]+' kolo · Na síti 25 cm změnilo zkrácení kroku hloubku o '+signed(b-a)+
+    '. Při stejných krocích se po zjemnění sítě změnila o '+signed(c-b)+'.'
+  }else if(matched&&study==='terrain'){
    const a=old[i].matched[k],b=parent[i].matched[k],c=fineBed[i].matched[k];
    note.textContent=names[k]+' kolo · Při nezměněném dně 25 cm se po zjemnění vodní sítě změnila hloubka o '+
     signed(b-a)+'. Po zjemnění dna na stejné vodní síti se změnila o '+signed(c-b)+'. Dohromady '+signed(c-a)+'.'
@@ -104,19 +127,30 @@ function setupBypass(){
  }
 
  function render(){
-  const tick=Number(slider.value),i=tick-540,key=terrain?'bed':method,series=runs[key];
-  by('bpSampling').setAttribute('aria-pressed',!terrain);
+  const sampling=study==='sampling',terrain=study==='terrain',propagation=study==='propagation';
+  const tick=Number(slider.value),i=tick-540,key=terrain?'bed':method;
+  const series=propagation?{250:synced?runs.replay.matched:runs.replay.coarse,125:runs.replay.fine}:runs[key];
+  by('bpSampling').setAttribute('aria-pressed',sampling);
   by('bpTerrain').setAttribute('aria-pressed',terrain);
-  by('bypassMethods').hidden=by('bpOriginal').hidden=terrain;
-  by('bpWave').hidden=by('bpReference').hidden=!terrain;
-  by('bpHeading').textContent=terrain?'Dno':'Buňka';
+  by('bpPropagation').setAttribute('aria-pressed',propagation);
+  by('bpWaveModes').hidden=!propagation;
+  by('bpSynced').setAttribute('aria-pressed',synced);
+  by('bpNative').setAttribute('aria-pressed',!synced);
+  by('bypassMethods').hidden=by('bpOriginal').hidden=!sampling;
+  by('bpWave').hidden=by('bpReference').hidden=sampling;
+  crossings();
+  if(!sampling&&by('bpWave').open)atWave(waveSlider.value);
+  by('bpHeading').textContent=terrain?'Dno':propagation?'Síť':'Buňka';
   by('bypassWheels').rows[0].cells[0].textContent=terrain?'Kolo / dno':'Kolo';
   by('bypassTime').textContent=time(tick);
   slider.setAttribute('aria-valuetext',time(tick));
   by('bypassEarlier').disabled=tick===540;
   by('bypassLater').disabled=tick===600;
   buttons.forEach(b=>b.setAttribute('aria-pressed',method===b.dataset.method));
-  by('bypassMethod').textContent=descriptions[key];
+  by('bypassMethod').textContent=propagation?
+   'Stejný přítok i hybnost za hrází, stejné dno 25 cm. '+
+   (synced?'Obě sítě počítají ve stejných časových krocích.':'Každá síť si volí délku kroku mezi změnami přítoku.'):
+   descriptions[key];
   for(const g of grids){
    const r=series[g][i],pass=by('bpPass'+g),button=by('bpFirst'+g);
    by('bpMax'+g).textContent=depth(maximum(r));
@@ -136,8 +170,12 @@ function setupBypass(){
     '. Z původních '+disputes+' neshod zbývá při převzetí dna '+remaining+'. Počet nových neshod je '+extra+'.';
    by('bypassDelta').textContent='Změna maxima po zjemnění dna je '+signed(difference)+
     '. Rozdílný výsledek jízdy u '+changes+' z 61 odjezdů.'
-  }else by('bypassDelta').textContent='Změna maxima při přechodu z 25 na 12,5 cm je '+signed(difference)+
-   '. Sítě se liší v průjezdnosti u '+changes+' z 61 odjezdů.';
+  }else{
+   by('bypassDelta').textContent='Změna maxima při přechodu z 25 na 12,5 cm je '+signed(difference)+
+    '. Sítě se liší v průjezdnosti u '+changes+' z 61 odjezdů.';
+   if(propagation)by('bpReference').textContent='Když každá síť počítala i průrvu, lišilo se '+separate+
+    ' z 61 jízd. Teď obě přehrávají záznam průrvy ze sítě 25 cm. Pod koly měříme plochu 25 × 25 cm.';
+  }
   const recorded=referenceDepths.breach[20][tick];
   by('bpOriginal').textContent='Při běžné jízdě měříme po krocích simulace jen do zastavení nebo cíle. '+
    'Pro tento odjezd jsme na síti 25 cm zaznamenali '+depth(recorded[1]/100000)+
@@ -149,14 +187,17 @@ function setupBypass(){
  slider.oninput=render;
  by('bypassEarlier').onclick=()=>{slider.stepDown();render()};
  by('bypassLater').onclick=()=>{slider.stepUp();render()};
- by('bpTerrain').onclick=()=>{terrain=true;render()};
- by('bpSampling').onclick=()=>{terrain=false;by('bpWave').open=false;render()};
+ by('bpTerrain').onclick=()=>{study='terrain';render()};
+ by('bpSampling').onclick=()=>{study='sampling';by('bpWave').open=false;render()};
+ by('bpPropagation').onclick=()=>{study='propagation';render()};
+ by('bpNative').onclick=()=>{synced=false;render()};
+ by('bpSynced').onclick=()=>{synced=true;render()};
  by('bpPeaks').onclick=()=>{matched=false;render()};
  by('bpMatched').onclick=()=>{matched=true;render()};
  buttons.forEach(b=>b.onclick=()=>{method=b.dataset.method;render()});
  plot.onclick=e=>jump(540+clicked(e,plot,60));
  return {show(tick){
-  method='cell';matched=false;terrain=false;
+  method='cell';matched=false;study='sampling';synced=true;
   by('bpWave').open=false;waveSlider.value=200;
   jump(tick>=540&&tick<=600?tick:576)
  }}

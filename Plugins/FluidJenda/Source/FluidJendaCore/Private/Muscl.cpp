@@ -50,7 +50,8 @@ bool Flow::StepMuscl(double end)
 {
     if (ny != 1 || nx < 2 || dx <= 0 || !std::isfinite(dx) || !(end > time) ||
         !std::isfinite(end) || cells.size()!=static_cast<std::size_t>(nx) || openEast ||
-        roughness != 0 || !sources.empty() || section != -1) return false;
+        roughness != 0 || !sources.empty() || section != -1 ||
+        !westFlux.empty() || !sectionFlux.empty()) return false;
     std::vector<State> u(nx), f(nx), f2(nx);
     for (int i=0; i<nx; ++i) {
         u[i] = cells[i].water;
@@ -78,6 +79,7 @@ bool Flow::StepMuscl(double end)
             next[i] = {(u[i].h+w.h)/2,(u[i].qx+w.qx)/2,0};
         }
         for (int i=0; i<nx; ++i) cells[i].water = next[i];
+        lastDt = dt;
         time = dt == end-time ? end : time+dt;
         ++steps;
         return true;
