@@ -13,10 +13,12 @@ struct Profiles {
     std::vector<double> crossed;
     std::vector<double> rates;
 
-    // Full maps include the reservoir west of the first measured metre.
-    explicit Profiles(int resolution,int origin=West,bool fullMap=false) :
-        res(resolution),west(origin),width(validWest(origin)?Lab::Valley::Width-origin:0),
-        offset(fullMap?west:0),axis(width),crossed(width?width-1:0)
+    // The grid may extend upstream of the first measured metre.
+    explicit Profiles(int resolution,int origin=West) : Profiles(resolution,origin,origin) {}
+    Profiles(int resolution,int origin,int gridStart) :
+        res(resolution),west(origin),
+        width(validWest(origin) && gridStart>=0 && gridStart<=origin?Lab::Valley::Width-origin:0),
+        offset(width?origin-gridStart:0),axis(width),crossed(width?width-1:0)
     {
         for (int m=0;m<width;++m) {
             const double x=west+m+.125;

@@ -78,11 +78,11 @@ def gauges(folder):
     return trace, summary
 
 
-def differences(trace, placed):
+def differences(trace, placed, candidates=JOINS):
     check(len(placed) == len(trace) == TICKS and
           all(int(r['tick']) == t for t, r in enumerate(placed)), 'misaligned placement gauges')
     result = []
-    for mode in JOINS:
+    for mode in candidates:
         check(abs(float(placed[0][mode+'_up_m3'])-trace[0]['up_m3']) < 1.e-6, 'changed reservoir')
         for x in SITES:
             other = [float(r[f'{mode}_{x}_m']) for r in placed]
@@ -97,9 +97,10 @@ def differences(trace, placed):
     return result
 
 
-def compare(peaks):
+def compare(peaks, candidates=tuple(JOINS)):
     """Count both the split votes and the errors shared by the two placements."""
-    samples = {mode: [] for mode in MODES}
+    modes = (*candidates, 'uniform')
+    samples = {mode: [] for mode in modes}
     for row in peaks:
         m = row['mode']
         check(m in samples and int(row['start_tick']) == 540+len(samples[m]), 'misaligned drive')
@@ -110,11 +111,11 @@ def compare(peaks):
     check(all(len(s) == len(DEPARTURES) for s in samples.values()), 'missing drives')
     result = []
     for j, stride in enumerate(STRIDES):
-        heights = {m: {t: v[j] for t, v in zip(DEPARTURES, samples[m])} for m in MODES}
-        passed = {m: {t for t, h in heights[m].items() if h < LIMIT} for m in MODES}
-        disputed = passed['mixed'] ^ passed['local']
+        heights = {m: {t: v[j] for t, v in zip(DEPARTURES, samples[m])} for m in modes}
+        passed = {m: {t for t, h in heights[m].items() if h < LIMIT} for m in modes}
+        disputed = passed[candidates[0]] ^ passed[candidates[1]]
         reference = passed['uniform']
-        for mode in JOINS:
+        for mode in candidates:
             diff = passed[mode] ^ reference
             errors = [abs(heights[mode][t]-heights['uniform'][t]) for t in DEPARTURES]
             result.append(dict(mode=mode, sample_ms=2.5*stride, departures=len(DEPARTURES),

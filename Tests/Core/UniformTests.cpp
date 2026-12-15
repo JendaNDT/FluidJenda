@@ -53,7 +53,7 @@ void locations()
 {
     UniformValley scene;
     auto& f=scene.field;
-    Profiles full(8,West,true),cut(8);
+    Profiles full(8,West,0),cut(8);
     require(!cut.sample(f) && full.sample(f) && full.rates.size()==127,"whole-domain cross sections");
     // Deposit 1 m³ in the front-right patch. Flow in the reservoir may not
     // enter any downstream budget a second time.

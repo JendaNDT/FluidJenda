@@ -518,10 +518,11 @@ button,select{touch-action:manipulation}
  <div id="joinStudy" hidden>
   <div class="row"><strong id="joinTitle">Propojené sítě</strong>
    <select id="joinCase" aria-label="Porovnání propojených sítí">
-    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option><option value="uniform">Reference</option>
+    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option><option value="uniform">Reference</option><option value="upstream">Okolí hráze</option>
    </select>
   </div>
   <p id="refHeader" class="small" hidden>Zjemnění od 4 m a 48 m za hrází porovnáváme s celou mapou na 12,5 cm včetně nádrže.</p>
+  <p id="approachHeader" class="small" hidden>Jemná síť začíná 4 m za hrází (Za) nebo 4 m před ní (Před). Sloupec Celá ukazuje referenci s buňkami 12,5 cm na celé mapě.</p>
   <div id="placeMap" hidden>
    <div class="row"><span><i class="legendKey"></i>25 cm</span><strong>Od hráze · 92 m</strong><span><i class="legendKey"></i>12,5 cm</span></div>
    <div class="strip"><b>4 m</b><div><i style="width:calc(100% * 4 / 92)"></i></div></div>
@@ -563,9 +564,9 @@ button,select{touch-action:manipulation}
     <select id="placePeriod" aria-label="Úsek simulace"></select>
    </div>
    <div id="placeBars">
-    <div class="row">Od 4 m <strong id="placeBase"></strong></div>
+    <div class="row"><span id="placeA">Od 4 m</span> <strong id="placeBase"></strong></div>
     <div class="bar"><i></i></div>
-    <div class="row">Od 48 m <strong id="placeLocal"></strong></div>
+    <div class="row"><span id="placeB">Od 48 m</span> <strong id="placeLocal"></strong></div>
     <div class="bar"><i></i></div>
    </div>
    <strong id="placeSaving" role="status"></strong>
@@ -609,10 +610,11 @@ button,select{touch-action:manipulation}
     <p class="small">Klepni na proužek odjezdů nebo použij posuvník. Bílá značka ukazuje vybraný odjezd. Shoda počítá stejné výsledky jako ve sloupci Celá při zvoleném intervalu odečtu. Nízký vůz zastaví při 20 cm vody nad mostovkou pod kterýmkoli kolem.</p>
     <p class="small">Hloubky v pravé stopě se měří od dna, mostovka je 65 cm nad ním. Bilance vždy dělí údolí v řezu 48 m za hrází. V horní části je i nádrž.</p>
    </div>
+   <p class="small" id="approachHelp" hidden>Při zjemnění před hrází je v posledních čtyřech metrech nádrže na začátku 190,26 m³ vody. Do průtoku přes hráz se počítá až voda, která opravdu projde průrvou.</p>
+    <p class="small" id="timingHelp" hidden>Výkon měříme na jednom vlákně procesoru bez ukládání dat a odečtů pod koly. Po každé sekundě simulace se pořadí vystřídá. Tabulka počítá kroky za celých 72 s. Telefon přehrává záznam z výpočetního počítače.</p>
    <div id="placeHelp" hidden>
     <p class="small">V Hloubkách porovnej příchod vlny v 17,5 s s ústupem v 61,1 s. U mostu se hloubka měří ode dna. Mostovka leží 65 cm nad ním.</p>
     <p class="small">Bílá čára označuje začátek jemné sítě 4 nebo 48 m za hrází. Zatáčka leží v 54 m a most v 65 m. Oba výpočty zahrnují nádrž a stejné dno.</p>
-    <p class="small">Výkon měříme na jednom vlákně procesoru bez ukládání dat a odečtů pod koly. Po každé sekundě simulace se pořadí vystřídá. Tabulka počítá kroky za celých 72 s. Telefon přehrává záznam z výpočetního počítače.</p>
     <p class="small">Bilance rozděluje oba běhy ve stejném místě 48 m za hrází. Hloubky měříme od dna v pravé stopě. Nízký vůz zastaví při 20 cm vody nad mostovkou pod kterýmkoli kolem.</p>
    </div>
    <div id="joinHelp">
@@ -1391,10 +1393,10 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(['#spojeni','#zjemneni','#reference'].includes(location.hash)){
+ if(['#spojeni','#zjemneni','#reference','#hraz'].includes(location.hash)){
   open(false);view('profiles');selectProfiles('reachJoin');
   if(location.hash==='#zjemneni')join.placement();
-  if(location.hash==='#reference')join.reference()
+  if(location.hash==='#reference'||location.hash==='#hraz')join.reference(location.hash==='#hraz')
  }else if(location.hash==='#posun'||location.hash==='#pritok'){
   open(false);view('profiles');selectProfiles(location.hash==='#pritok'?'reachGhost':'reachShift')
  }else if(location.hash==='#profily'){

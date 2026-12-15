@@ -204,7 +204,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Poloha jemné sítě](protokoly/E04-poloha-site.md)** · Posun rozhraní ze 4 na 48 m za hrází snížil počet buněk o 33,7 % a dobu výpočtu o 37,7 %. Bilance zůstala zachovaná. Nízký vůz projel poprvé při odjezdu v 57,8 s místo 59,0 s.
 
-**[Reference se stejným dnem v celé mapě](protokoly/E04-reference.md)** · Na souvislé síti 12,5 cm vůz poprvé projel při odjezdu v 59,5 s. Zjemnění od 4 m za hrází se s referencí shodlo u 56 z 61 jízd a zjemnění od 48 m u 44. V časech 59,0–59,4 s obě varianty umožnily průjezd předčasně. Prověřit přínos posunu jemné sítě na 4 m před hráz.
+**[Reference se stejným dnem v celé mapě](protokoly/E04-reference.md)** · Na souvislé síti 12,5 cm vůz poprvé projel při odjezdu v 59,5 s. Zjemnění od 4 m za hrází se s referencí shodlo u 56 z 61 jízd a zjemnění od 48 m u 44. V časech 59,0–59,4 s obě varianty umožnily průjezd předčasně.
+
+**[Zjemnění okolí hráze](protokoly/E04-okoli-hraze.md)** · Při zjemnění od 4 m před hrází se první průjezd posunul z 59,0 na 59,1 s. Shoda s referencí se zvýšila z 56 na 57 jízd z 61 při prodloužení výpočtu o 7,7 %. Zbývají čtyři předčasně povolené průjezdy v 59,1 až 59,4 s. Zopakovat všechny tři výpočty se společným krokem vody 2,5 ms a ověřit, zda se neshody změní.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

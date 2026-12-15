@@ -16,7 +16,7 @@ bool run(const std::filesystem::path& dest)
     Flow& f=valley.field;
     const double initial=valley.parent.initial;
     if (!(std::abs(initial-f.Volume())<1.e-7)) return false;
-    Profiles profiles(8,West,true);
+    Profiles profiles(8,West,0);
     Trips trips;
     std::ofstream cuts(dest/"profiles.csv"),ticks(dest/"wave.csv"),steps(dest/"clock.csv");
     cuts << std::setprecision(17)

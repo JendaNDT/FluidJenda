@@ -326,18 +326,23 @@ def coupled_data():
         raise ValueError('Incomplete coupled measurements')
     initial = volumes['mixed'][0][0]
     placement = placement_data(folder, peaks, initial)
+    approach = placement_data(folder, peaks, initial, 'Approach', 'upstream')
+    if approach['series']['mixed'] != placement['series']['mixed']:
+        raise ValueError('Inconsistent 4 m baseline')
+    placement['series']['upstream'] = approach['series']['upstream']
+    placement['approach'] = approach['stats']
     uniform_data(folder, placement, peaks, initial)
     return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks, placement=placement),
                       allow_nan=False, separators=(',', ':'))
 
 
-def placement_data(folder, peaks, initial):
+def placement_data(folder, peaks, initial, prefix='Placement', second='local'):
     """The volume comparison uses the same fixed section 48 m downstream for both cases."""
     def rows(name):
-        with (folder/f'Placement{name}.csv').open(encoding='utf-8', newline='') as source:
+        with (folder/f'{prefix}{name}.csv').open(encoding='utf-8', newline='') as source:
             yield from csv.DictReader(source)
 
-    modes = ('mixed', 'local')
+    modes = ('mixed', second)
     series = {key: [] for key in modes}
     for t, row in enumerate(rows('Gauge')):
         if int(row['tick']) != t:
@@ -348,16 +353,16 @@ def placement_data(folder, peaks, initial):
                 raise ValueError('Unbalanced common section')
             depths = [round(float(row[f'{mode}_{x}_m']), 8) for x in (84, 85, 90, 101)]
             series[mode].append([round(v, 6) for v in (up, net, down, lost)]+depths)
-    peaks['local'] = []
+    peaks[second] = []
     baseline = []
     for row in rows('Peaks'):
         values = [float(row[k]) for k in ('peak_m', 'stride_2_m', 'stride_4_m')]
-        dest = baseline if row['mode'] == 'mixed' else peaks['local']
+        dest = baseline if row['mode'] == 'mixed' else peaks[second]
         if (row['mode'] not in modes or int(row['start_tick']) != 540+len(dest) or
                 not 0 <= values[2] <= values[1] <= values[0] or (int(row['hit_step']) >= 0) != (values[0] >= .2)):
             raise ValueError('Invalid placement drive')
         dest.append(values)
-    if baseline != peaks['mixed'] or len(peaks['local']) != 61 or len(series['local']) != 721:
+    if baseline != peaks['mixed'] or len(peaks[second]) != 61 or len(series[second]) != 721:
         raise ValueError('Missing placement samples or changed baseline')
     stats = {key: dict(steps=0, seconds=[], cells=None) for key in modes}
     for i, row in enumerate(rows('Timing')):

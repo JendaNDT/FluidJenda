@@ -14,15 +14,16 @@ SECTION = max(JOINS.values())
 SITES = (SECTION, SECTION+1, 90, 101)
 
 
-def timings(rows, gauges, seconds=72):
+def timings(rows, gauges, seconds=72, joins=JOINS):
     """Match every timed block to its own solver clock. Never fix a host speed."""
+    order_pair = tuple(joins)
     records = []
     for end in range(1, seconds+1):
-        for order, mode in enumerate(('mixed', 'local') if end % 2 else ('local', 'mixed'), 1):
+        for order, mode in enumerate(order_pair if end % 2 else reversed(order_pair), 1):
             r = next(rows, None)
             check(r is not None and int(r['end_s']) == end and int(r['order']) == order and
                   r['mode'] == mode, f'bad run order at {end} s')
-            x = JOINS[mode]
+            x = joins[mode]
             west, east = x*4*256, (128-x)*8*512
             steps = int(gauges[mode][end*10]['steps'])-int(gauges[mode][end*10-10]['steps'])
             elapsed = float(r['solver_s'])

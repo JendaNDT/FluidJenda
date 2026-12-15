@@ -1,4 +1,5 @@
 #include "Profiles.h"
+#include "UniformValley.h"
 #include "WaveTrips.h"
 #include <chrono>
 #include <iostream>
@@ -28,7 +29,7 @@ bool same(const Flow& a,const Flow& b,const Flow& whole)
 
 struct Experiment {
     const std::string_view mode;
-    const bool full,uniform,prescribed;
+    const bool fineDam,full,uniform,prescribed;
     const int origin,res,join;
     const Path dest;
     Lab::Valley scene{4};
@@ -39,29 +40,33 @@ struct Experiment {
     Audit audit;
     Interval input;
     int sequence=0;
-    double initial=0,forward=0,reverse=0;
+    double initial=0,initialEast=0,forward=0,reverse=0;
     Clock::duration solverTime{};
     std::ifstream schedule,steps,faces;
     std::ofstream cuts,ticks,times,log;
 
     Experiment(const Path& root,std::string_view name):
-        mode(name),full(mode=="mixed" || mode=="local" || mode=="control"),
+        mode(name),fineDam(mode=="upstream"),full(fineDam || mode=="mixed" || mode=="local" || mode=="control"),
         uniform(mode=="control" || mode=="cut-control"),prescribed(uniform || !full),
-        origin(full?0:West),res(uniform?4:8),join(mode=="local"?Local:Shifted),
+        origin(full?0:West),res(uniform?4:8),join(fineDam?West-4:mode=="local"?Local:Shifted),
         dest(root/"coupled"/mode),a((join-origin)*4,Rows,.25),
-        b((Lab::Valley::Width-join)*res,Height*res,1./res),profiles(res,join) {}
+        b((Lab::Valley::Width-join)*res,Height*res,1./res),profiles(res,fineDam?West:join,join) {}
 
     bool open(const Path& root)
     {
         std::filesystem::create_directories(dest);
-        if (!channel(b,res,join)) return false;
+        if (fineDam) {
+            if (!refineFrom(whole,b,join)) return false;
+        } else if (!channel(b,res,join)) return false;
         a.roughness=whole.roughness;
         a.dry=whole.dry;
-        if (full) a.section=whole.section;
+        if (full && !fineDam) a.section=whole.section;
         for (int j=0;j<Rows;++j) for (int i=0;i<a.nx;++i)
             a.cells[j*a.nx+i]=whole.cells[j*whole.nx+origin*4+i];
-        initial=a.Volume();
-        if (b.Volume()!=0 || initial!=(full?scene.initial:0.)) return false;
+        initial=full?scene.initial:0.;
+        initialEast=b.Volume();
+        if ((fineDam?initialEast<=0:initialEast!=0) ||
+            !(std::abs(a.Volume()+initialEast-initial)<1e-7)) return false;
         std::string header;
         if (prescribed) {
             schedule.open(root/(full?"coupled/mixed/clock.csv":
@@ -81,10 +86,12 @@ struct Experiment {
         cuts << std::setprecision(17)
              << "tick,x_m,axis_y_m,in_m3,out_m3,stored_m3,area_m2,lower_m,axis_m,upper_m\n";
         ticks << std::setprecision(17)
-              << "tick,steps,retries,initial_m3,dam_m3,west_m3,in_m3,back_m3,stored_m3,lost_m3,depth_m\n";
+              << "tick,steps,retries,initial_m3,dam_m3,west_m3,in_m3,back_m3,stored_m3,lost_m3,depth_m"
+              << (fineDam?",forebay_m3,reach_m3":"") << '\n';
         times << std::setprecision(17) << "interval,end_s\n";
         log << std::setprecision(17)
-            << "step,end_s,dt_s,forward_m3,reverse_m3,west_x_m4_s,east_x_m4_s,y_m4_s,dam_m3\n";
+            << "step,end_s,dt_s,forward_m3,reverse_m3,west_x_m4_s,east_x_m4_s,y_m4_s,dam_m3"
+            << (fineDam?",width_m,crest_m,dam_m3_s":"") << '\n';
         return cuts && ticks && times && log;
     }
 
@@ -102,12 +109,21 @@ struct Experiment {
                 !(target>a.time && target<=end) || (full && interval!=t) ||
                 (!full && target>input.end))) return false;
             do {
+                // In the upstream cut the measured field includes the breach.
+                // Apply the shared crest law before recording its discharge.
+                if (fineDam) {
+                    const auto start=Clock::now();
+                    fineBreach(whole,b);
+                    solverTime+=Clock::now()-start;
+                }
                 if (!profiles.sample(b)) return false;
+                const double damRate=fineDam?profiles.rates[profiles.offset-1]:0;
+                const double previous=b.crossed;
                 InterfaceTransfer q;
                 // Time only the breach and shared solver, excluding the profile
                 // scan, car sampling, output and optional monolithic control.
                 const auto before=Clock::now();
-                if (full) Lab::ApplyBreach(a,a.time);
+                if (full && !fineDam) Lab::ApplyBreach(a,a.time);
                 if (!a.StepCoupled(b,target,q)) return false;
                 solverTime+=Clock::now()-before;
                 if (a.time!=b.time || a.steps!=b.steps ||
@@ -125,22 +141,46 @@ struct Experiment {
                 times << interval << ',' << a.time << '\n';
                 log << a.steps << ',' << a.time << ',' << a.lastDt << ',' << q.forward << ','
                     << q.reverse << ',' << q.westNormal << ',' << q.eastNormal << ',' << q.tangent << ','
-                    << (full?a.crossed:a.added-a.lost) << '\n';
+                    << (fineDam?b.crossed:full?a.crossed:a.added-a.lost);
+                if (fineDam) {
+                    if (!(std::abs(b.crossed-previous-damRate*b.lastDt)<1.e-9)) return false;
+                    const double level=b.cells[(b.ny/2)*b.nx+b.section-1].east;
+                    int open=0;
+                    for (int j=0;j<b.ny;++j) {
+                        const double h=b.cells[j*b.nx+b.section-1].east;
+                        if (h<3) {
+                            if (h!=level) return false;
+                            ++open;
+                        }
+                    }
+                    log << ',' << open*b.dx << ',' << level << ',' << damRate;
+                }
+                log << '\n';
             } while (a.time<target);
         }
         if (full && uniform && !same(a,b,whole)) return false;
         const double net=forward-reverse,up=a.Volume(),down=b.Volume(),supply=a.added-a.lost;
+        double forebay=0,reach=0;
+        if (fineDam) {
+            for (int j=0;j<b.ny;++j) for (int i=0;i<b.nx;++i)
+                (i<b.section?forebay:reach)+=b.cells[j*b.nx+i].water.h*b.dx*b.dx;
+            if (!(std::abs(forebay+b.crossed-initialEast-net)<1e-7 &&
+                  std::abs(reach+b.lost-b.crossed)<1e-7)) return false;
+        }
         if (b.added!=0 || (full && supply!=0) ||
-            !(std::abs(up+net-initial-supply)<1e-7 && std::abs(down+b.lost-net)<1e-7 &&
+            !(std::abs(up+net+initialEast-initial-supply)<1e-7 &&
+              std::abs(down+b.lost-net-initialEast)<1e-7 &&
               std::abs(up+down+b.lost-initial-supply)<1e-7) ||
-            !profiles.snapshot(b,t,net,cuts)) return false;
+            !profiles.snapshot(b,t,fineDam?b.crossed:net,cuts)) return false;
         double depth=0;
         const int n=res/4;
         for (int j=0;j<n;++j) for (int i=0;i<n;++i)
             depth+=b.cells[(93*n+j)*b.nx+(101-join)*res+i].water.h/(n*n);
         ticks << t << ',' << a.steps << ',' << a.retries << ',' << initial << ','
-              << (full?a.crossed:supply) << ',' << up << ',' << net << ',' << reverse << ','
-              << down << ',' << b.lost << ',' << depth << '\n';
+              << (fineDam?b.crossed:full?a.crossed:supply) << ',' << up << ',' << net << ',' << reverse << ','
+              << down << ',' << b.lost << ',' << depth;
+        if (fineDam) ticks << ',' << forebay << ',' << reach;
+        ticks << '\n';
         if (t%50==0) {
             ticks.flush(); times.flush(); log.flush(); cuts.flush();
             std::cerr << mode << ' ' << a.time << " s, " << a.steps << " steps\n";
@@ -166,9 +206,9 @@ bool run(const Path& root,std::string_view mode)
 
 // Alternate the first solver each simulated second on a single thread.
 // Each variant keeps its own CFL steps and hits every 0.1 s observation.
-bool paired(const Path& root)
+bool paired(const Path& root,std::string_view candidate)
 {
-    Experiment base(root,"mixed"),local(root,"local");
+    Experiment base(root,"mixed"),local(root,candidate);
     if (!base.open(root) || !local.open(root) || !base.advance(0) || !local.advance(0)) return false;
     std::ofstream timing(root/"coupled/timing.csv");
     timing << std::setprecision(17) << "end_s,order,mode,join_m,west_cells,east_cells,steps,solver_s\n";
@@ -194,7 +234,8 @@ int main(int argc,char** argv)
 {
     if (argc!=3) return 2;
     const std::string_view mode=argv[1];
-    if (mode=="paired") return paired(argv[2])?0:1;
+    if (mode=="paired" || mode=="approach")
+        return paired(argv[2],mode=="approach"?"upstream":"local")?0:1;
     if (mode!="control" && mode!="mixed" && mode!="replay" && mode!="cut-control") return 2;
     return run(argv[2],mode)?0:1;
 }

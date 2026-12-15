@@ -52,12 +52,12 @@ def balance(full, initial, dam, up, net, down, lost):
     return max(map(abs, errors))
 
 
-def audit(path, full, times, dam, xs=XS):
-    history, integrals = ledger(read(path/'exchange.csv'), times, dam)
+def checked_gauges(path, times, history):
+    """Match the two-way exchange at each recorded tenth to its accepted steps."""
     rows = list(read(path/'wave.csv'))
     check(len(rows) == TICKS, 'incomplete water gauges')
     initial = float(rows[0]['initial_m3'])
-    worst = last_loss = retries = 0
+    last_loss = retries = 0
     for t, row in enumerate(rows):
         n = int(row['steps'])
         check(int(row['tick']) == t and 0 <= n < len(times) and times[n] == t*.1 and
@@ -68,10 +68,22 @@ def audit(path, full, times, dam, xs=XS):
         check(all(abs(float(row[k])-v) < TOL for k, v in
                   [('in_m3', net), ('back_m3', reverse), ('dam_m3', crossed)]),
               f'transfer mismatch {t}')
-        up, down, lost = (float(row[k]) for k in ('west_m3', 'stored_m3', 'lost_m3'))
-        check(lost >= last_loss, 'outflow decreased')
-        worst = max(worst, balance(full, initial, crossed, up, net, down, lost))
+        lost = float(row['lost_m3'])
+        check(last_loss <= lost < math.inf, 'invalid outflow')
         last_loss = lost
+    return rows
+
+
+def audit(path, full, times, dam, xs=XS):
+    history, integrals = ledger(read(path/'exchange.csv'), times, dam)
+    rows = checked_gauges(path, times, history)
+    initial = float(rows[0]['initial_m3'])
+    worst = 0.
+    for row in rows:
+        n, retries = int(row['steps']), int(row['retries'])
+        net, reverse, crossed = history[n]
+        up, down, lost = (float(row[k]) for k in ('west_m3', 'stored_m3', 'lost_m3'))
+        worst = max(worst, balance(full, initial, crossed, up, net, down, lost))
     profiles, local = scan(read(path/'profiles.csv'), iter(rows), path.name, xs)
     depths = [r.lower_m for r in profiles[101]]
     totals = dict(mode=path.name, steps=n, retries=retries, initial_m3=initial, dam_m3=crossed,

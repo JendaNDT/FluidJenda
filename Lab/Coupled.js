@@ -9,13 +9,14 @@ function setupCoupled(){
  const time=t=>fmt(t/10)+' s',amount=x=>fmt(x,3)+' m³';
  const active=(b,on)=>b.setAttribute('aria-pressed',String(on));
  const local=()=>picker.value==='local';
- const uniform=()=>picker.value==='uniform';
+ const approach=()=>picker.value==='upstream';
+ const uniform=()=>picker.value==='uniform'||approach();
  const compareMaps=()=>local()||uniform();
  const modes=()=>({
   mixed:['control','mixed'],replay:['cut-control','ghost','replay'],
-  local:['mixed','local'],uniform:['mixed','local','uniform']
+  local:['mixed','local'],uniform:['mixed','local','uniform'],upstream:['mixed','upstream','uniform']
  })[picker.value];
- const heads=()=>uniform()?['4 m','48 m','Celá']:local()?['4 m','48 m']:modes().map(k=>labels[k]);
+ const heads=()=>approach()?['Za','Před','Celá']:uniform()?['4 m','48 m','Celá']:local()?['4 m','48 m']:modes().map(k=>labels[k]);
  const period=by('placePeriod');
  period.add(new Option('Celých 72 s','0'));
  for(let end=12;end<=72;end+=12)period.add(new Option((end-12)+'–'+end+' s',String(end)));
@@ -40,20 +41,23 @@ function setupCoupled(){
  }
 
  function performanceView(){
-  const keys=modes(),end=Number(period.value);
-  const stats=keys.map(k=>placement.stats[k]);
+  const keys=modes().slice(0,2),end=Number(period.value);
+  const pair=approach()?placement.approach:placement.stats;
+  const stats=keys.map(k=>pair[k]);
+  by('placeA').textContent=approach()?'Za hrází':'Od 4 m';
+  by('placeB').textContent=approach()?'Před hrází':'Od 48 m';
   const times=stats.map(d=>d.seconds.slice(end?end-12:0,end||72).reduce((a,b)=>a+b,0));
   const [base,next]=times,ratio=(base-next)/base;
   by('placeBase').textContent=fmt(base,2)+' s';
   by('placeLocal').textContent=fmt(next,2)+' s';
   by('placeBars').querySelectorAll('i').forEach((bar,i)=>bar.style.width=100*times[i]/Math.max(...times)+'%');
   by('placeSaving').textContent='O '+fmt(100*Math.abs(ratio))+' % '+(ratio>=0?'kratší':'delší')+' výpočet';
-  by('placeSummary').textContent='Při zjemnění od 48 m ubylo '+fmt(100*(1-stats[1].cells/stats[0].cells))+
-   ' % buněk. Časy pocházejí z jednoho jádra procesoru.';
-  table('placePerf',['Celých 72 s',...heads()],[
+  by('placeSummary').textContent=(approach()?'Při zjemnění před hrází přibylo ':'Při zjemnění od 48 m ubylo ')+
+   fmt(100*Math.abs(1-stats[1].cells/stats[0].cells))+' % buněk. Časy pocházejí z jednoho jádra procesoru.';
+  table('placePerf',['Celých 72 s',...heads().slice(0,2)],[
    ['Buňky',...stats.map(d=>fmt(d.cells,0))],['Kroky',...stats.map(d=>fmt(d.steps,0))]
   ]);
-  const different=peaks.local.filter((row,i)=>(row[0]<.2)!==(peaks.mixed[i][0]<.2)).length;
+  const different=peaks[keys[1]].filter((row,i)=>(row[0]<.2)!==(peaks.mixed[i][0]<.2)).length;
   by('placeRides').textContent='Změnil se výsledek '+different+' z 61 jízd při měření po 1 cm.'
  }
 
@@ -75,7 +79,9 @@ function setupCoupled(){
    const delta=1000*diff;
    return (Math.abs(delta)<.005?'0,00':(delta>0?'+':'−')+fmt(Math.abs(delta),2))+' mm'
   };
-  by('joinDelta').textContent=uniform()?
+  by('joinDelta').textContent=approach()?
+   'Rozdíl u mostu proti celé jemné síti při zjemnění za hrází je '+gap(data[0][7]-data[2][7])+
+   ', před hrází je '+gap(data[1][7]-data[2][7])+'.':uniform()?
    'Rozdíl u mostu proti celé jemné síti při zjemnění od 4 m je '+gap(data[0][7]-data[2][7])+
    ', od 48 m je '+gap(data[1][7]-data[2][7])+'.':
    'Změna po posunu hranice v zatáčce '+gap(data[1][6]-data[0][6])+', u mostu '+gap(data[1][7]-data[0][7])+'.'
@@ -111,11 +117,12 @@ function setupCoupled(){
  }
 
  // The three rows share the same 61 departure times. Reuse the marks
- // while dragging the slider and rebuild only when the sample rate changes.
+ // while dragging the slider and rebuild when the study or sample rate changes.
  function drawReference(i,passes){
   const grid=by('refTracks'),keys=modes(),names=heads();
-  if(grid.dataset.sample!==sample.value){
-   grid.dataset.sample=sample.value;
+  const version=picker.value+sample.value;
+  if(grid.dataset.sample!==version){
+   grid.dataset.sample=version;
    grid.replaceChildren();
    keys.forEach((key,n)=>{
     const label=document.createElement('b'),track=document.createElement('div');
@@ -136,14 +143,18 @@ function setupCoupled(){
   grid.querySelectorAll('.refLine').forEach(track=>track.children[i].classList.add('mark'));
   const disputed=[],different=[];
   for(let j=0;j<61;j++){
-   const a=passes('mixed',j),b=passes('local',j),ref=passes('uniform',j);
+   const a=passes('mixed',j),b=passes(keys[1],j),ref=passes('uniform',j);
    if(a!==b)disputed.push(j);
    if(a!==ref||b!==ref)different.push(j)
   }
   const matches=disputed.filter(j=>passes('mixed',j)===passes('uniform',j)).length;
   const unanimous=different.length-disputed.length;
   const winner=matches===disputed.length?'4 m':matches===0?'48 m':'';
-  by('joinDiff').textContent=(disputed.length&&winner?
+  const fixed=disputed.length-matches;
+  by('joinDiff').textContent=approach()?
+   'Zjemnění před hrází vyřešilo '+fixed+' z '+(fixed+unanimous)+' původních neshod s referencí. '+
+   (matches?'Počet nových neshod je '+matches+'.':'Žádná nová neshoda nepřibyla.'):
+   (disputed.length&&winner?
    'Ve všech '+disputed.length+' sporných jízdách se s referencí shodla varianta od '+winner+'. ':
    'Shoda u sporných odjezdů je '+matches+' z '+disputed.length+' pro 4 m a '+(disputed.length-matches)+' z '+disputed.length+' pro 48 m. ')+
    (unanimous?'U dalších '+unanimous+' odjezdů se od reference liší obě varianty.':'');
@@ -154,7 +165,7 @@ function setupCoupled(){
  }
 
  function drive(){
-  const i=Number(start.value)-540,keys=modes(),mode=picker.value,s=Number(sample.value);
+  const i=Number(start.value)-540,keys=modes(),mode=uniform()?'uniform':picker.value,s=Number(sample.value);
   const height=(k,j)=>peaks[k][j][s];
   const passes=(k,j)=>height(k,j)<.2;
   const first=k=>peaks[k].findIndex((_,j)=>passes(k,j));
@@ -192,10 +203,13 @@ function setupCoupled(){
  }
  function changeCase(){
   const shared=compareMaps();
-  for(const id of ['placePick','placeHelp','placeMap'])by(id).hidden=!local();
-  for(const id of ['refHeader','refBand','refHelp','refNext'])by(id).hidden=!uniform();
+  by('placeHelp').hidden=by('placeMap').hidden=!local();
+  by('placePick').hidden=by('timingHelp').hidden=!(local()||approach());
+  by('refHeader').hidden=picker.value!=='uniform';
+  by('approachHeader').hidden=by('approachHelp').hidden=!approach();
+  for(const id of ['refBand','refHelp','refNext'])by(id).hidden=!uniform();
   by('joinStudy').classList.toggle('reference',uniform());
-  by('joinTitle').textContent=uniform()?'Celá síť 12,5 cm':'Propojené sítě';
+  by('joinTitle').textContent=approach()?'Jemná síť':uniform()?'Celá síť 12,5 cm':'Propojené sítě';
   by('placeTime').hidden=!shared;
   by('joinHelp').hidden=by('joinFlow').hidden=shared;
   const shortcut=buttons('joinTimes')[1];
@@ -203,11 +217,10 @@ function setupCoupled(){
   shortcut.textContent=shared?'17,5 s':'20 s';
   if(shared){
    by('joinClock').before(by('joinPanels'));
-   if(local()){
-    period.value='0';performanceView();panel('placePerf')
-   }else{
-    panel('joinTrips')
+   if(local()||approach()){
+    period.value='0';performanceView()
    }
+   panel(local()?'placePerf':'joinTrips')
   }else{
    by('joinClock').after(by('joinPanels'));
    by('joinClock').hidden=false;
@@ -236,9 +249,10 @@ function setupCoupled(){
   picker.value='local';tick.value=611;
   start.value=540+Math.max(0,peaks.local.findIndex(values=>values[0]<.2));
   changeCase()
- },reference(){
-  picker.value='uniform';tick.value=611;
-  start.value=540+Math.max(0,peaks.local.findIndex((values,j)=>(values[0]<.2)!==(peaks.mixed[j][0]<.2)));
+ },reference(atDam){
+  picker.value=atDam?'upstream':'uniform';tick.value=611;sample.value='0';
+  const other=atDam?peaks.uniform:peaks.local;
+  start.value=540+Math.max(0,other.findIndex((values,j)=>(values[0]<.2)!==(peaks.mixed[j][0]<.2)));
   changeCase()
  }}
 }

@@ -30,6 +30,8 @@ Ve **Spojení** zvol **Poloha sítě** (odkaz s koncovkou `#zjemneni`). Přepni 
 
 Ve **Spojení** vyber **Reference** (odkaz s koncovkou `#reference`). V **Průjezdech** klepni na proužek odjezdů u času **59,0 s**. Obě smíšené sítě pustí auto, na celé jemné síti zastaví. [Srovnání všech 61 jízd](docs/protokoly/E04-reference.md) používá stejné dno a počáteční hladinu i v nádrži.
 
+Ve **Spojení** otevři **Okolí hráze** (odkaz s koncovkou `#hraz`). Při odjezdu v **59,0 s** pustí auto jen síť zjemněná za hrází. Klepni na **Další neshoda** a pak na **Výkon**. [Posun začátku jemné sítě před hráz](docs/protokoly/E04-okoli-hraze.md) odstranil jednu z pěti neshod s referencí a prodloužil výpočet o 7,7 %.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

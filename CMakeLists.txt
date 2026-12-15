@@ -85,6 +85,10 @@ if(BUILD_TESTING)
     add_executable(CoupledTests Tests/Core/CoupledTests.cpp)
     target_link_libraries(CoupledTests PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Coupled COMMAND CoupledTests)
+    add_executable(ApproachTests Tests/Core/ApproachTests.cpp Lab/Valley.cpp)
+    target_include_directories(ApproachTests PRIVATE Lab Tests/Reference)
+    target_link_libraries(ApproachTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Approach COMMAND ApproachTests)
     add_executable(UniformTests Tests/Core/UniformTests.cpp Lab/Valley.cpp)
     target_include_directories(UniformTests PRIVATE Lab Tests/Reference)
     target_link_libraries(UniformTests PRIVATE FluidJendaCore)
@@ -161,6 +165,14 @@ if(BUILD_TESTING)
             COMMAND $<TARGET_FILE:UniformRuns> "${placement_root}/uniform"
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareUniform.py"
                     "${placement_root}/uniform" --out "${placement_root}/report" --check
+            USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.ApproachAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ApproachTests.py")
+        set(approach_root "${CMAKE_CURRENT_BINARY_DIR}/approach")
+        add_custom_target(CheckApproach
+            COMMAND $<TARGET_FILE:CoupledRuns> approach "${approach_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareApproach.py"
+                    "${approach_root}" --out "${approach_root}/report" --check
             USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives

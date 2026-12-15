@@ -67,6 +67,6 @@ ctest --test-dir build/core -C Release -R 'FluidJenda.(Uniform|Profiles)' --outp
 cmake --build build/core --config Release --target CheckUniform
 ```
 
-## Další krok
+## Navazující měření
 
-Posunout začátek jemné sítě ze 4 m za hrází na 4 m před hrází. Hráz a její bezprostřední okolí se tím dostanou na stejnou síť jako v referenci. Počet buněk vzroste ze 401 408 na 425 984. Změřit dopad na dobu výpočtu a všech 61 jízd, zejména na pět předčasně povolených průjezdů mezi 59,0 a 59,4 s.
+[Posun začátku jemné sítě před hráz](E04-okoli-hraze.md) odstranil neshodu v 59,0 s. Čtyři předčasně povolené průjezdy zůstaly. Výpočet trval o 7,7 % déle.
