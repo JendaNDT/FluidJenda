@@ -59,6 +59,9 @@ public:
     double crossed = 0;
     std::size_t steps = 0, evaluations = 0, retries = 0, badCell = 0;
     double Volume() const;
+    // Signed eastward rates (m³/s) across internal x faces at stride,
+    // 2*stride, ... before Step. Integrate with the accepted lastDt.
+    bool Discharges(int stride, std::vector<double>& rates) const;
     // Atomic change. Solid footprints displace water only to accessible adjacent cells.
     bool EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth);
     // One CFL-limited step towards the absolute end time. The current state survives failure.

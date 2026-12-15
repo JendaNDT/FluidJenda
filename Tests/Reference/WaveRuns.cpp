@@ -1,4 +1,4 @@
-#include "WaveReplay.h"
+#include "Profiles.h"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -110,6 +110,15 @@ bool replay(const Path& folder,int res,bool matched)
     }
     Flow f(Width*res,Height*res,1./res);
     if (!channel(f,res)) return false;
+    const bool measure=matched || res==8;
+    Profiles profiles(res);
+    std::ofstream cuts;
+    if (measure) {
+        cuts.open(dest/"profiles.csv");
+        cuts << std::setprecision(17)
+             << "tick,x_m,axis_y_m,in_m3,out_m3,stored_m3,area_m2,lower_m,axis_m,upper_m\n";
+        if (!cuts) return false;
+    }
     Trips trips;
     Interval input;
     Audit audit;
@@ -130,11 +139,13 @@ bool replay(const Path& folder,int res,bool matched)
                                 !(target>f.time && target<=input.end))) return false;
                 const auto before=f.steps;
                 do {
+                    if (measure && !profiles.sample(f)) return false;
                     if (!f.Step(target) || !trips.observe(f)) {
                         std::cerr << "invalid replay at " << f.time << ", cell " << f.badCell << '\n';
                         return false;
                     }
                     audit.accept(f);
+                    if (measure && !profiles.accept(f.lastDt)) return false;
                     times << sequence << ',' << f.time << '\n';
                 } while (f.time<target);
                 // Reject extra subdivisions on the common time grid.
@@ -142,6 +153,7 @@ bool replay(const Path& folder,int res,bool matched)
             }
             if (!audit.check(input)) return false;
         }
+        if (measure && !profiles.snapshot(f,t,audit.actual.water,cuts)) return false;
         const double volume=f.Volume();
         if (!(std::abs(volume+f.lost-audit.actual.water)<1e-7)) return false;
         // The aligned 25 cm patch under the right-front wheel at
@@ -159,6 +171,7 @@ bool replay(const Path& folder,int res,bool matched)
             std::cerr << dest << ' ' << f.time << " s, " << f.steps << " steps\n";
         }
     }
+    if (measure && !cuts.flush()) return false;
     ticks.flush(); times.flush();
     return ticks.good() && times.good() && (steps>>std::ws).eof() && (faces>>std::ws).eof()
            && (!matched || (clock>>std::ws).eof()) && trips.write(dest);

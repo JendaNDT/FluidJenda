@@ -70,6 +70,10 @@ if(BUILD_TESTING)
     target_include_directories(WaveTests PRIVATE Lab Tests/Reference)
     target_link_libraries(WaveTests PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.WaveReplay COMMAND WaveTests)
+    add_executable(ProfileTests Tests/Core/ProfileTests.cpp Lab/Valley.cpp)
+    target_include_directories(ProfileTests PRIVATE Lab Tests/Reference)
+    target_link_libraries(ProfileTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Profiles COMMAND ProfileTests)
     add_executable(WaveRuns EXCLUDE_FROM_ALL Tests/Reference/WaveRuns.cpp Lab/Valley.cpp)
     target_include_directories(WaveRuns PRIVATE Lab)
     target_link_libraries(WaveRuns PRIVATE FluidJendaCore)
@@ -87,6 +91,12 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareWave.py"
                     "${wave_root}" --out "${wave_root}/report" --check
             DEPENDS WaveRuns USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.ProfileAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ProfileTests.py")
+        add_custom_target(CheckProfiles
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareProfiles.py"
+                    "${wave_root}" --out "${wave_root}/report" --check
+            DEPENDS CheckWave USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives
             COMMAND $<TARGET_FILE:DriveRuns> "${drive_root}/auto"

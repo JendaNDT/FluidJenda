@@ -93,6 +93,25 @@ double Flow::Volume() const
     return sum*dx*dx;
 }
 
+bool Flow::Discharges(int stride, std::vector<double>& rates) const
+{
+    if (stride<1 || stride>=nx || ny<1 || !(dx>0) || !std::isfinite(dx) ||
+        !std::isfinite(dry) || dry<0 || cells.size()!=static_cast<std::size_t>(nx)*ny) return false;
+    rates.assign((nx-1)/stride,0.);
+    for (int j=0;j<ny;++j) {
+        const auto row=static_cast<std::size_t>(j)*nx;
+        for (std::size_t k=0;k<rates.size();++k) {
+            const auto i=row+(k+1)*stride;
+            const auto& a=cells[i-1];
+            const auto& b=cells[i];
+            if (!validCell(a) || !validCell(b)) return false;
+            State l{},r{};
+            rates[k]+=dx*face<false>(a,b,l,r,dry,1.);
+        }
+    }
+    return std::all_of(rates.begin(),rates.end(),[](double q){return std::isfinite(q);});
+}
+
 bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth)
 {
     if (!std::isfinite(maxReceiverDepth) || maxReceiverDepth < 0 ||

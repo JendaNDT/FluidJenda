@@ -200,6 +200,39 @@ def bypass_data():
     return json.dumps(dict(runs=cases, wave=wave, replay=replay), allow_nan=False, separators=(',', ':'))
 
 
+def profile_data():
+    """Pack selected times only. Preserve the threshold decisions from the raw series."""
+    profiles = []
+    modes = ('matched', 'fine')
+    times = (150, 200, 250, 300, 400, 500, 540, 580, 600, 611, 624, 650, 700)
+    fields = ('lower_m', 'in_m3_s', 'stored_m3', 'fall_m_s', 'axis_m', 'upper_m', 'area_m2', 'out_m3_s')
+    folder = root/'Tests/Reference'
+    with (folder/'ProfileSnapshots.csv').open(encoding='utf-8', newline='') as a, \
+            (folder/'ProfileRecession.csv').open(encoding='utf-8', newline='') as b:
+        samples, events = csv.DictReader(a), csv.DictReader(b)
+        for x in range(36, 128):
+            pair = []
+            for mode in modes:
+                row = next(events)
+                if int(row['x_m']) != x or row['mode'] != mode:
+                    raise ValueError('Missing profile or incorrect grid')
+                y = float(row['axis_y_m'])
+                if pair and y != pair[0]['y']:
+                    raise ValueError('Mismatched sampling locations')
+                data = []
+                for t in times:
+                    r = next(samples)
+                    if int(r['x_m']) != x or r['mode'] != mode or int(r['tick']) != t:
+                        raise ValueError('Unexpected profile time or position')
+                    data.append([round(float(r[k]), 7) for k in fields])
+                crossings = [float(row[k]) if row[k] else None for k in ('lower85_s', 'area70_s')]
+                pair.append(dict(y=y, crossings=crossings, data=data))
+            profiles.append(pair)
+        if next(samples, None) or next(events, None):
+            raise ValueError('Unexpected extra profiles')
+    return json.dumps(dict(times=times, profiles=profiles), allow_nan=False, separators=(',', ':'))
+
+
 out = root / 'build/web'
 out.mkdir(parents=True, exist_ok=True)
 wasm = out / 'valley.wasm'
@@ -225,6 +258,9 @@ template = template.replace('__RELIABILITY_SCRIPT__', study.replace('__RELIABILI
 bypass = (lab / 'Bypass.js').read_text(encoding='utf-8')
 assert template.count('__BYPASS_SCRIPT__') == bypass.count('__BYPASS_DATA__') == 1
 template = template.replace('__BYPASS_SCRIPT__', bypass.replace('__BYPASS_DATA__', bypass_data()))
+profiles = (lab / 'Profiles.js').read_text(encoding='utf-8')
+assert template.count('__PROFILE_SCRIPT__') == profiles.count('__PROFILE_DATA__') == 1
+template = template.replace('__PROFILE_SCRIPT__', profiles.replace('__PROFILE_DATA__', profile_data()))
 assert template.count('__FORECAST_SCRIPT__') == 1
 template = template.replace('__FORECAST_SCRIPT__', (lab / 'Forecast.js').read_text(encoding='utf-8'))
 compiled = template.replace('__WASM__', base64.b64encode(wasm.read_bytes()).decode('ascii'))

@@ -70,4 +70,4 @@ cmake --build build/core --config Release --target CheckWave
 
 ## Další krok
 
-Změřit při společném krokování průtok, zásobu vody mezi řezy a čas poklesu hladiny na několika místech mezi hrází a objížďkou. Cílem je určit první úsek, kde se začne lišit ústup vlny, a zjistit, zda se rozdíl projevuje v celém řezu nebo jen u pravé stopy.
+[Měření v 92 profilech](E04-profily.md) porovnalo průtok, zásobu vody a rychlost poklesu. U objížďky se rozdíl hloubky mezi sítěmi v pravé stopě a v ose koryta liší i znaménkem.

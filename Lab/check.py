@@ -173,6 +173,43 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert page.is_disabled('#bypassEarlier') and page.input_value('#bypassTick') == '540'
     page.locator('#bypassTick').press('End')
     assert page.is_disabled('#bypassLater')
+    # Matched water grids. The zoom and the full valley use the same
+    # metre coordinates. Moving the gauge must leave the drive untouched.
+    page.tap('#showProfiles')
+    assert page.is_hidden('#bypassStudy') and page.is_hidden('#sampleCase')
+    assert page.input_value('#reachTime') == '611' and page.input_value('#reachDistance') == '65'
+    assert '+7,80' in page.inner_text('#reachValue') and '62,4' in page.inner_text('#reachNote')
+    assert '-0,98' in page.inner_text('#reachTable') and '6,70' in page.inner_text('#reachTable')
+    page.tap('#reachMax')
+    assert page.input_value('#reachDistance') == '54' and '+43,68' in page.inner_text('#reachValue')
+    page.tap('#reachLater')
+    assert page.input_value('#reachDistance') == '55'
+    page.locator('#reachDistance').press('Home')
+    assert page.input_value('#reachDistance') == '48' and page.is_disabled('#reachEarlier')
+    page.tap('#reachZoom')
+    page.tap('#reachMax')
+    assert page.input_value('#reachDistance') == '0' and '+371,27' in page.inner_text('#reachValue')
+    page.locator('#reachModes button').nth(1).tap()
+    assert '0,000' in page.inner_text('#reachValue')
+    page.tap('#reachFord')
+    assert page.input_value('#reachDistance') == '29' and '+0,099' in page.inner_text('#reachValue')
+    page.locator('#reachDistance').press('End')
+    assert page.input_value('#reachDistance') == '91' and page.is_disabled('#reachLater')
+    page.tap('#reachBypass')
+    page.locator('#reachModes button').nth(2).tap()
+    assert '-0,024' in page.inner_text('#reachValue')
+    page.locator('#reachModes button').nth(3).tap()
+    assert '-0,32' in page.inner_text('#reachValue')
+    page.select_option('#reachTime', value='624')
+    page.locator('#reachModes button').first.tap()
+    assert '+8,07' in page.inner_text('#reachValue')
+    page.tap('#reachDetails summary')
+    assert '59,8' in page.inner_text('#reachTiming')
+    assert page.evaluate("by('comparison').scrollWidth <= by('comparison').clientWidth")
+    page.tap('#showDepartures')
+    page.tap('#showProfiles')
+    assert page.get_attribute('#showDepartures', 'aria-pressed') == 'false'
+    assert page.get_attribute('#showProfiles', 'aria-pressed') == 'true'
     page.tap('#showDepartures')
     assert page.is_visible('#sampleCase') and page.input_value('#gridTick') == '576'
     page.locator('#gridTick').press('End')
@@ -496,6 +533,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
 
     page = browser.new_page(is_mobile=True, has_touch=True, viewport=dict(width=320, height=640))
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url+'#profily')
+    page.wait_for_selector('body[data-ready="true"]')
+    assert page.is_visible('#profileStudy') and page.input_value('#reachDistance') == '65'
+    assert page.locator('#reachTime option').count() == 13
+    page.tap('#dismiss')
+    page.goto('about:blank')
     page.goto(url+'#vlna')
     page.wait_for_selector('body[data-ready="true"]')
     assert page.is_visible('#bpWaveModes') and page.get_attribute('#bpSynced', 'aria-pressed') == 'true'
@@ -519,4 +562,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=html.paren
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, culvert, storage, files, touch and layout')
+    print('OK: gate, breach, three grids, local 12.5 cm, bed and time controls, comparison, budget, drive sweep, forecast, resolution sensitivity, 12.5 cm valley, synchronized bypass readings, terrain comparison, wave replay, reach profiles, culvert, storage, files, touch and layout')
