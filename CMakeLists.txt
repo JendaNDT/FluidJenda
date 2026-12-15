@@ -140,6 +140,14 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/CompareCoupled.py"
                     "${wave_root}" --out "${wave_root}/report" --check
             DEPENDS CheckGhost USES_TERMINAL VERBATIM)
+        add_test(NAME FluidJenda.PlacementAnalysis
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/PlacementTests.py")
+        set(placement_root "${CMAKE_CURRENT_BINARY_DIR}/placement")
+        add_custom_target(CheckPlacement
+            COMMAND $<TARGET_FILE:CoupledRuns> paired "${placement_root}"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/ComparePlacement.py"
+                    "${placement_root}" --out "${placement_root}/report" --check
+            USES_TERMINAL VERBATIM)
         set(drive_root "${CMAKE_CURRENT_BINARY_DIR}/drive")
         add_custom_target(CheckDrives
             COMMAND $<TARGET_FILE:DriveRuns> "${drive_root}/auto"

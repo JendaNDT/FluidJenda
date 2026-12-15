@@ -200,7 +200,9 @@ Pro referenční i zkoušený průběh aplikovat stejná pravidla. Sečíst zvl�
 
 **[Přítok z pomocných buněk](protokoly/E04-pomocne-bunky.md)** · V 61,1 s klesl rozdíl mezi sítěmi na vstupu z 219,42 na 3,04 mm. Čistý přítok se změnil o −0,46 %. Při měření po centimetru klesl počet neshod ze 14 na 9. Při odjezdu v 58,4 s záleží na intervalu odečtu pod koly.
 
-**[Obousměrné propojení sítí](protokoly/E04-spojeni-siti.md)** · Na 25 cm se rozdělené Údolí při všech 721 odečtech přesně shodovalo s celkem. Po zjemnění od 4 m za hrází na 12,5 cm zůstala zachovaná bilance. První úspěšný odjezd se posunul z 57,6 na 59,0 s. Liší se 14 z 61 jízd. Dále posunout rozhraní na 48 m za hrází a porovnat bilanci, hloubky, průjezdy a dobu výpočtu.
+**[Obousměrné propojení sítí](protokoly/E04-spojeni-siti.md)** · Na 25 cm se rozdělené Údolí při všech 721 odečtech přesně shodovalo s celkem. Po zjemnění od 4 m za hrází na 12,5 cm zůstala zachovaná bilance. První úspěšný odjezd se posunul z 57,6 na 59,0 s. Liší se 14 z 61 jízd.
+
+**[Poloha jemné sítě](protokoly/E04-poloha-site.md)** · Posun rozhraní ze 4 na 48 m za hrází snížil počet buněk o 33,7 % a dobu výpočtu o 37,7 %. Bilance zůstala zachovaná. Nízký vůz projel poprvé při odjezdu v 57,8 s místo 59,0 s. Před změnou herního nastavení ověřit 12 rozdílných jízd proti souvislé síti 12,5 cm se stejným dnem i v nádrži.
 
 **Časová tolerance** se odvodí od přípustné chyby polohy a rychlosti. Například při 36 km/h a toleranci 1 m je celkem k dispozici 100 ms na chybu modelu, stáří vzorku i reakci hry. Před přijetím herního profilu zapsat jeho vlastní mez. Pokud ji měření nesplní, změnit rozlišení, metodu nebo odběr vzorků a scénu přeměřit.
 

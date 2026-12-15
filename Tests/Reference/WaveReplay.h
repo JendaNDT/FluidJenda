@@ -8,8 +8,8 @@ namespace Wave
 using FluidJenda::Flow;
 using FluidJenda::FaceFlux;
 constexpr int West=36, Width=Lab::Valley::Width-West, Height=Lab::Valley::Height;
-constexpr int Rows=Height*4, Shifted=West+4;
-inline bool validWest(int west) {return west==West || west==Shifted;}
+constexpr int Rows=Height*4, Shifted=West+4, Local=West+48;
+inline bool validWest(int west) {return west==West || west==Shifted || west==Local;}
 
 // Spatially constant on each original 25 cm patch. The fine grid splits
 // the patch into four copies. The reservoir is outside this domain.
@@ -53,7 +53,7 @@ struct Interval {
 
     bool read(std::istream& steps,std::istream& faces,int expected,double start,int west=West)
     {
-        if (!validWest(west)) return false;
+        if (west!=West && west!=Shifted) return false; // Only these inlets have recorded fluxes.
         // Only the original section is bounded by the 12 m breach.
         const int first=west==West?26*4:0,last=west==West?38*4:Rows;
         int count=0;

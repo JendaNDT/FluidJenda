@@ -324,7 +324,54 @@ def coupled_data():
             series.append(values)
     if any(len(depths[m]) != 721 or len(peaks[m]) != 61 for m in modes):
         raise ValueError('Incomplete coupled measurements')
-    return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks), allow_nan=False, separators=(',', ':'))
+    placement = placement_data(folder, peaks, volumes['mixed'][0][0])
+    return json.dumps(dict(depths=depths, volumes=volumes, peaks=peaks, placement=placement),
+                      allow_nan=False, separators=(',', ':'))
+
+
+def placement_data(folder, peaks, initial):
+    """The volume comparison uses the same fixed section 48 m downstream for both cases."""
+    def rows(name):
+        with (folder/f'Placement{name}.csv').open(encoding='utf-8', newline='') as source:
+            yield from csv.DictReader(source)
+
+    modes = ('mixed', 'local')
+    series = {key: [] for key in modes}
+    for t, row in enumerate(rows('Gauge')):
+        if int(row['tick']) != t:
+            raise ValueError('Missing placement time')
+        for mode in modes:
+            up, net, down, lost = (float(row[f'{mode}_{k}_m3']) for k in ('up', 'net', 'down', 'lost'))
+            if min(up, down, lost) < 0 or max(abs(up+net-initial), abs(down+lost-net)) > 1e-5:
+                raise ValueError('Unbalanced common section')
+            depths = [round(float(row[f'{mode}_{x}_m']), 8) for x in (84, 85, 90, 101)]
+            series[mode].append([round(v, 6) for v in (up, net, down, lost)]+depths)
+    peaks['local'] = []
+    baseline = []
+    for row in rows('Peaks'):
+        values = [float(row[k]) for k in ('peak_m', 'stride_2_m', 'stride_4_m')]
+        dest = baseline if row['mode'] == 'mixed' else peaks['local']
+        if (row['mode'] not in modes or int(row['start_tick']) != 540+len(dest) or
+                not 0 <= values[2] <= values[1] <= values[0] or (int(row['hit_step']) >= 0) != (values[0] >= .2)):
+            raise ValueError('Invalid placement drive')
+        dest.append(values)
+    if baseline != peaks['mixed'] or len(peaks['local']) != 61 or len(series['local']) != 721:
+        raise ValueError('Missing placement samples or changed baseline')
+    stats = {key: dict(steps=0, seconds=[], cells=None) for key in modes}
+    for i, row in enumerate(rows('Timing')):
+        mode = modes[(i+i//2) % 2]
+        data = stats[mode]
+        seconds = float(row['seconds'])
+        cells = int(row['west_cells'])+int(row['east_cells'])
+        if (row['mode'] != mode or int(row['end_s']) != i//2+1 or int(row['order']) != i%2+1 or
+                not seconds > 0 or int(row['steps']) < 1 or data['cells'] not in (None, cells)):
+            raise ValueError('Invalid paired measurement')
+        data['cells'] = cells
+        data['steps'] += int(row['steps'])
+        data['seconds'].append(seconds)
+    if any(len(s['seconds']) != 72 for s in stats.values()):
+        raise ValueError('Incomplete paired benchmark')
+    return dict(series=series, stats=stats)
 
 
 out = root / 'build/web'

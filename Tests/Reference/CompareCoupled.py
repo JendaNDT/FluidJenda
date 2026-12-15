@@ -52,7 +52,7 @@ def balance(full, initial, dam, up, net, down, lost):
     return max(map(abs, errors))
 
 
-def audit(path, full, times, dam):
+def audit(path, full, times, dam, xs=XS):
     history, integrals = ledger(read(path/'exchange.csv'), times, dam)
     rows = list(read(path/'wave.csv'))
     check(len(rows) == TICKS, 'incomplete water gauges')
@@ -72,7 +72,7 @@ def audit(path, full, times, dam):
         check(lost >= last_loss, 'outflow decreased')
         worst = max(worst, balance(full, initial, crossed, up, net, down, lost))
         last_loss = lost
-    profiles, local = scan(read(path/'profiles.csv'), iter(rows), path.name, XS)
+    profiles, local = scan(read(path/'profiles.csv'), iter(rows), path.name, xs)
     depths = [r.lower_m for r in profiles[101]]
     totals = dict(mode=path.name, steps=n, retries=retries, initial_m3=initial, dam_m3=crossed,
                   west_m3=up, approach_m3=crossed-net, net_m3=net, stored_m3=down, lost_m3=lost,

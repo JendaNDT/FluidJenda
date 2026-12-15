@@ -291,6 +291,27 @@ button,select{touch-action:manipulation}
 #profileModes button{border:1px solid var(--line)}
 #profileModes button[aria-pressed=true]{background:#173c3d;border-color:#539b8c}
 #joinStudy{font-variant-numeric:tabular-nums}
+#joinStudy [hidden]{display:none}
+#placeMap,#placeBars{border-radius:12px;background:#0d1e23;padding:10px 12px;margin:8px 0}
+#placeMap .row,#placeBars .row,#placeTime{font-size:13px}
+#placeMap .legendKey{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+#placeMap .row span:first-child .legendKey{background:#67849c}
+#placeMap .row span:last-child .legendKey{background:#53bfad}
+#placeMap .strip{font-size:13px;display:grid;grid-template-columns:37px 1fr;align-items:center;gap:6px;margin-top:8px}
+#placeMap .strip div{border-radius:3px;overflow:hidden;height:15px;background:repeating-linear-gradient(90deg,#52b7a4 0 1px,transparent 1px 5px),repeating-linear-gradient(#52b7a4 0 1px,#164a42 1px 5px)}
+#placeMap .strip i{display:block;height:100%;border-right:2px solid white;background:repeating-linear-gradient(90deg,#67849c 0 1px,transparent 1px 10px),repeating-linear-gradient(#67849c 0 1px,#233f51 1px 10px)}
+#placeBars .row{margin-bottom:3px}
+#placeBars strong{font-size:16px}
+#placeBars .bar{background:#21363e;height:9px;border-radius:4px;overflow:hidden}
+#placeBars .bar i{display:block;background:var(--sand);height:100%;border-radius:4px}
+#placeBars .bar:last-child i{background:var(--mint)}
+#placeSaving{color:var(--mint);font-size:18px}
+#placePerf .row label{font-size:14px}
+#placeTime{margin:8px 0;color:var(--muted)}
+#placeTime strong{color:var(--text);font-size:16px}
+#placePerf #placeBars .bar+.row{margin-top:10px}
+#placeRides{color:var(--sand)}
+@media(max-width:355px){#joinPanels button{padding-inline:1px}#joinStudy>.row strong{font-size:14px}}
 #joinFlow{background:#0d1e23;border-radius:12px;padding:10px 12px;color:var(--muted);font-size:13px;margin:8px 0 4px}
 #joinFlow .row strong{color:var(--text);font-size:16px}
 #joinDiagram{display:grid;grid-template-columns:1fr 1.8fr 1fr;gap:7px;align-items:center;text-align:center;margin:10px 0}
@@ -477,9 +498,14 @@ button,select{touch-action:manipulation}
  </div>
  <div id="joinStudy" hidden>
   <div class="row"><strong>Propojené sítě</strong>
-   <select id="joinCase" aria-label="Část simulace">
-    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option>
+   <select id="joinCase" aria-label="Porovnání propojených sítí">
+    <option value="mixed">Celé údolí</option><option value="replay">Od hráze</option><option value="local">Poloha sítě</option>
    </select>
+  </div>
+  <div id="placeMap" hidden>
+   <div class="row"><span><i class="legendKey"></i>25 cm</span><strong>Od hráze · 92 m</strong><span><i class="legendKey"></i>12,5 cm</span></div>
+   <div class="strip"><b>4 m</b><div><i style="width:calc(100% * 4 / 92)"></i></div></div>
+   <div class="strip"><b>48 m</b><div><i style="width:calc(100% * 48 / 92)"></i></div></div>
   </div>
   <div id="joinFlow">
    <div class="row"><span>Přes rozhraní od průrvy</span><strong id="joinTime"></strong></div>
@@ -497,6 +523,8 @@ button,select{touch-action:manipulation}
    </div>
    <div class="row"><span>Čistý přenos</span><strong id="joinNet"></strong></div>
   </div>
+  <div id="joinClock">
+  <div class="row" id="placeTime" hidden>Čas od průrvy <strong id="placeTick"></strong></div>
   <div class="row tripSlider">
    <button id="joinPrev" aria-label="O desetinu sekundy zpět">−</button>
    <input id="joinTick" type="range" min="0" max="720" step="1" value="720" aria-label="Čas od průrvy">
@@ -505,8 +533,25 @@ button,select{touch-action:manipulation}
   <div id="joinTimes" class="fordRanges" role="group" aria-label="Vybrat čas">
    <button data-t="0">0 s</button><button data-t="200">20 s</button><button data-t="611">61,1 s</button><button data-t="720">72 s</button>
   </div>
+  </div>
   <div id="joinPanels" class="fordRanges" role="group" aria-label="Zobrazit podrobnosti">
+   <button id="placePick" aria-controls="placePerf" hidden>Výkon</button>
    <button aria-controls="joinVolume">Bilance</button><button aria-controls="joinGauges">Hloubky</button><button aria-controls="joinTrips">Průjezdy</button>
+  </div>
+  <div id="placePerf" hidden>
+   <div class="row"><label for="placePeriod">Čas výpočtu</label>
+    <select id="placePeriod" aria-label="Úsek simulace"></select>
+   </div>
+   <div id="placeBars">
+    <div class="row">Od 4 m <strong id="placeBase"></strong></div>
+    <div class="bar"><i></i></div>
+    <div class="row">Od 48 m <strong id="placeLocal"></strong></div>
+    <div class="bar"><i></i></div>
+   </div>
+   <strong id="placeSaving" role="status"></strong>
+   <p id="placeRides" class="small"></p>
+   <p id="placeSummary" class="small"></p>
+   <table aria-label="Počet buněk a výpočetních kroků za celých 72 sekund"></table>
   </div>
   <div id="joinVolume">
    <table aria-label="Objem vody v obou sítích a mimo mapu"><tbody></tbody></table>
@@ -533,9 +578,17 @@ button,select{touch-action:manipulation}
    <p class="small" id="joinDiff"></p>
   </div>
   <details id="joinHow"><summary>Jak číst měření</summary>
+   <div id="placeHelp" hidden>
+    <p class="small">V Hloubkách porovnej příchod vlny v 17,5 s s ústupem v 61,1 s. U mostu se hloubka měří ode dna. Mostovka leží 65 cm nad ním.</p>
+    <p class="small">Bílá čára označuje začátek jemné sítě 4 nebo 48 m za hrází. Zatáčka leží v 54 m a most v 65 m. Oba výpočty zahrnují nádrž a stejné dno.</p>
+    <p class="small">Výkon měříme na jednom vlákně procesoru bez ukládání dat a odečtů pod koly. Po každé sekundě simulace se pořadí vystřídá. Tabulka počítá kroky za celých 72 s. Telefon přehrává záznam z výpočetního počítače.</p>
+    <p class="small">Bilance rozděluje oba běhy ve stejném místě 48 m za hrází. Hloubky měříme od dna v pravé stopě. Nízký vůz zastaví při 20 cm vody nad mostovkou pod kterýmkoli kolem.</p>
+   </div>
+   <div id="joinHelp">
    <p class="small">Sítě sousedí 4 m za hrází. Jedna hrana na síti 25 cm navazuje na dvě hrany po 12,5 cm. Voda může současně téct jednou částí po proudu a druhou zpět. Šipky ukazují celkové objemy od průrvy do vybraného času.</p>
    <p class="small">V celém údolí zahrnuje horní část nádrž. Ve volbě Od hráze napájí čtyři metry koryta uložený průtok přes hráz. Sloupec „Záznam“ zde ukazuje předchozí jednosměrnou vazbu s pomocnými buňkami.</p>
    <p class="small">Sloupec „25 cm“ počítá obě části na hrubé síti. „Spojení“ používá za rozhraním jemnou síť. Hloubky měříme od dna na straně pravé stopy. Vůz zastaví, když pod kterýmkoli kolem naměří alespoň 20 cm vody nad mostovkou.</p>
+   </div>
    <p class="small">Čas od průrvy a odjezd vozu se nastavují zvlášť. Čísla se zaokrouhlují až po výpočtu. Všechny výsledky pocházejí ze záznamu.</p>
   </details>
  </div>
@@ -1307,8 +1360,9 @@ function setupComparison(module){
  for(const key of ['sampleCase','sampleRoad','sampleLimit'])
   by(key).onchange=()=>view(by('departureStudy').hidden?'status':'journeys');
  by('dismiss').onclick=()=>by('comparison').close();
- if(location.hash==='#spojeni'){
-  open(false);view('profiles');selectProfiles('reachJoin')
+ if(location.hash==='#spojeni'||location.hash==='#zjemneni'){
+  open(false);view('profiles');selectProfiles('reachJoin');
+  if(location.hash==='#zjemneni')join.placement()
  }else if(location.hash==='#posun'||location.hash==='#pritok'){
   open(false);view('profiles');selectProfiles(location.hash==='#pritok'?'reachGhost':'reachShift')
  }else if(location.hash==='#profily'){

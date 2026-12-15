@@ -74,6 +74,6 @@ ctest --test-dir build/core -C Release -R FluidJenda.Coupled --output-on-failure
 cmake --build build/core --config Release --target CheckCoupled
 ```
 
-## Další krok
+## Navazující měření
 
-Posunout rozhraní ze 4 na 48 m za hrází, tedy na x = 84 m, šest metrů před zatáčku. Při stejném dně a průrvě porovnat s dnešním výpočtem bilanci, hloubky v zatáčce a u mostu, všech 61 jízd a dobu výpočtu. Počet buněk klesne ze 401 408 na 266 240. Skutečné zrychlení je potřeba změřit.
+[Posun začátku jemné sítě na 48 m za hrází](E04-poloha-site.md) zkrátil dobu výpočtu celého údolí ze 189,95 na 118,28 s. Změnil výsledek 12 z 61 jízd. V 61,1 s byla u mostu po posunu hranice voda o 7,69 mm mělčí.

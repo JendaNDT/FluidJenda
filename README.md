@@ -26,6 +26,8 @@ V **Porovnat sítě → Údolí → Profily → Přítok** (odkaz s koncovkou `#
 
 V **Porovnat sítě → Údolí → Profily → Spojení** (odkaz s koncovkou `#spojeni`) uvidíš, kolik vody se mezi sítěmi přeneslo v obou směrech. V **Průjezdech** porovnej odjezdy v 58,9 a 59,0 s. Při druhém z nich zbývá do limitu pouhých 0,03 mm. [Měření na propojených sítích](docs/protokoly/E04-spojeni-siti.md) zahrnuje nádrž, průrvu i odtok z mapy.
 
+Ve **Spojení** zvol **Poloha sítě** (odkaz s koncovkou `#zjemneni`). Přepni mezi **Výkonem** a **Průjezdy**. [Zjemnění od 48 m za hrází](docs/protokoly/E04-poloha-site.md) zkrátilo výpočet o 37,7 %. Při odjezdu v 57,8 s však nová varianta dovolí průjezd a původní vůz zastaví.
+
 Pod mapou otevři **Porovnat sítě**. Na telefonu si tak prohlédneš předem změřené časy uzavření obou tras, hloubky, průtoky a dobu výpočtu. **Buňka** mění živou simulaci a vrací ji na začátek. Pro mobil zůstává výchozí 1 m, pro vývoj doporučujeme 50 cm a pro kontrolu rozdílů 25 cm.
 
 V přehledu zvol **Brod** a nízký vůz. V čase 44,4 s ukáže každá síť jiný stav brodu. Posuvníkem si projdi příchod i ústup vlny. [Měření ve výřezu koryta](docs/protokoly/E04-brod.md) lze přepočítat přímo v prohlížeči bez změny uložené scény.

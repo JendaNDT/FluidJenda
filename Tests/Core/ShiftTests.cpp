@@ -19,6 +19,9 @@ void bounds()
         std::istringstream s("1,0.5,0.5,2,0.25,0"),faces("1,98,-1,2,3\n1,161,3,4,-2");
         require(a.read(s,faces,1,0,origin)==(origin==Shifted),"only shifted section can be wider");
     }
+    Interval unsupported;
+    std::istringstream s("1,0.5,0.5,0,0,0"),faces;
+    require(!unsupported.read(s,faces,1,0,Local),"no recorded inlet at the local join");
     for (auto line:{"1,256,1,1,1","1,-1,1,1,1"}) {
         Interval a;
         std::istringstream s("1,0.5,0.5,1,0.125,0"),faces(line);
@@ -40,6 +43,24 @@ void geometry()
         Bypass::Strip strip;
         require(strip.Capture(b,Shifted) && !strip.Capture(b,West),"world position of wheels");
     }
+}
+
+void placement()
+{
+    Lab::Valley scene(4);
+    Flow b((Lab::Valley::Width-Local)*8,Height*8,.125);
+    Profiles downstream(8,Local),base(8,Shifted);
+    require(Local==84 && channel(b,8,Local) && !channel(b,8,Shifted) &&
+            downstream.width==44 && downstream.sample(b) && !base.sample(b),"local geometry");
+    for (int j=0;j<b.ny;++j) for (int i=0;i<b.nx;++i)
+        require(b.cells[j*b.nx+i].bed==scene.field.cells[j/2*scene.field.nx+Local*4+i/2].bed,
+                "same parent terrain");
+    for (int i=0;i<downstream.width;++i)
+        require(downstream.axis[i]==base.axis[i+Local-Shifted],"same physical profiles");
+    const int x=(101-Local)*8,y=93*2;
+    b.cells[y*b.nx+x].water.h=4;
+    Bypass::Strip strip;
+    require(strip.Capture(b,Local) && strip.Read(20,2340)[2]==1,"same 25 cm wheel patch");
 }
 
 void returns()
@@ -76,5 +97,6 @@ int main()
 {
     bounds();
     geometry();
+    placement();
     returns();
 }
