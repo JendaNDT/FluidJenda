@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 from statistics import fmean
 import struct
-from series import arrival, audit, build, end, runs
+if __package__:
+    from .series import arrival, audit, build, end, runs
+else:
+    from series import arrival, audit, build, end, runs
 
 instant = ('gap_mm', 'below_ml', 'velocity_mm_s', 'on_block_ml', 'on_floor_ml')
 averaged = ('water_N', 'bottom_N', 'top_N', 'contact_N', 'density_N', 'rms_mm_s',
@@ -12,7 +15,11 @@ averaged = ('water_N', 'bottom_N', 'top_N', 'contact_N', 'density_N', 'rms_mm_s'
 
 
 def pack(direction, radius, rows):
-    raw = (runs/f'{direction}-{radius}.csv.bin').read_bytes()
+    return pack_sections(direction, rows, runs/f'{direction}-{radius}.csv.bin')
+
+
+def pack_sections(direction, rows, path, extra=(), reset_after=None):
+    raw = path.read_bytes()
     start = 0
     result = []
     first = arrival(direction)
@@ -27,8 +34,10 @@ def pack(direction, radius, rows):
         start = pos+2
         # The first snapshot is the very end of the approach. Thereafter
         # only samples since arrival enter the trailing 0.2 s averages.
-        recent = rows[first+max(1, i-11):first+i+1] if i else [row]
-        values = {k: round(row[k], 6) for k in instant}
+        # A second boundary can keep held samples out of free-motion means.
+        begin = reset_after+1 if reset_after is not None and i > reset_after else 1
+        recent = rows[first+max(begin, i-11):first+i+1] if i else [row]
+        values = {k: round(row[k], 6) for k in instant+extra}
         values.update({k: round(fmean(a[k] for a in recent), 6) for k in averaged})
         result.append(dict(values, section=section))
     assert start == len(raw) and len(result) == end+1

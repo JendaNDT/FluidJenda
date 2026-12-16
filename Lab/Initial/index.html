@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071821">
+<title>Dosah od počátku · FluidJenda 39</title>
+<style>
+*{box-sizing:border-box}html{background:#071821;color:#f0fbff;color-scheme:dark;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0}main{width:min(94%,1060px);margin:clamp(16px,5vh,52px) auto}
+header,.row,nav,.actions,.switch{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small{color:#7fecc4;letter-spacing:.16em;font-size:11px;font-weight:700}
+h1{font-size:clamp(24px,6.6vw,36px);margin:4px 0;letter-spacing:-.04em;line-height:1.15}
+#tag{text-align:right;font-size:13px;color:#accad6}
+button,select{font:inherit;background:#153342;border:1px solid #33586a;border-radius:11px;color:inherit;min-height:44px;padding:4px 10px;cursor:pointer}
+button{flex:1;font-weight:600}button[aria-pressed=true],#play{background:#7fecc4;border-color:#7fecc4;color:#062c29}
+button:active{transform:translateY(1px)}.switch{margin:9px 0}.switch span{width:37%;color:#b4cfdb}
+.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;margin-top:18px}
+figure{margin:15px 0 0;border-radius:18px;overflow:hidden;border:1px solid #345767;background:#102d3d}
+article,section{min-width:0}canvas{display:block;width:100%}
+input{display:block;cursor:pointer;accent-color:#7fecc4;width:100%;margin:1px 0;height:36px}
+.row{margin:10px 0 0;color:#bcd3de;font-size:14px}.row b{color:#f0fbff}
+#chart{height:198px;touch-action:none;cursor:crosshair}
+p,details{color:#b4cfdb;line-height:1.6;font-size:14px}#hint{margin:6px 0 10px}summary{cursor:pointer;font-weight:650;color:#ecf9ff}
+#metrics{border-block:1px solid #33586a;margin:15px 0;padding:0 0 6px}
+#time{color:#ffcb82}#jump{flex:1.2}
+#zoom{flex:none;padding:5px 10px;font-size:13px}
+.pair{display:grid;grid-template-columns:1.3fr 1fr 1fr;font-size:14px;margin:9px 0;align-items:center}
+.pair b{text-align:right;color:#7fecc4}.pair b:last-child{color:#ffcb82}
+@media(max-width:780px){
+main{margin:13px auto 28px;max-width:510px}.layout{display:block;margin-top:14px}section{margin-top:16px}
+small{font-size:10px}#tag{font-size:12px}
+button,select{padding:4px 6px;font-size:14px}.row{margin-top:7px}.switch{font-size:14px;margin:7px 0}
+.pair{font-size:13px}.actions,nav{gap:5px}
+}
+@media(max-width:360px){button,select,.switch{font-size:12px}.pair{font-size:11px}#tag{font-size:10px}}
+</style>
+<main>
+<header><div><small>FLUIDJENDA　/　39</small><h1>Dosah od počátku</h1></div><div id="tag">Rozteč 10 mm<br>Blok 2,356 kg</div></header>
+<div class="layout"><article>
+<div class="switch" id="direction" role="group" aria-label="Příjezd bloku"><span>Příjezd bloku</span><button>Shora ↓</button><button>Zdola ↑</button></div>
+<div class="switch" id="radius" role="group" aria-label="Kontaktní odstup středu částice od bloku"><span>Odstup od bloku</span><button>4,8 mm</button><button>3,8 mm</button></div>
+<figure><canvas id="scene" width="800" height="620" aria-label="Středový řez pod blokem při dosahu 9 a 8 mm"></canvas></figure>
+<div class="row"><b id="time"></b><span id="event"></span></div>
+<input id="scrub" type="range" min="0" max="420" value="300" aria-label="Čas od příjezdu">
+<div class="actions"><button id="play">Přehrát</button><button id="start">Příjezd</button><button id="jump">Uvolnění</button><button id="end">Konec</button>
+<select id="speed" aria-label="Rychlost přehrávání"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select></div>
+</article><section>
+<nav aria-label="Měření"><button>Mezera</button><button>Síla</button><button>Proudění</button><button>Rozestupy</button></nav>
+<div class="row"><b id="measure"></b><button id="zoom">Celých 7 s</button></div>
+<canvas id="chart" aria-label="Graf v sekundách od příjezdu, dotykem vyber čas"></canvas>
+<p id="hint"></p><div id="metrics"></div>
+<details><summary>Jak číst měření</summary>
+<p>V každé nádrži je 10 449 částic po 1 ml. Zelená ukazuje dosah 9 mm, oranžová 8 mm. Dosah vzájemného odpuzování zůstává stejný od naplnění až do konce výpočtu. Odstup od bloku určuje hranici kontaktu. U podlahy je vždy 4,8 mm.</p>
+<p>Nula označuje konec příjezdu do mezery 17,5 mm. Blok sem přijel shora z 20 mm nebo zdola z 15 mm. Po pěti sekundách držení ho uvolníme bez zásahu do rychlostí vody. Další dvě sekundy se může pohybovat svisle. Výpočet běžel na CPU mimo Unreal Engine.</p>
+<p>Řez ukazuje středy částic ve vrstvě silné 10 mm uprostřed nádrže. Čísla zahrnují celý půdorys bloku. Síly a rychlosti vody průměrujeme za posledních 0,2 s, po příjezdu a po uvolnění začínáme průměr počítat znovu. V nule ukazujeme poslední snímek přesunu. Poloha a rychlost bloku jsou okamžité.</p>
+<p>Rozestupy a počty blízkých dvojic měříme v prostoru. Pro každý snímek uvádíme nejmenší vzdálenost a nejvyšší počty v jeho osmi krocích. Obě částice dvojice pod blokem musí ležet v mezeře.</p>
+</details>
+</section></div></main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const el=id=>document.getElementById(id),scene=el('scene'),c=scene.getContext('2d');
+const sky='#80d6ff',mint='#7fecc4',gold='#ffcb82',white='#f0fbff',grey='#b4cfdb',bg='#102d3d';
+const fmt=(n,d=0)=>(Math.abs(n)<.5*10**(-d)?0:n).toFixed(d).replace('.',',');
+const mm=n=>fmt(n,3)+' mm', force=n=>fmt(n,2)+' N', speed=n=>fmt(n,2)+' mm/s';
+const change=n=>(n>=.0005?'+':'')+mm(n);
+const release=300,limit=420;
+const buttons=sel=>[...document.querySelectorAll(sel+' button')];
+let tab=0,frame=release,radius=48,direction='down',playing=false,start=0,from=0,raf,zoom=true;
+const pairAt=(d,r)=>[data[d+r+'9'],data[d+r+'8']];
+function txt(s,x,y,size,color=white,align='left'){
+ c.font='600 '+size+'px system-ui';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y)
+}
+function side(v,y,tone,label){
+ c.save();c.translate(0,y);
+ txt(label,16,27,17,tone);
+ txt(force(v.water_N),384,27,21,white,'right');
+ c.save();c.beginPath();c.rect(0,39,400,80);c.clip();
+ const edge=117-2*v.gap_mm;
+ c.fillStyle='#061d2a';c.fillRect(0,39,400,80);
+ const raw=atob(v.section),word=i=>raw.charCodeAt(i)+256*raw.charCodeAt(i+1);
+ for(let i=0;i<raw.length;i+=4){
+   const x=word(i)/5-130,z=word(i+2)/5;
+   if(x< -7||x>407||z>86)continue;
+   c.fillStyle=x>=50&&x<350?sky:'#408bb0';
+   c.beginPath();c.arc(x,117-z,6,0,Math.PI*2);c.fill()
+ }
+ c.fillStyle='#1b4052';c.fillRect(50,39,300,edge-39);
+ c.fillStyle=tone;c.fillRect(50,edge-2,300,2);
+ txt('Mezera  '+mm(v.gap_mm),200,(39+edge)/2+5,16,white,'center');
+ c.fillStyle='#7195a5';c.fillRect(0,117,400,2);c.restore();
+ txt('Posun od 17,5 mm',16,142,14,grey);txt(change(v.gap_mm-17.5),384,142,16,tone,'right');
+ c.restore()
+}
+function draw(i,r=radius,d=direction){
+ const [a,b]=pairAt(d,r);
+ c.setTransform(2,0,0,2,0,0);c.fillStyle=bg;c.fillRect(0,0,400,310);
+ side(a[i],0,mint,'Dosah 9 mm');
+ c.fillStyle='#33586a';c.fillRect(16,154,368,1);
+ side(b[i],155,gold,'Dosah 8 mm')
+}
+const keys=['gap_mm','water_N','layer_mm_s','min_mm'];
+function graph(ctx,w,h,r,d,i,mode,first){
+ const series=pairAt(d,r),key=keys[mode];
+ const values=series.flatMap(a=>a.slice(first).map(v=>v[key]));
+ if(mode===1)values.push(19.86525,23.11236);
+ if(mode===2)values.push(0);
+ if(mode===3)values.push(8,9);
+ const low0=Math.min(...values),high0=Math.max(...values);
+ const stride=mode===0 ? .025 : mode===3 ? .1 : high0-low0<6 ? .5 : 1;
+ const low=mode===2?0:Math.floor(low0/stride-.1)*stride;
+ const high=Math.ceil(high0/stride+.1)*stride;
+ const x=k=>46+(w-62)*(k-first)/(limit-first),y=v=>h-32-(v-low)/(high-low)*(h-48);
+ const rule=(a,b,u,v,tone,size=1)=>{
+   ctx.strokeStyle=tone;ctx.lineWidth=size;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);ctx.stroke()
+ };
+ ctx.save();ctx.font='12px system-ui';ctx.textAlign='right';
+ for(const v of [low,(low+high)/2,high]){
+   ctx.fillStyle=grey;ctx.fillText(fmt(v,mode===0?2:mode===3?2:1),40,y(v)+4);
+   rule(x(first),y(v),x(limit),y(v),'#33586a')
+ }
+ ctx.setLineDash([4,3]);rule(x(release),10,x(release),h-28,grey);
+ const ref=(n,tone)=>rule(x(first),y(n),x(limit),y(n),tone);
+ if(mode===0)ref(17.5,sky);
+ if(mode===1){ref(19.86525,sky);ref(23.11236,white)}
+ if(mode===3){ref(8,grey);ref(9,grey)}
+ ctx.setLineDash([]);
+ rule(x(i),8,x(i),h-28,'#b4cfdb95');
+ series.forEach((s,j)=>{
+   const color=j?gold:mint;
+   ctx.setLineDash(j?[6,3]:[]);
+   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+   for(let k=first;k<=limit;k++)ctx.lineTo(x(k),y(s[k][key]));
+   ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(i),y(s[i][key]),j?3:5,0,Math.PI*2);ctx.fill()
+ });
+ ctx.textAlign='center';ctx.fillStyle=grey;
+ for(let k=first;k<=limit;k+=first?30:60)ctx.fillText(fmt(k/60,k%60?1:0),x(k),h-8);
+ ctx.restore()
+}
+const titles=['Mezera (mm)','Síla vody (N)','Proudění (mm/s)','Minimum (mm)'];
+const labels=[
+ 'V čase 5 s blok uvolníme. Nad modrou čárou se blok zvedl nad výchozích 17,5 mm, pod ní klesl.',
+ 'Modrá čára značí klidový vztlak 19,87 N, bílá tíhu bloku 23,11 N. Síla nad bílou čárou urychluje volný blok vzhůru.',
+ 'Graf ukazuje kvadratický průměr rychlostí vody pod blokem. Pohyby opačnými směry se tak nevyruší.',
+ 'Graf sleduje nejbližší dvojici v celé nádrži. Vodorovné čáry značí dosahy odpuzování 8 a 9 mm. Částice se mohou přiblížit i víc.'
+];
+function render(){
+ const [a,b]=pairAt(direction,radius).map(s=>s[frame]);
+ draw(frame);
+ const cv=el('chart'),ctx=cv.getContext('2d'),width=cv.clientWidth;
+ cv.width=width*2;cv.height=396;ctx.scale(2,2);
+ graph(ctx,width,198,radius,direction,frame,tab,zoom?240:0);
+ const rows=[
+  [['Mezera',r=>mm(r.gap_mm)],['Posun',r=>change(r.gap_mm-17.5)],['Rychlost bloku',r=>frame<=release?'–':speed(r.velocity_mm_s)],
+   ['Pod blokem',r=>r.below_ml+' ml'],['U bloku',r=>r.on_block_ml],['U podlahy',r=>r.on_floor_ml]],
+  [['Síla vody',r=>force(r.water_N)],['Proti vztlaku',r=>force(r.water_N-19.86525)],['Po odečtení tíhy',r=>force(r.water_N-23.11236)],['Zdola',r=>force(r.bottom_N)],
+   ['Shora',r=>force(r.top_N)],['Kontakt',r=>force(r.contact_N)],['Hustota',r=>force(r.density_N)]],
+  [['V mezeře',r=>speed(r.layer_mm_s)],['Svisle',r=>speed(r.vertical_mm_s)],['Ven od středu',r=>speed(r.outward_mm_s)],['Celá nádrž',r=>speed(r.rms_mm_s)]],
+  [['Celá nádrž',r=>mm(r.min_mm)],['V mezeře',r=>mm(r.gap_min_mm)],['Párů pod 8 mm',r=>r.peak_pairs_8],['V mezeře pod 8 mm',r=>r.peak_gap_pairs_8],
+   ['Párů pod 6 mm',r=>r.peak_pairs_6],['Párů pod 1 mm',r=>r.peak_pairs_1]]
+ ][tab];
+ const pair=(k,x,y)=>'<div class="pair"><span>'+k+'</span><b>'+x+'</b><b>'+y+'</b></div>';
+ el('metrics').innerHTML=pair('Dosah','9 mm','8 mm')+rows.map(([k,get])=>pair(k,get(a),get(b))).join('');
+ el('time').textContent=fmt(frame/60,2)+' s';
+ el('event').textContent=frame===release?'Uvolnění bloku':frame===0?'Konec příjezdu':frame<release?'Pevná mezera 17,5 mm':'Volný pohyb';
+ el('measure').textContent=titles[tab]+' · čas (s)';
+ el('hint').textContent=labels[tab];el('zoom').textContent=zoom?'Celých 7 s':'Přiblížit 4–7 s';
+ el('scrub').value=frame
+}
+function pause(){playing=false;cancelAnimationFrame(raf);el('play').textContent='Přehrát'}
+function tick(t){
+ const next=Math.min(limit,from+Math.floor(Math.max(0,t-start)*.06*Number(el('speed').value)));
+ if(frame!==next){frame=next;render()}
+ if(frame===limit)pause();else raf=requestAnimationFrame(tick)
+}
+function seek(i){pause();frame=i;if(i<240)zoom=false;render()}
+function group(sel,set){
+ const list=buttons(sel);
+ list.forEach((b,j)=>b.onclick=()=>{
+  list.forEach((q,k)=>q.setAttribute('aria-pressed',j===k));set(j);render()
+ });
+ list[0].click()
+}
+group('nav',n=>tab=n);
+group('#radius',n=>radius=n?38:48);
+group('#direction',n=>direction=n?'up':'down');
+el('speed').onchange=()=>{from=frame;start=performance.now()};
+el('scrub').oninput=e=>seek(+e.target.value);
+el('end').onclick=()=>seek(limit);
+el('start').onclick=()=>seek(0);
+el('jump').onclick=()=>seek(release);
+el('zoom').onclick=()=>{zoom=!zoom;seek(zoom?Math.max(frame,240):frame)};
+el('play').onclick=()=>{
+ if(playing)return pause();
+ if(frame===limit)seek(zoom?240:0);
+ from=frame;start=performance.now();playing=true;el('play').textContent='Pauza';raf=requestAnimationFrame(tick)
+};
+function cursor(e){
+ const b=el('chart').getBoundingClientRect(),first=zoom?240:0;
+ seek(first+Math.round((limit-first)*Math.max(0,Math.min(1,(e.clientX-b.left-46)/(b.width-62)))))
+}
+el('chart').onpointerdown=e=>{el('chart').setPointerCapture(e.pointerId);cursor(e)};
+el('chart').onpointermove=e=>{if(el('chart').hasPointerCapture(e.pointerId))cursor(e)};
+window.addEventListener('resize',render)
+</script></html>

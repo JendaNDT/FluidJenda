@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Dosah od počátku v39](protokoly/OdPocatku-v39.md)** · E05 porovnává dosahy 9 a 8 mm od naplnění až po uvolnění. Kratší dosah zvětšil závislost konečné polohy na předchozí dráze. Výchozí nastavení zůstává stejné. Dalším krokem je zopakovat oba příjezdy při stejném ponoření s podlahou o 30 mm níž. Zachovat rozteč, dosah 9 mm, kontaktní odstupy, vodní sloupec nad blokem i relativní dráhu. Porovnat sílu zdola a shora, rychlost proudění, rozestupy a posun po uvolnění.
+
 **[Dosah odpuzování v38](protokoly/Dosah-v38.md)** · E05 porovnává dosahy 9 a 8 mm po zastavení vody. Průměrná absolutní odchylka síly od klidového vztlaku v posledních 0,2 s klesla ze 4,39 na 3,63 N. Výchozí nastavení zůstává stejné. Dalším krokem je použít kratší dosah už od inicializace a porovnat oba příjezdy, pět sekund držení a následné uvolnění s v36. Sledujeme sílu, rychlost proudění, nejmenší rozestupy a pohyb volného bloku.
 
 **[Jednorázové zastavení vody v37](protokoly/Restart-v37.md)** · E05 odděluje polohy a počáteční rychlosti částic. Rozdíl sil přes 4 N přetrval i při nulových počátečních rychlostech. Další krok je porovnat dosah odpuzování 9 a 8 mm ze stejných čtyř stavů, sledovat první impulsy na spodní straně bloku a ověřit, že se částice neshlukují.

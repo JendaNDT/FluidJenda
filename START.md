@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Dosah od počátku
+
+1. Na telefonu si pusť [video v39](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.mp4) nebo si prohlédni [přehled čtyř pokusů](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.jpg). Pro ovládání času si stáhni [OdPocatku.html](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.html) a otevři ho v prohlížeči.
+2. Záznam začíná u **Uvolnění** v čase 5 s. Zvol **Přehrát** a sleduj mezeru pod blokem. Nahoře je původní dosah 9 mm, dole 8 mm.
+3. Na konci přepni ze **Shora** na **Zdola** a změň odstup na **3,8 mm**. Graf při přepnutí přizpůsobí měřítko. Posuny ve společném měřítku uvidíš na konci videa.
+4. Klepni na **Síla** a **Uvolnění**. Bílá čára značí tíhu bloku, modrá klidový vztlak. Tlačítkem **Příjezd** se vrátíš k začátku pětisekundového držení. [Výsledky a omezení v39](docs/protokoly/OdPocatku-v39.md)
+
 ## Dosah odpuzování
 
 1. Na telefonu si pusť [video v38](https://github.com/JendaNDT/FluidJenda/releases/download/v38/Dosah.mp4) nebo stáhni [Dosah.html](https://github.com/JendaNDT/FluidJenda/releases/download/v38/Dosah.html) a otevři ho v prohlížeči.

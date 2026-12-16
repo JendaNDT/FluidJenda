@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v39 · Dosah odpuzování od počátku
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.html) · [Výsledky a omezení](docs/protokoly/OdPocatku-v39.md) · [Vydání v39](https://github.com/JendaNDT/FluidJenda/releases/tag/v39)
+
+V osmi výpočtech jsme nechali dosah 9 nebo 8 mm od naplnění až do konce volného pohybu. Po pěti sekundách držení se těžší blok po příjezdu shora zvedl a po příjezdu zdola mírně klesl. Kratší dosah zvětšil rozdíl mezi konečnými polohami při obou kontaktních odstupech.
+
 ## v38 · Dosah odpuzování
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v38/Dosah.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v38/Dosah.html) · [Výsledky a omezení](docs/protokoly/Dosah-v38.md) · [Vydání v38](https://github.com/JendaNDT/FluidJenda/releases/tag/v38)
