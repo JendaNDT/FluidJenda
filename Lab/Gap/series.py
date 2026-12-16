@@ -30,7 +30,8 @@ def target(stage):
     return 20 if not stage else 10+2.5*abs(stage-7)
 
 
-def read(path, frames):
+def read(path, frames, *, stop_stage=None, release_frame=release):
+    """Check both the original sweep and an optional extended stop."""
     with path.open(encoding='ascii') as f:
         rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
     assert len(rows) == frames+1
@@ -38,10 +39,12 @@ def read(path, frames):
     for i, r in enumerate(rows):
         assert all(math.isfinite(x) for x in r.values()), i
         stage = max(0, (i-1)//pitch)
+        if stop_stage is not None:
+            stage = min(stage, stop_stage)
         near(r['frame'], i)
         near(r['stage'], stage)
         z = r['gap_mm']
-        if i <= release:
+        if i <= release_frame:
             t = min(1., (i-stage*pitch)/9)
             near(z, target(stage)+(target(max(0, stage-1))-target(stage))*(1-t*t*(3-2*t)))
         else:
@@ -106,6 +109,15 @@ def audit(folder):
     return data
 
 
+def compile_probe():
+    core = build.parent/'core'
+    subprocess.run(['cmake', '-S', repo, '-B', core, '-DCMAKE_BUILD_TYPE=Release'], check=True)
+    subprocess.run(['cmake', '--build', core, '--target', 'GapProbe', '--config', 'Release'], check=True)
+    exe = next(p/name for p in (core, core/'Release') for name in ('GapProbe', 'GapProbe.exe')
+               if (p/name).is_file())
+    return exe
+
+
 def main():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group()
@@ -124,11 +136,7 @@ def main():
         return
     if not (args.check or args.audit):
         runs.mkdir(parents=True, exist_ok=True)
-        core = build.parent/'core'
-        subprocess.run(['cmake', '-S', repo, '-B', core, '-DCMAKE_BUILD_TYPE=Release'], check=True)
-        subprocess.run(['cmake', '--build', core, '--target', 'GapProbe', '--config', 'Release'], check=True)
-        exe = next(p/name for p in (core, core/'Release') for name in ('GapProbe', 'GapProbe.exe')
-                   if (p/name).is_file())
+        exe = compile_probe()
         def run(r):
             subprocess.run([exe, runs/f'gap-{r}.csv', str(r)], check=True)
         with ThreadPoolExecutor(2) as pool:

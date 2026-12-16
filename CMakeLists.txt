@@ -488,3 +488,19 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Gap/series.py" --audit)
     endif()
 endif()
+
+if(BUILD_TESTING)
+    add_executable(HoldTests Tests/Core/HoldTests.cpp)
+    target_link_libraries(HoldTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Hold.Layer COMMAND HoldTests)
+endif()
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Hold.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Hold/series.py"
+                --fresh $<TARGET_FILE:GapProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/vydrz/summary.csv"
+       AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/mezera/gap-48.csv")
+        add_test(NAME FluidJenda.Hold.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Hold/series.py" --audit)
+    endif()
+endif()

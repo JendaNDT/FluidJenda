@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Pět sekund nad dnem
+
+1. Na telefonu si pusť [zpomalené video v36](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.mp4) nebo stáhni [Vydrz.html](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.html) a otevři ho v prohlížeči.
+2. V záložce **Síla** porovnej **0,45 s** (původní konec zastávky) s okamžikem **Uvolnění** v čase 5 s. Záložka **Proudění** ukazuje, jak rychle se ještě pohybuje voda pod blokem.
+3. Přepni na **Mezera** a stiskni **Přehrát**. Sleduj, co po uvolnění udělají oba bloky. Tlačítka **4,8 mm** a **3,8 mm** mění kontaktní odstup částic při zachování času. [Výsledky a omezení v36](docs/protokoly/Vydrz-v36.md)
+
 ## Mezera pod ponořeným blokem
 
 1. Na telefonu si pusť [zpomalené video v35](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.mp4) nebo stáhni [Mezera.html](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.html) a otevři ho v prohlížeči.

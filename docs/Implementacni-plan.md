@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Pět sekund nad dnem v36](protokoly/Vydrz-v36.md)** · E05 porovnává pětisekundovou výdrž ve výšce 17,5 mm po příjezdu z obou směrů a následné dvě sekundy volného pohybu. Další kontrola má při stejných polohách částic oddělit vliv zbytkových rychlostí od vlivu jejich rozmístění. Porovnat původní stav s kopií, ve které při držení bloku vynulujeme rychlosti vody.
+
 **[Mezera pod ponořeným blokem v35](protokoly/Mezera-v35.md)** · E05 měří 28 zastávek a dvě uvolnění uzavřeného bloku o hmotnosti 2,356 kg. Přebytek síly přetrvává i bez přítoku. Další krok je pětisekundová výdrž při mezeře 17,5 mm po příjezdu z obou směrů a následné uvolnění. Sledovat současně sílu na obou stěnách, korekce kontaktu, rychlosti a rozložení částic.
 
 **[Zaplavování bez postrčení v34](protokoly/Zaplaveni-v34.md)** · E05 prodlužuje obě plnění na 20 s a ověřuje průtok přes okraj, ponořený objem a statickou mez při stejné dávce bez přítoku. V poslední sekundě působí na plášť navíc 6,10 až 6,38 N oproti klidovému odhadu. Další krok je dynamická kontrola s pevnou hmotností bez přítoku. Změřit sílu při různých mezerách pod dnem a oddělit impulsy od stěn, dna a korekcí poloh.

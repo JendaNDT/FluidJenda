@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v36 · Pět sekund nad dnem
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.html) · [Výsledky a omezení](docs/protokoly/Vydrz-v36.md) · [Vydání v36](https://github.com/JendaNDT/FluidJenda/releases/tag/v36)
+
+Ve čtyřech pokusech držíme ponořený blok pět sekund ve výšce 17,5 mm a potom jej uvolníme. Vedle síly vody sledujeme rychlost proudění v mezeře a rozložení částic u obou stěn. Přehrávač porovnává příjezd shora a zdola ve stejném čase od zastavení.
+
 ## v35 · Co drží blok nad dnem?
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.html) · [Výsledky a omezení](docs/protokoly/Mezera-v35.md) · [Vydání v35](https://github.com/JendaNDT/FluidJenda/releases/tag/v35)
