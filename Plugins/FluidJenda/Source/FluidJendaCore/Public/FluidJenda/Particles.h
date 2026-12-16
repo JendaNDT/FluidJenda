@@ -52,6 +52,8 @@ class FLUIDJENDACORE_API ParticleLiquid {
 public:
     // Configure an empty domain for a subsequent SurfaceExchange.
     bool Prepare(const ParticleSettings& settings);
+    // Append one externally supplied quantum without resetting time or reordering.
+    bool Inject(LiquidParticle particle,const ParticleBoundary* wall=nullptr);
     double Spacing() const { return cfg.spacing; }
     Point3 Gravity() const { return cfg.gravity; }
     Point3 Lower() const { return cfg.lower; }

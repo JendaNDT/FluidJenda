@@ -45,6 +45,18 @@ bool ParticleLiquid::Prepare(const ParticleSettings& s)
     return Configure(s,{});
 }
 
+bool ParticleLiquid::Inject(LiquidParticle particle,const ParticleBoundary* wall)
+{
+    if (!nx || state.size()>=1000000 || !finite3(particle.velocity)) return false;
+    auto p=particle.position;
+    if (!Constrain(p,wall) || (p-particle.position).SquaredLength()>1.e-24) return false;
+    const double gap=.96*cfg.spacing;
+    for (const auto& a:state) if ((p-a.position).SquaredLength()<gap*gap) return false;
+    state.push_back(particle);
+    ResizeWork();
+    return true;
+}
+
 bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParticle> particles)
 {
     if (!finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||

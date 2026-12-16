@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Potápění a volný pohyb
+
+1. Na telefonu si pusť [video v29](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.mp4). Pro vlastní procházení 32 záznamů stáhni [Plneni.html](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.html) a otevři ho v prohlížeči.
+2. V záložce **Srovnání** zvol **Přehrát**. Při cíli 432 ml porovnej polohu okraje v obou výpočtech po třech sekundách. Volba **Výsledek** přeskočí na poslední snímek.
+3. V záložce **Plnění** porovnej dávku 424 ml při 20 a 180 ml/s. V grafu můžeš prstem najít okamžik, kdy množství vody uvnitř překročilo 425 ml.
+4. V záložce **Pohyb 3D** pusť pád s náplní. Posuvníkem pod výběrem pokusu otoč pohled. Při dalších pokusech porovnej plování a dosednutí na rošt. [Protokol v29](docs/protokoly/Volnost-v29.md) vysvětluje, proč má částicový výpočet zatím příliš malý ponor.
+
 ## Náplň a zaplavení
 
 1. Stáhni [Napln.html](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.html) a otevři ho v prohlížeči. Pokud telefon zobrazí jen náhled, otevři [video obou pokusů](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.mp4).

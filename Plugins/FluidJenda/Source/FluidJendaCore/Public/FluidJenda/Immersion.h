@@ -35,6 +35,9 @@ public:
                 double bottom,double initialWater=0);
     bool Hold(Flow& grid,double bottom);
     bool Release(Flow& grid);
+    // Admit external water at rest before the next step. Returns accepted m³.
+    // The source retains any excess. Preserves vertical momentum.
+    double Admit(double volumeM3);
     // After lifting clear at rest, replace the contents by equal-volume
     // particles at grid world coordinates, origin (0,0). The spacing in
     // settings is a target. It is adjusted to preserve the entire volume.

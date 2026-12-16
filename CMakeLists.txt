@@ -14,6 +14,8 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/HingedVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/FloatingVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/VesselLoad.cpp
+    ${plugin_source}/FluidJendaCore/Private/FillSource.cpp
+    ${plugin_source}/FluidJendaCore/Private/FreeVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -380,5 +382,23 @@ if(BUILD_TESTING)
     if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/napln/summary.csv")
         add_test(NAME FluidJenda.Load.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Load/series.py" --audit)
+    endif()
+endif()
+
+add_executable(FillRuns EXCLUDE_FROM_ALL Lab/Free/Fill.cpp)
+target_link_libraries(FillRuns PRIVATE FluidJendaCore)
+add_executable(FillReference EXCLUDE_FROM_ALL Lab/Free/Reference.cpp)
+target_link_libraries(FillReference PRIVATE FluidJendaCore)
+add_executable(FreeRuns EXCLUDE_FROM_ALL Lab/Free/Motion.cpp)
+target_link_libraries(FreeRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(FreeTests Tests/Core/FreeTests.cpp)
+    target_link_libraries(FreeTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Rotation Impulse Contacts Feed Admit Reject)
+        add_test(NAME FluidJenda.Free.${suite} COMMAND FreeTests ${suite})
+    endforeach()
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/volnost/summary.csv")
+        add_test(NAME FluidJenda.Free.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Free/series.py" --audit)
     endif()
 endif()

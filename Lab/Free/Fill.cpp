@@ -1,0 +1,60 @@
+#include "Tank.h"
+#include "FluidJenda/FillSource.h"
+#include <iomanip>
+#include <iostream>
+#include <string>
+using namespace Basin;
+int main(int argc,char** argv)
+{
+    if (argc!=6) return 2;
+    const std::string file=argv[1];
+    const int mm=std::stoi(argv[2]),target=std::stoi(argv[3]),flow=std::stoi(argv[4]),hz=std::stoi(argv[5]);
+    if (target<1 || target>600 || flow<60 || flow>540 || (hz!=240 && hz!=480 && hz!=960)) return 2;
+    ParticleLiquid water;
+    FloatingVessel body;
+    VesselGeometry g{.12,.075,.015,.015,1.6};
+    FillSource pump;
+    if (!bath(water,mm,true) || !body.Start(g,{.165,.135,.1}) ||
+        !body.Start(g,{.165,.135,.15-body.CentreDepth()}) ||
+        !pump.Start(target*1.e-6,flow*1.e-6)) return 3;
+    const auto bathSize=water.Particles().size();
+    const double unit=mm*mm*mm*.001;
+    if (std::abs(bathSize*unit-9342)>1.e-7) return 4;
+    std::ofstream out(file),view(file+".bin",std::ios::binary);
+    out<<"time_s,angle_deg,base_mm,low_mm,high_mm,delivered_ml,pending_ml,from_feed_ml,from_bath_ml,inside_ml,reserve_g,water_N,stop_N,particles,retries\n"<<std::setprecision(12);
+    const int end=90+(60*target+flow-1)/flow;
+    for (int frame=0;frame<=end;++frame) {
+        double reaction=0,stop=0;
+        int retries=0;
+        while (frame/60.-water.Time()>1.e-12) {
+            double dt=std::min(1./hz,frame/60.-water.Time());
+            while (!body.Step(water,dt,true)) {
+                if ((dt*=.5)<1.e-6) {std::cerr<<file<<" stop "<<water.Time()<<std::endl;return 5;}
+                ++retries;
+            }
+            reaction+=water.BoundaryImpulse().z;
+            stop+=body.Read().supportForce*dt;
+            if (frame>30 && !pump.Advance(water,body,dt)) return 6;
+        }
+        const auto& c=body.Boundary();
+        const auto z1=c.World({-.075,0,0}).z,z2=c.World({.075,0,0}).z;
+        int fresh=0,ambient=0;
+        for (std::size_t i=0;i<water.Particles().size();++i)
+            if (c.Contains(water.Particles()[i].position)) ++(i<bathSize?ambient:fresh);
+        const double inside=unit*(fresh+ambient);
+        if (std::abs(water.Volume()*1.e6-9342-pump.Delivered()*1.e6)>1.e-6) return 7;
+        out<<frame/60.<<','<<body.Read().angle/rad<<','<<1000*c.World({0,0,-.09}).z<<','
+           <<1000*std::min(z1,z2)<<','<<1000*std::max(z1,z2)<<','<<pump.Delivered()*1.e6<<','
+           <<pump.Pending()*1.e6<<','<<unit*fresh<<','<<unit*ambient<<','<<inside<<','
+           <<FlotationReserve(g,inside*1.e-6)*1000<<','<<60*reaction<<','<<60*stop<<','
+           <<water.Particles().size()<<','<<retries<<'\n';
+        if (frame%2==0 || frame==end) slice(view,water,bathSize);
+        if (frame%60==0 || frame==end) {
+            out.flush();
+            std::cout<<file<<" t "<<frame/60.<<" feed "<<pump.Delivered()*1.e6<<" inside "<<inside
+                     <<" bath "<<ambient*unit<<" rim "<<z1*1000<<std::endl;
+        }
+    }
+    out.close();view.close();
+    return out && view?0:8;
+}

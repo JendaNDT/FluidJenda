@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v29 · Potápění a volný pohyb
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.mp4) · [Interaktivní záznamy](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.html) · [Výsledky a omezení](docs/protokoly/Volnost-v29.md) · [Vydání v29](https://github.com/JendaNDT/FluidJenda/releases/tag/v29)
+
+Přidej do plovoucí nádoby 432 ml a porovnej dva výpočty. Ve svislém modelu přeteče dovnitř dalších 648 ml a nádoba dosedne na dno. Částicový model při postupném plnění zatím nadhodnocuje nosnost. V záložce **Pohyb 3D** můžeš otáčet pohled kolem nádoby, která se volně pohybuje a při dopadu vystříkne část vody.
+
 ## v28 · Náplň a zaplavení
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.mp4) · [Interaktivní záznamy](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.html) · [Výsledky a omezení](docs/protokoly/Napln-v28.md) · [Vydání v28](https://github.com/JendaNDT/FluidJenda/releases/tag/v28)

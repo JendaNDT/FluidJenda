@@ -169,6 +169,20 @@ bool Immersion::Advance(Flow& grid,double bottom,bool free)
 bool Immersion::Hold(Flow& grid,double bottom) { return Advance(grid,bottom,false); }
 bool Immersion::Release(Flow& grid) { return Advance(grid,0.,true); }
 
+double Immersion::Admit(double volume)
+{
+    if (!dx || !(volume>0 && std::isfinite(volume))) return 0;
+    const double inside=std::min(shape.Capacity(),current.inside+volume);
+    const double accepted=inside-current.inside;
+    const double mass=shape.dryMass+Density*inside;
+    if (!(accepted>0 && std::isfinite(mass*Gravity))) return 0;
+    current.velocity*=current.mass/mass;
+    current.inside=inside;
+    current.mass=mass;
+    current.weight=mass*Gravity;
+    return accepted;
+}
+
 bool Immersion::ToParticles(const Flow& grid,ParticleLiquid& target,ParticleSettings settings)
 {
     if (!dx || grid.dx!=dx || grid.nx!=nx || grid.ny!=ny || grid.time!=current.time ||
