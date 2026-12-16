@@ -517,3 +517,20 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND
     add_test(NAME FluidJenda.Restart.Archive
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Restart/series.py" --audit)
 endif()
+
+if(BUILD_TESTING)
+    add_executable(RangeTests Tests/Core/RangeTests.cpp)
+    target_link_libraries(RangeTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Range.Spacing COMMAND RangeTests)
+endif()
+if(BUILD_TESTING AND Python3_Interpreter_FOUND
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/dosah/summary.csv"
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/restart/summary.csv"
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/vydrz/summary.csv")
+    set_property(TARGET RestartProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Range.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Range/series.py"
+                --fresh $<TARGET_FILE:RestartProbe>)
+    add_test(NAME FluidJenda.Range.Archive
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Range/series.py" --audit)
+endif()

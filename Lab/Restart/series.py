@@ -72,12 +72,12 @@ def checkpoint(folder, direction, radius, compare_paths=True):
     return {k:float(v) for k,v in baseline[-1].items()}, dict(zip(forces, ref))
 
 
-def read(path, start, reference, steps=hz):
-    result = {k: [] for k in branches}
+def read(path, start, reference, steps=hz, *, labels=branches):
+    result = {k: [] for k in labels}
     with path.open(encoding='ascii') as f:
         for i, row in enumerate(csv.DictReader(f)):
             branch = row.pop('branch')
-            assert branch == branches[i%2]
+            assert branch == labels[i%2]
             v = {k: float(x) for k,x in row.items()}
             assert all(math.isfinite(x) for x in v.values())
             tick = i//2

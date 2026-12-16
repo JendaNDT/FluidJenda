@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Dosah odpuzování
+
+1. Na telefonu si pusť [video v38](https://github.com/JendaNDT/FluidJenda/releases/download/v38/Dosah.mp4) nebo stáhni [Dosah.html](https://github.com/JendaNDT/FluidJenda/releases/download/v38/Dosah.html) a otevři ho v prohlížeči.
+2. Vyber odstup **3,8 mm** a příjezd **Zdola**. Klepni na **Start**, pak na **1. krok** a nakonec na **Konec**. U kratšího dosahu je síla vody nejdřív blíž klidovému vztlaku, na konci už je dál.
+3. Přepni na **Rozestupy** a **Rychlost**. Oranžové body mají blízkého souseda. Zvol **Shora** a porovnej výsledek ve stejném čase. [Výsledky a omezení v38](docs/protokoly/Dosah-v38.md)
+
 ## Co změní zastavení vody?
 
 1. Na telefonu si pusť [zpomalené video v37](https://github.com/JendaNDT/FluidJenda/releases/download/v37/Restart.mp4) nebo stáhni [Restart.html](https://github.com/JendaNDT/FluidJenda/releases/download/v37/Restart.html) a otevři ho v prohlížeči.
