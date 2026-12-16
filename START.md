@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Deset sekund pod hladinou
+
+1. Na telefonu si pusť [video v41](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.mp4) nebo otevři [přehled posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.jpg). Pro ovládání měření si stáhni [Klesani.html](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.html) a otevři ho v prohlížeči.
+2. Záznam začíná ve **2 s**, kde končila v40. Klepni na **Přehrát**. Horní řez ukazuje příjezd shora, dolní zdola. Přepnutím na **3,8 mm** změníš kontaktní odstup částic od bloku.
+3. V grafu vyber **8–10 s**. Přepínej mezi **Posun**, **Rychlost** a **Proudění**. V tabulce **Posun po sekundách** klepni na řádek a uvidíš polohu na konci vybrané sekundy.
+4. Klepni na **Síla** a **Odečíst tíhu bloku**. Nad nulou působí výsledná síla vzhůru, pod nulou dolů. Tlačítkem **0 s** se vrať k uvolnění. [Výsledky a omezení v41](docs/protokoly/Klesani-v41.md)
+
 ## Vliv hloubky nádrže
 
 1. Na telefonu si pusť [video v40](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.mp4) nebo otevři [přehled posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.jpg). Pro ovládání času si stáhni [Hloubka.html](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.html) a otevři ho v prohlížeči.

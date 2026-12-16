@@ -18,7 +18,7 @@ def pack(direction, radius, rows):
     return pack_sections(direction, rows, runs/f'{direction}-{radius}.csv.bin')
 
 
-def pack_sections(direction, rows, path, extra=(), reset_after=None):
+def pack_sections(direction, rows, path, extra=(), reset_after=None, *, last=end):
     raw = path.read_bytes()
     start = 0
     result = []
@@ -40,7 +40,7 @@ def pack_sections(direction, rows, path, extra=(), reset_after=None):
         values = {k: round(row[k], 6) for k in instant+extra}
         values.update({k: round(fmean(a[k] for a in recent), 6) for k in averaged})
         result.append(dict(values, section=section))
-    assert start == len(raw) and len(result) == end+1
+    assert start == len(raw) and len(result) == last+1
     return result
 
 

@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Deset sekund pod hladinou v41](protokoly/Klesani-v41.md)** · E05 prodlužuje měření v hlubší nádrži ze dvou na deset sekund. Po deseti sekundách byl blok o 5,62 až 7,95 mm níž než při uvolnění. Nad dnem zůstalo 39,55 až 41,88 mm vody. Při kontaktním odstupu 3,8 mm se kolem času 4,8 s protnuly křivky polohy po příjezdu shora a zdola. Výchozí fyzika zůstává stejná. Další krok je porovnat při stejné historii vody tři hmotnosti bloku. Vedle 2,356 kg vyzkoušet neutrální vztlak při 2,025 kg a lehčí blok o hmotnosti 1,694 kg. Změřit první impulsy, posuny a síly na obě stěny po dobu úplného ponoření.
+
 **[Vliv hloubky nádrže v40](protokoly/Hloubka-v40.md)** · E05 porovnává mezery 17,5 a 47,5 mm při stejném ponoření. V hlubší nádrži blok klesl ve všech čtyřech bězích o 3,72 až 6,95 mm. Před uvolněním zůstal rozdíl mezi příjezdy větší než 4 N. Výchozí fyzika zůstává stejná. Další krok je prodloužit volný pohyb v hlubší nádrži na 10 s. Ověřit shodu prvních dvou sekund s v40, pak po sekundách porovnat posun, rychlost, síly zdola a shora a proudění pod blokem.
 
 **[Dosah od počátku v39](protokoly/OdPocatku-v39.md)** · E05 porovnává dosahy 9 a 8 mm od naplnění až po uvolnění. Kratší dosah zvětšil závislost konečné polohy na předchozí dráze. Výchozí nastavení zůstává stejné. Dalším krokem je zopakovat oba příjezdy při stejném ponoření s podlahou o 30 mm níž. Zachovat rozteč, dosah 9 mm, kontaktní odstupy, vodní sloupec nad blokem i relativní dráhu. Porovnat sílu zdola a shora, rychlost proudění, rozestupy a posun po uvolnění.

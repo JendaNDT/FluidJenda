@@ -554,3 +554,17 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND
     add_test(NAME FluidJenda.Depth.Archive
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Depth/series.py" --audit)
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Sinking.Motion
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Sinking/test_metrics.py")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/hloubka/summary.csv")
+        add_test(NAME FluidJenda.Sinking.Fresh
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Sinking/series.py"
+                    --fresh $<TARGET_FILE:GapProbe>)
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/klesani/summary.csv")
+            add_test(NAME FluidJenda.Sinking.Archive
+                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Sinking/series.py" --audit)
+        endif()
+    endif()
+endif()

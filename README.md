@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v41 · Deset sekund pod hladinou
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.html) · [Výsledky a omezení](docs/protokoly/Klesani-v41.md) · [Vydání v41](https://github.com/JendaNDT/FluidJenda/releases/tag/v41)
+
+Po deseti sekundách byl blok o 5,62 až 7,95 mm níž než při uvolnění. Nad dnem zůstalo 39,55 až 41,88 mm vody. Při kontaktním odstupu 3,8 mm se kolem času 4,8 s protnuly křivky polohy po příjezdu shora a zdola. V přehrávači lze přiblížit poslední dvě sekundy a zobrazit výslednou sílu po odečtení tíhy.
+
 ## v40 · Vliv hloubky nádrže
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.html) · [Výsledky a omezení](docs/protokoly/Hloubka-v40.md) · [Vydání v40](https://github.com/JendaNDT/FluidJenda/releases/tag/v40)

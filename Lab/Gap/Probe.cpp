@@ -33,13 +33,13 @@ bool tank(ParticleLiquid& water,int radius,int range,int layers) {
 }
 
 int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false,int range=0,
-         int layers=0) {
+         int layers=0,int freeFrames=120) {
     // Floor at z=0. Translate the solid and waterline together, filling
     // the space below with complete 10 mm layers of water.
     const double lift=layers*.01;
     const int arrival=holdStage*pitch+travel;
     const int release=holdStage?arrival+300:last;
-    if ((radius!=48 && radius!=38) || frames<1 || frames>release+120) return 2;
+    if ((radius!=48 && radius!=38) || frames<1 || frames>release+freeFrames) return 2;
     ParticleLiquid water;
     Block box;
     RangeLab::Spacing spacing;
@@ -149,7 +149,8 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
 }
 }
 int main(int argc,char** argv) {
-    if (argc>=5 && (std::string(argv[4])=="depth" || std::string(argv[4])=="initial")) {
+    const std::string trial=argc>=5?argv[4]:"";
+    if (trial=="depth" || trial=="initial" || trial=="sink") {
         if (argc!=6 && argc!=7) return 2;
         const std::string mode=argv[3],value=argv[5];
         const int stage=mode=="down"?4:mode=="up"?10:0;
@@ -158,9 +159,14 @@ int main(int argc,char** argv) {
             const auto result=std::from_chars(text.data(),end,n);
             return result.ec==std::errc{} && result.ptr==end;
         };
-        int radius=0,frames=stage*pitch+travel+420;
+        const int freeFrames=trial=="sink"?600:120;
+        int radius=0,frames=stage*pitch+travel+300+freeFrames;
         if (!stage || !number(argv[2],radius) || (argc==7 && !number(argv[6],frames))) return 2;
-        if (std::string(argv[4])=="depth") {
+        if (trial=="sink") {
+            if (value!="30") return 2;
+            return scan(argv[1],radius,frames,stage,false,9,3,freeFrames);
+        }
+        if (trial=="depth") {
             if (value!="0" && value!="30") return 2;
             return scan(argv[1],radius,frames,stage,false,9,value=="30"?3:0);
         }
