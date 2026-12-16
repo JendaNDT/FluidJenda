@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v25 · Nabírání pod úhlem
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v25/Naklon.mp4) · [Interaktivní srovnání](https://github.com/JendaNDT/FluidJenda/releases/download/v25/Naklon.html) · [Výsledky včetně chyb](docs/protokoly/Naklon-v25.md) · [Vydání v25](https://github.com/JendaNDT/FluidJenda/releases/tag/v25)
+
+Celou nádrž včetně vody v nádobě tentokrát simulují 3D částice. Přepínej mezi náklony 0°, 15°, 30° a 45° nebo porovnej oba modely stěn ve stejném čase. Záznam ukazuje, kolik vody se zachytí uvnitř, co zůstává nad otvorem a jakou silou voda působí na nádobu. U nakloněné nádoby po vytažení stále zůstává víc vody, než předpovídá geometrie klidné hladiny.
+
 ## v24 · Ponor a vztlak
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v24/Ponor.mp4) · [Interaktivní pokus](https://github.com/JendaNDT/FluidJenda/releases/download/v24/Ponor.html) · [Výsledky a omezení](docs/protokoly/Ponor-v24.md) · [Všechny soubory v24](https://github.com/JendaNDT/FluidJenda/releases/tag/v24)

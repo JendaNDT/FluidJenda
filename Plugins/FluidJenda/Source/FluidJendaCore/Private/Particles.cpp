@@ -68,6 +68,7 @@ bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParti
     state=std::move(particles);
     ResizeWork();
     elapsed=0;
+    impulse={};
     return true;
 }
 
@@ -179,20 +180,40 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
 {
     if (nx==0 || !(dt>0 && dt<=.1 && elapsed+dt>elapsed)) return false;
     if (state.empty()) {
+        impulse={};
         elapsed+=dt;
         return true;
     }
     const double d=cfg.spacing;
+    if (boundary) wallPush.resize(state.size());
+    Point3 reaction;
+    const auto project=[&](Point3& p){
+        if (!boundary) return Constrain(p,nullptr);
+        const auto start=contain(p,cfg);
+        if (!Constrain(p,boundary)) return false;
+        reaction=reaction+(start-p);
+        return true;
+    };
     for (std::size_t i=0;i<state.size();++i) {
         const auto move=(state[i].velocity+cfg.gravity*dt)*dt;
         if (!(move.SquaredLength()<=.25*d*d)) return false;
         next[i].position=state[i].position+move;
-        if (!Constrain(next[i].position,boundary)) return false;
+        if (!project(next[i].position)) return false;
     }
     // Position Based Fluids, compression only. Jacobi relaxation solves the
     // density constraints simultaneously, not in particle traversal order.
     for (int iter=0;iter<cfg.iterations;++iter) {
         if (!Neighbours()) return false;
+        if (boundary) {
+            for (std::size_t i=0;i<work.size();++i) {
+                const auto sample=boundary->SupportAt(next[i].position,d);
+                if (!(sample.density>=0 && std::isfinite(sample.density)) ||
+                    !std::isfinite(sample.push.SquaredLength())) return false;
+                work[i].rho+=sample.density;
+                work[i].sum=work[i].sum+sample.push;
+                wallPush[i]=sample.push;
+            }
+        }
         for (auto& a:work)
             a.multiplier=.65*std::max(a.rho-rest,0.)/(a.sum.SquaredLength()+a.squared+.01);
         for (const auto& pair:pairs) {
@@ -210,9 +231,14 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
             if (image.i!=image.j) b.offset=b.offset+oppositeImage(corr,image.axes);
         }
         for (std::size_t i=0;i<next.size();++i) {
+            if (boundary) {
+                const Point3 delta=wallPush[i]*work[i].multiplier;
+                work[i].offset=work[i].offset+delta;
+                reaction=reaction-delta*d;
+            }
             if (work[i].offset.SquaredLength()>.25) return false;
             next[i].position=next[i].position+work[i].offset*d;
-            if (!Constrain(next[i].position,boundary)) return false;
+            if (!project(next[i].position)) return false;
         }
     }
     for (std::size_t i=0;i<next.size();++i) {
@@ -236,6 +262,9 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
             if (!finite3(next[i].velocity)) return false;
         }
     }
+    const auto result=reaction*(1000.*d*d*d/dt);
+    if (!finite3(result)) return false;
+    impulse=result;
     state.swap(next);
     elapsed+=dt;
     return true;

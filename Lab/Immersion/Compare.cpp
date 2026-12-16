@@ -22,9 +22,11 @@ struct Probe final : ParticleBoundary {
         return true;
     }
 };
-bool run(const std::filesystem::path& out,int resolution,const Motion& motion)
+bool run(const std::filesystem::path& out,int resolution,const Motion& motion,int hz)
 {
     if (resolution!=50 && resolution!=100) return false;
+    if (!hz) hz=resolution==50?240:480;
+    if (hz!=240 && hz!=480) return false;
     ParticleSettings s;
     const double d=1./resolution;
     s.spacing=d;
@@ -50,7 +52,7 @@ bool run(const std::filesystem::path& out,int resolution,const Motion& motion)
         int retries=0;
         const double t=frame/60.;
         while (t-liquid.Time()>1.e-12) {
-            double dt=std::min(t-liquid.Time(),1./(resolution==50?240:480));
+            double dt=std::min(t-liquid.Time(),1./hz);
             for (;;) {
                 const double rim=motion.Rim(liquid.Time()+dt);
                 const Probe body(rim);
@@ -99,6 +101,6 @@ bool run(const std::filesystem::path& out,int resolution,const Motion& motion)
 }
 int main(int argc,char** argv)
 {
-    if (argc!=3) return 2;
-    return run(argv[1],std::stoi(argv[2]),Dip::Motion{})?0:1;
+    if (argc!=3 && argc!=4) return 2;
+    return run(argv[1],std::stoi(argv[2]),Dip::Motion{},argc==4?std::stoi(argv[3]):0)?0:1;
 }

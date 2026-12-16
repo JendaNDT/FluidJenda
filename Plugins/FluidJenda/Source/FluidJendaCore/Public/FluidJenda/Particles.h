@@ -28,9 +28,17 @@ struct ParticleSettings {
     bool mirrorWalls=false;
 };
 
+// Analytic contribution of immobile (during this solve) material to a
+// compression constraint. Poly6 weight and negative gradient in lattice units.
+struct WallSample {
+    double density=0;
+    Point3 push;
+};
+
 // Optional additional contact constraint, applied inside a closed box.
 // Project a centre onto the admissible region. Return false on failure.
 struct ParticleBoundary {
+    virtual WallSample SupportAt(Point3, double) const { return {}; }
     virtual ~ParticleBoundary() = default;
     virtual bool Project(Point3& centre, double radius) const = 0;
 };
@@ -46,6 +54,9 @@ public:
     // One substep. Reduce dt on excessive displacement (half a spacing).
     bool Step(double dt, const ParticleBoundary* boundary=nullptr);
     const std::vector<LiquidParticle>& Particles() const { return state; }
+    // Impulse on the optional boundary, in N s, for the last accepted step.
+    // Includes pressure and contact projection, excluding the domain box.
+    Point3 BoundaryImpulse() const { return impulse; }
     double Time() const { return elapsed; }
     double Volume() const { return state.size()*cfg.spacing*cfg.spacing*cfg.spacing; }
     double MassKg() const { return 1000.*Volume(); }
@@ -70,5 +81,7 @@ private:
     std::vector<Pair> pairs;
     bool Constrain(Point3& centre, const ParticleBoundary* boundary) const;
     bool Neighbours();
+    Point3 impulse;
+    std::vector<Point3> wallPush;
 };
 }

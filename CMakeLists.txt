@@ -10,6 +10,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
+    ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -320,4 +321,18 @@ if(BUILD_TESTING)
     foreach(suite IN ITEMS Archimedes Rim Progressive Float Reject Return)
         add_test(NAME FluidJenda.Immersion.${suite} COMMAND ImmersionTests ${suite})
     endforeach()
+endif()
+
+add_executable(TiltRuns EXCLUDE_FROM_ALL Lab/Tilt/Run.cpp)
+target_link_libraries(TiltRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(TiltTests Tests/Core/TiltTests.cpp)
+    target_link_libraries(TiltTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Geometry Contact Pressure Reaction Scoop)
+        add_test(NAME FluidJenda.Tilt.${suite} COMMAND TiltTests ${suite})
+    endforeach()
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/naklon/summary.csv")
+        add_test(NAME FluidJenda.Tilt.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Tilt/web.py" --audit)
+    endif()
 endif()

@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Nabírání pod úhlem
+
+1. Ve [vydání v25](https://github.com/JendaNDT/FluidJenda/releases/tag/v25) stáhni `Naklon.html` a otevři ho v prohlížeči. Pokud telefon zobrazí jen náhled, použij [video porovnávající svislou a nakloněnou nádobu](https://github.com/JendaNDT/FluidJenda/releases/download/v25/Naklon.mp4).
+2. Spusť **Přehrát ponor** a potom zvol **Výsledek**. Přepínej mezi **0°** a **45°**. Zeleně je voda uvnitř. Oranžově jsou vyznačeny částice nad otvorem. Přerušovaná čára ukazuje nejvyšší klidnou hladinu po vytažení.
+3. Pro svislou nádobu přepni **Stěny nádoby** na **Pouze kontakt** a zpět na **Kontakt a tlak**. Sleduj změnu množství vody i zatížení. [Protokol v25](docs/protokoly/Naklon-v25.md) popisuje rozdíl mezi počtem částic a silou na stěnách. Ukázka přehrává předpočítané pokusy. Vlastní rychlost ponoření a volné puštění vyzkoušíš níže ve v24.
+
 ## Ponor a vztlak
 
 1. Ve [vydání v24](https://github.com/JendaNDT/FluidJenda/releases/tag/v24) stáhni `Ponor.html` a otevři ho v prohlížeči s WebAssembly. Pokud telefon zobrazí jen náhled souboru, otevři [video pokusu](https://github.com/JendaNDT/FluidJenda/releases/download/v24/Ponor.mp4).
