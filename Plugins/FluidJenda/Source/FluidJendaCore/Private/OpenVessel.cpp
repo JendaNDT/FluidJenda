@@ -3,14 +3,16 @@
 #include <cmath>
 
 namespace FluidJenda {
-bool OpenVessel::Set(VesselGeometry g, Point3 rim, double radians)
+bool OpenVessel::Set(VesselGeometry g, Point3 origin, double radians, Rim edge)
 {
     if (!(g.width>0 && g.depth>0 && g.wall>0 && g.base>0) ||
         !std::isfinite(g.width+g.depth+g.wall+g.base) || !(g.Capacity()>0) ||
         !std::isfinite(g.Capacity()) || !std::isfinite(g.Area()) ||
-        !std::isfinite(rim.SquaredLength()) || !std::isfinite(radians)) return false;
+        (edge!=Rim::Sphere && edge!=Rim::Flush && edge!=Rim::FlushPressure) ||
+        !std::isfinite(origin.SquaredLength()) || !std::isfinite(radians)) return false;
     shape=g;
-    centre=rim;
+    centre=origin;
+    rim=edge;
     c=std::cos(radians);
     s=std::sin(radians);
     return true;
@@ -55,29 +57,33 @@ bool OpenVessel::Project(Point3& p,double r) const
 {
     if (!(r>0 && r*2<shape.width && r<shape.depth) || !std::isfinite(p.SquaredLength())) return false;
     auto q=Local(p);
+    if (rim!=Rim::Sphere && shape.depth<=2*r) return false;
+    // Keep the side and bottom clearance unchanged. Recess just the
+    // rounded cap by the radius so the top of its exclusion zone is z=0.
+    const double top=rim==Rim::Sphere?0.:-r;
     const double inner=.5*shape.width-r,outer=.5*shape.width+shape.wall+r;
     const double floor=-shape.depth+r,base=-shape.Height()-r;
     const double x=std::abs(q.x),y=std::abs(q.y);
-    if (x>=outer || y>=outer || q.z>=r || q.z<=base ||
+    if (x>=outer || y>=outer || q.z>=top+r || q.z<=base ||
         (x<=inner && y<=inner && q.z>=floor)) return true;
     // A spherical centre constraint rounds the *outside* edges. Expanding
     // a tilted box independently on each axis would overstate the contact
     // distance at corners and can jam a gap wider than a particle.
     const double a=.5*shape.width,b=a+shape.wall;
-    if (x>b || y>b || q.z< -shape.Height() || q.z>0) {
+    if (x>b || y>b || q.z< -shape.Height() || q.z>top) {
         bool moved=false;
         const auto repel=[&](Point3 nearest) {
             const Point3 delta=q-nearest;
             const double n2=delta.SquaredLength();
             if (n2>0 && n2<r*r) {q=nearest+delta*(r/std::sqrt(n2)); moved=true;}
         };
-        if (q.z>0 && x<a && y<a) {
+        if (q.z>top && x<a && y<a) {
             // The two lips bordering a concave corner. The first projection
             // only increases the clearance to the orthogonal lip.
-            repel({std::copysign(a,q.x),q.y,0});
-            repel({q.x,std::copysign(a,q.y),0});
+            repel({std::copysign(a,q.x),q.y,top});
+            repel({q.x,std::copysign(a,q.y),top});
         } else {
-            repel({std::clamp(q.x,-b,b),std::clamp(q.y,-b,b),std::clamp(q.z,-shape.Height(),0.)});
+            repel({std::clamp(q.x,-b,b),std::clamp(q.y,-b,b),std::clamp(q.z,-shape.Height(),top)});
         }
         if (moved) p=World(q);
         return true;
@@ -90,7 +96,7 @@ bool OpenVessel::Project(Point3& p,double r) const
     };
     test({std::copysign(outer,q.x),q.y,q.z});
     test({q.x,std::copysign(outer,q.y),q.z});
-    test({q.x,q.y,r});
+    test({q.x,q.y,top+r});
     test({q.x,q.y,base});
     p=World(best);
     return true;
@@ -100,8 +106,9 @@ WallSample OpenVessel::SupportAt(Point3 p,double spacing) const
     constexpr double h=ParticleLiquid::Support;
     const auto q=Local(p);
     const double a=.5*shape.width,b=a+shape.wall,reach=h*spacing;
+    const double top=rim==Rim::FlushPressure?-.48*spacing:0.;
     const double x=std::abs(q.x),y=std::abs(q.y);
-    if (x>b+reach || y>b+reach || q.z>reach || q.z< -shape.Height()-reach) return {};
+    if (x>b+reach || y>b+reach || q.z>top+reach || q.z< -shape.Height()-reach) return {};
     WallSample sample;
     // Integral of Poly6 over the missing half space. Its derivative is
     // the integral over the circular cross-section at the wall.
@@ -115,16 +122,16 @@ WallSample OpenVessel::SupportAt(Point3 p,double spacing) const
         sample.push=sample.push+away*(scale*u*u*u*u/d);
     };
     if (x<=a && y<=a && q.z>=-shape.depth) {
-        add({q.x-std::copysign(a,q.x),0,std::max(0.,q.z)});
-        add({0,q.y-std::copysign(a,q.y),std::max(0.,q.z)});
+        add({q.x-std::copysign(a,q.x),0,std::max(0.,q.z-top)});
+        add({0,q.y-std::copysign(a,q.y),std::max(0.,q.z-top)});
         // Narrow vessels may have both parallel walls within kernel range.
         if (a<reach) {
-            add({q.x+std::copysign(a,q.x),0,std::max(0.,q.z)});
-            add({0,q.y+std::copysign(a,q.y),std::max(0.,q.z)});
+            add({q.x+std::copysign(a,q.x),0,std::max(0.,q.z-top)});
+            add({0,q.y+std::copysign(a,q.y),std::max(0.,q.z-top)});
         }
         add({0,0,q.z+shape.depth});
     } else {
-        add(q-Point3{std::clamp(q.x,-b,b),std::clamp(q.y,-b,b),std::clamp(q.z,-shape.Height(),0.)});
+        add(q-Point3{std::clamp(q.x,-b,b),std::clamp(q.y,-b,b),std::clamp(q.z,-shape.Height(),top)});
     }
     sample.push=Rotate(sample.push);
     return sample;

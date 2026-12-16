@@ -5,6 +5,10 @@
 
 namespace FluidJenda {
 namespace {
+Point3 cross(Point3 a,Point3 b)
+{
+    return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+}
 bool finite3(Point3 p)
 {
     return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
@@ -68,7 +72,7 @@ bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParti
     state=std::move(particles);
     ResizeWork();
     elapsed=0;
-    impulse={};
+    impulse=angularImpulse={};
     return true;
 }
 
@@ -176,22 +180,31 @@ bool ParticleLiquid::Neighbours()
     return true;
 }
 
+Point3 ParticleLiquid::BoundaryAngularImpulse(Point3 reference) const
+{
+    return angularImpulse+cross(cfg.lower-reference,impulse);
+}
+
 bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
 {
     if (nx==0 || !(dt>0 && dt<=.1 && elapsed+dt>elapsed)) return false;
     if (state.empty()) {
-        impulse={};
+        impulse=angularImpulse={};
         elapsed+=dt;
         return true;
     }
     const double d=cfg.spacing;
     if (boundary) wallPush.resize(state.size());
-    Point3 reaction;
+    Point3 reaction,moment;
+    const auto apply=[&](Point3 position,Point3 correction) {
+        reaction=reaction+correction;
+        moment=moment+cross(position-cfg.lower,correction);
+    };
     const auto project=[&](Point3& p){
         if (!boundary) return Constrain(p,nullptr);
         const auto start=contain(p,cfg);
         if (!Constrain(p,boundary)) return false;
-        reaction=reaction+(start-p);
+        apply(start,start-p);
         return true;
     };
     for (std::size_t i=0;i<state.size();++i) {
@@ -234,7 +247,7 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
             if (boundary) {
                 const Point3 delta=wallPush[i]*work[i].multiplier;
                 work[i].offset=work[i].offset+delta;
-                reaction=reaction-delta*d;
+                apply(next[i].position,delta*(-d));
             }
             if (work[i].offset.SquaredLength()>.25) return false;
             next[i].position=next[i].position+work[i].offset*d;
@@ -263,8 +276,10 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
         }
     }
     const auto result=reaction*(1000.*d*d*d/dt);
-    if (!finite3(result)) return false;
+    const auto rotation=moment*(1000.*d*d*d/dt);
+    if (!finite3(result) || !finite3(rotation)) return false;
     impulse=result;
+    angularImpulse=rotation;
     state.swap(next);
     elapsed+=dt;
     return true;

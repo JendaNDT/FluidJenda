@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v26 · Odtok a volné kývání
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.mp4) · [Interaktivní pokus](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.html) · [Výsledky a omezení](docs/protokoly/Odtok-v26.md) · [Vydání v26](https://github.com/JendaNDT/FluidJenda/releases/tag/v26)
+
+Nakloň nádobu a pusť ji. Voda se přelévá přes okraj a síly na stěnách mění pohyb nádoby kolem pevné osy. V režimu **Naživo** běží výpočet v prohlížeči. V záznamech můžeš porovnat tři počáteční náplně a různé modely okraje. Při držení na 45° zůstalo po pěti sekundách uvnitř 875 ml oproti původním 920 ml. Geometrická mez je 800 ml.
+
 ## v25 · Nabírání pod úhlem
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v25/Naklon.mp4) · [Interaktivní srovnání](https://github.com/JendaNDT/FluidJenda/releases/download/v25/Naklon.html) · [Výsledky včetně chyb](docs/protokoly/Naklon-v25.md) · [Vydání v25](https://github.com/JendaNDT/FluidJenda/releases/tag/v25)

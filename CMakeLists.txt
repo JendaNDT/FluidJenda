@@ -11,6 +11,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
+    ${plugin_source}/FluidJendaCore/Private/HingedVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -334,5 +335,20 @@ if(BUILD_TESTING)
     if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/naklon/summary.csv")
         add_test(NAME FluidJenda.Tilt.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Tilt/web.py" --audit)
+    endif()
+endif()
+
+add_executable(SpillRuns EXCLUDE_FROM_ALL Lab/Spill/Run.cpp)
+target_link_libraries(SpillRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(SpillTests Tests/Core/SpillTests.cpp)
+    target_include_directories(SpillTests PRIVATE Lab/Spill)
+    target_link_libraries(SpillTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Lip Impulse Pendulum Feedback Reject)
+        add_test(NAME FluidJenda.Spill.${suite} COMMAND SpillTests ${suite})
+    endforeach()
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/odtok/summary.csv")
+        add_test(NAME FluidJenda.Spill.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Spill/series.py" --audit)
     endif()
 endif()

@@ -8,7 +8,11 @@ namespace FluidJenda {
 // with the particle radius. Like Step(), contact is discrete, not swept.
 class FLUIDJENDACORE_API OpenVessel final : public ParticleBoundary {
 public:
-    bool Set(VesselGeometry vessel, Point3 rimCentre, double radians);
+    // Sphere keeps the original radius above the rim. Flush places the
+    // crest of the centre constraint on the geometric plane of the opening.
+    // FlushPressure additionally offsets the wall density approximation.
+    enum class Rim { Sphere, Flush, FlushPressure };
+    bool Set(VesselGeometry vessel, Point3 rimCentre, double radians, Rim edge=Rim::Sphere);
     Point3 Local(Point3 p) const;
     Point3 World(Point3 q) const;
     bool Contains(Point3 p) const;
@@ -20,6 +24,7 @@ public:
     WallSample SupportAt(Point3 p,double spacing) const override;
 private:
     Point3 Rotate(Point3 q) const;
+    Rim rim=Rim::Sphere;
     VesselGeometry shape;
     Point3 centre;
     double c=1,s=0;

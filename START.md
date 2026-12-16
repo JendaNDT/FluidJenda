@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Odtok a volné kývání
+
+1. Stáhni [Odtok.html](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.html) a otevři ho v prohlížeči. Pokud telefon zobrazí jen náhled souboru, otevři [video se dvěma nádobami](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.mp4).
+2. V záložce **Puštění** stiskni **Pustit nádobu**. Vrať se posuvníkem na 4,00 s a přepínej počáteční náplň. Všechny pokusy začaly kývání ve stejném okamžiku z náklonu 45°.
+3. V záložce **Odtok** stiskni **Výsledek**. Porovnej původní a upravený okraj při stejném úhlu. Zelená voda je uvnitř, oranžová na cestě a modrá dole v nádrži.
+4. V záložce **Naživo** změň náklon posuvníkem. Pusť nádobu během pohybu, potom ji zachyť. Živý výpočet potřebuje WebAssembly a podle výkonu může běžet pomaleji než skutečný čas. [Protokol v26](docs/protokoly/Odtok-v26.md) vysvětluje, proč v nádobě zůstává víc vody, než odpovídá klidné hladině.
+
 ## Nabírání pod úhlem
 
 1. Ve [vydání v25](https://github.com/JendaNDT/FluidJenda/releases/tag/v25) stáhni `Naklon.html` a otevři ho v prohlížeči. Pokud telefon zobrazí jen náhled, použij [video porovnávající svislou a nakloněnou nádobu](https://github.com/JendaNDT/FluidJenda/releases/download/v25/Naklon.mp4).

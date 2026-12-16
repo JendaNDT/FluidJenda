@@ -50,6 +50,7 @@ public:
     // Configure an empty domain for a subsequent SurfaceExchange.
     bool Prepare(const ParticleSettings& settings);
     double Spacing() const { return cfg.spacing; }
+    Point3 Gravity() const { return cfg.gravity; }
     bool Reset(const ParticleSettings& settings, std::vector<LiquidParticle> particles);
     // One substep. Reduce dt on excessive displacement (half a spacing).
     bool Step(double dt, const ParticleBoundary* boundary=nullptr);
@@ -57,6 +58,9 @@ public:
     // Impulse on the optional boundary, in N s, for the last accepted step.
     // Includes pressure and contact projection, excluding the domain box.
     Point3 BoundaryImpulse() const { return impulse; }
+    // Integrated torque on the optional boundary, about a world-space
+    // reference, in N m s. Includes the distribution of contact forces.
+    Point3 BoundaryAngularImpulse(Point3 reference) const;
     double Time() const { return elapsed; }
     double Volume() const { return state.size()*cfg.spacing*cfg.spacing*cfg.spacing; }
     double MassKg() const { return 1000.*Volume(); }
@@ -81,7 +85,7 @@ private:
     std::vector<Pair> pairs;
     bool Constrain(Point3& centre, const ParticleBoundary* boundary) const;
     bool Neighbours();
-    Point3 impulse;
+    Point3 impulse,angularImpulse;
     std::vector<Point3> wallPush;
 };
 }

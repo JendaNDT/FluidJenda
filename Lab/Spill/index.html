@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="cs" style="background:#071821">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071821">
+<title>Odtok a volné kývání · FluidJenda</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#eef8fc;--soft:#acc5d0;--mint:#78e6bf;--sun:#ffca80;--sky:#86cbff;--line:#305261}
+body{background:#071821;color:var(--ink);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0}
+main{width:min(94%,1080px);margin:clamp(16px,5vh,52px) auto}
+header,nav,.row,.metrics,.actions,.options{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:20px}
+h1{font-size:clamp(25px,3.8vw,40px);margin:3px 0 0;letter-spacing:-.04em;line-height:1.13}
+.brand{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+#tag{font-size:14px;color:var(--soft);text-align:right}
+#tag strong{display:block;color:var(--ink);font-size:17px}
+input,button,select{cursor:pointer;font:inherit;color:inherit;min-height:44px}
+button,select{background:#173340;border:1px solid #335767;border-radius:11px;padding:0 12px}
+button:hover,select:hover{border-color:var(--mint)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+nav,.options{border:1px solid var(--line);border-radius:13px;padding:4px;gap:4px;background:#0e2632}
+nav{margin:0 0 18px}
+nav button,.options button{flex:1;background:transparent;border-color:transparent;color:var(--soft);padding:0 4px;white-space:nowrap}
+button[aria-pressed=true]{border-color:#376171;background:#204350;color:var(--mint);font-weight:690}
+.layout{display:grid;grid-template-columns:1.36fr 1fr;align-items:center;gap:32px}
+figure{margin:0;background:radial-gradient(ellipse at 50% 27%,#14384a,#0c212f 79%);border:1px solid var(--line);border-radius:19px;overflow:hidden}
+#phasebar{padding:14px 16px 0;font-size:15px}
+canvas{display:block;width:100%}#scene{aspect-ratio:1.46}
+#clock,#info,.metrics,.opts,.label,details,#hint,#readout{color:var(--soft)}
+.metrics{padding:13px 15px;border-top:1px solid var(--line);background:#102936}
+.metrics div{display:grid;font-size:14px}.metrics strong{font-size:clamp(19px,2.1vw,26px);font-weight:660;letter-spacing:-.035em}
+#amount,#value{color:var(--mint)}#flight{color:var(--sun)}#pool{color:var(--sky)}
+#info{font-size:14px;padding:10px 15px;background:#0a222f}
+#info b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;margin:0;accent-color:var(--mint);display:block}
+#play{flex:1;font-weight:690;border-color:transparent;background:var(--mint);color:#082c25}
+#reset{flex:.75}
+#dial{margin-top:11px}#dial .row{font-size:15px}#value{font-weight:700}
+#message{font-size:14px;color:var(--sun);margin-top:6px}
+.options{margin:8px 0 14px}
+.label{font-size:15px;font-weight:560}
+select{display:block;width:100%;margin-top:6px;font-size:15px;background:#173340}
+#caption{font-size:14px;font-weight:620;margin:15px 0 5px}
+#chart{aspect-ratio:2.9;touch-action:pan-y}
+#key{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;font-size:14px;margin:6px 0}
+#key span:before{display:inline-block;content:'';border-top:3px solid;margin:0 6px 4px 0;width:13px}
+#hint{font-size:15px;line-height:1.55;margin:13px 0 0}
+details{margin-top:20px;max-width:85ch;font-size:15px}summary{font-weight:620;cursor:pointer;color:#d4e5e9}
+p{margin:10px 0}strong{font-weight:650}[hidden]{display:none!important}
+@media(max-width:850px){
+ main{width:min(94%,512px);margin-top:13px}header{margin-bottom:13px}
+ .brand{font-size:10px}h1{font-size:clamp(20px,6.35vw,32px)}#tag{font-size:11px}#tag strong{font-size:13px}
+ nav{margin-bottom:10px}nav button,.options button{font-size:14px}
+ .layout{display:block}section{margin-top:16px}
+ #phasebar{padding:11px 12px 0;font-size:13px}
+ #scene{aspect-ratio:1.39}
+ .metrics{padding:8px 11px}.metrics div{font-size:12px}.metrics strong{font-size:clamp(16px,4.7vw,20px)}
+ #info{font-size:13px;padding:9px 11px}
+ button,select{font-size:15px;padding:0 7px}.label{font-size:14px}
+ .options{margin:6px 0 12px}#hint{font-size:14px}#caption{margin-top:12px}#key{font-size:13px}
+}
+</style>
+<main>
+<header>
+<div><div class="brand">FluidJenda  /  Laboratoř 26</div><h1>Odtok a volné kývání</h1></div>
+<div id="tag"><span id="kind">Záznam 3D</span><strong id="pitch">10 mm</strong></div>
+</header>
+<nav aria-label="Pokus">
+<button data-tab="swing">Puštění</button><button data-tab="rim">Odtok</button><button data-tab="live">Naživo</button>
+</nav>
+<div class="layout">
+<article>
+<figure>
+<div id="phasebar" class="row"><strong id="phase"></strong><span id="clock"></span></div>
+<canvas id="scene" aria-label="Nádoba na pevné ose a padající voda v řezu"></canvas>
+<div class="metrics">
+<div>V nádobě<strong id="amount"></strong></div>
+<div>Na cestě<strong id="flight"></strong></div>
+<div>Dole<strong id="pool"></strong></div>
+</div>
+<div class="row" id="info"><span>Úhel <b id="angle"></b></span><span>Moment vody <b id="torque"></b></span></div>
+</figure>
+<input id="time" type="range" min="0" max="210" step="1" value="108" aria-label="Čas pokusu">
+<div id="dial" hidden>
+<div class="row"><label for="target">Nastavit náklon</label><output id="value" for="target"></output></div>
+<input id="target" type="range" min="-65" max="65" step="1" value="0">
+</div>
+<div class="actions"><button id="play">Pustit nádobu</button><button id="reset">Celý pokus</button></div>
+<div id="message" role="status"></div>
+</article>
+<section>
+<div id="loadChoice">
+<div id="loadLabel" class="label">Počáteční náplň</div>
+<div class="options" role="group" aria-labelledby="loadLabel"><button data-ml="0">Prázdná</button><button data-ml="600">600 ml</button><button data-ml="1100">1 100 ml</button></div>
+</div>
+<div id="rimChoice" hidden>
+<div class="label" id="tiltLabel">Cílový úhel</div>
+<div class="options" role="group" aria-labelledby="tiltLabel"><button data-deg="30">30°</button><button data-deg="45">45°</button><button data-deg="60">60°</button></div>
+<label class="label" for="model">Kontakt na okraji</label>
+<select id="model"><option value="flush">Upravený · 10 mm</option><option value="sphere">Původní · 10 mm</option><option value="fine">Upravený · 5 mm · 45°</option><option value="fine-sphere">Původní · 5 mm · 45°</option><option value="pressure">Upravený i tlak · 10 mm · 45°</option></select>
+</div>
+<div id="caption"></div>
+<canvas id="chart" aria-label="Průběh úhlu nebo zbývajícího objemu v čase"></canvas>
+<div id="key"></div>
+<p id="hint"></p>
+</section>
+</div>
+<details><summary>Jak číst měření</summary>
+<p>Středem nádoby prochází pevná osa. Mění se pouze úhel. Zelená voda je uvnitř, oranžová mimo nádobu a modrá ve spodních 5 cm záchytné nádrže. Malé kapky mohou během pohybu opustit rovinu zobrazení. Výpočet objemu zahrnuje všechny částice ve 3D, obrázek ukazuje řez uprostřed široký 30 mm. U jemnější rozteče jsou hodnoty zaokrouhlené.</p>
+<p><strong>Puštění</strong> přehraje tři spočítané pokusy. V čase 3,60 s se vypne řízení úhlu. Otočný pohyb pak závisí na tíze nádoby, tlumení ložiska a působení vody. Při změně náplně zůstane čas záznamu stejný. Klepnutím na graf se můžeš vracet v čase.</p>
+<p><strong>Odtok</strong> porovnává modely horního okraje při počáteční náplni 1 100 ml. Přerušovaná čára ukazuje nejvyšší klidnou hladinu při daném náklonu. Při náklonu 45° jí odpovídá 800 ml. Část vody se v simulaci stále drží u okraje. Pětimilimetrové pokusy běží s kratším výpočetním krokem.</p>
+<p><strong>Naživo</strong> počítá pohyb přímo na zařízení. Změnou posuvníku nádobu zachytíš a nastavíš nový cílový úhel. Když ji pustíš ještě před zastavením, zachová si i rychlost. Simulace se po několika sekundách bez zásahu pozastaví. Rychlost přehrávání závisí na výkonu zařízení.</p>
+<p>Kladný úhel i kladný moment vody odpovídají otočení po směru hodinových ručiček. Zobrazený moment je průměr za poslední výpočetní interval. Nezahrnuje tíhu samotné nádoby. Reálnou nádobu ani Unreal Engine jsme v tomto pokusu zatím neměřili.</p>
+</details>
+</main>
+<script>
+'use strict';
+const series=__CAPTURES__;
+const id=x=>document.getElementById(x),put=(k,v)=>id(k).textContent=v;
+const fmts=[0,1,2,3].map(n=>new Intl.NumberFormat('cs-CZ',{minimumFractionDigits:n,maximumFractionDigits:n}));
+const fmt=(v,n=0)=>fmts[n].format(v),ml=v=>fmt(v,Number.isInteger(v)?0:1)+' ml';
+const mint='#7fecc4',pale='#b2cad5',white='#eaf8fd',gold='#ffca80',blue='#89ceff',rad=Math.PI/180;
+const buttons=attr=>[...document.querySelectorAll('[data-'+attr+']')];
+let tab='swing',fill=1100,tilt=45,model='flush',current,frame=108,playing=false,request=0,base=0;
+let engine=null,live=null,free=false,failed=false,historyData=[],stopAt=0,lastPaint=0;
+const fine=()=>tab==='rim'&&model.startsWith('fine');
+const special=()=>model.startsWith('fine')||model==='pressure';
+function canvas(el){
+ const w=el.clientWidth,h=el.clientHeight,r=Math.min(2,window.devicePixelRatio||1);
+ if(el.width!==Math.round(w*r)||el.height!==Math.round(h*r)){el.width=Math.round(w*r);el.height=Math.round(h*r)}
+ const c=el.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
+ return [c,w,h]
+}
+const dots=[];
+for(const [light,mid,edge] of [['#90e4ff','#329bcf','#105578'],['#ffefb0','#ffbe65','#bc6729'],['#b9ffdf','#51d1a7','#198e78']]){
+ const s=document.createElement('canvas');s.width=s.height=36;
+ const c=s.getContext('2d'),g=c.createRadialGradient(11,10,1,17,17,18);
+ g.addColorStop(0,light);g.addColorStop(.42,mid);g.addColorStop(1,edge);
+ c.fillStyle=g;c.beginPath();c.arc(18,18,17.4,0,Math.PI*2);c.fill();dots.push(s)
+}
+function scene(v){
+ const [c,w,h]=canvas(id('scene'));
+ const scale=Math.min((h-24)/385,(w-18)/600),x=u=>w*.5+(u-300)*scale,z=u=>h-13-u*scale;
+ const a=v[1]*rad,co=Math.cos(a),si=Math.sin(a);
+ const cup=(u,q)=>[300+u*co+(q+60)*si,270-u*si+(q+60)*co];
+ function line(pts,stroke,width=1,colour=''){
+  c.beginPath();pts.forEach(([u,q],i)=>{if(i)c.lineTo(x(u),z(q));else c.moveTo(x(u),z(q))});
+  if(colour){c.fillStyle=colour;c.fill()}if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
+ }
+ c.lineCap='round';c.lineJoin='round';
+ for(let i=50;i<400;i+=50)line([[0,i],[600,i]],'#759db11c');
+ const polar=(theta,r)=>[300+r*Math.sin(theta*rad),270+r*Math.cos(theta*rad)];
+ for(let deg=-90;deg<=90;deg+=5){
+  const major=deg%30===0;
+  line([polar(deg,114),polar(deg,major?129:121)],major?'#8db6cd':'#557987',major?1.6:1);
+ }
+ line([polar(v[1],98),polar(v[1],133)],gold,2.7);
+ c.setLineDash([4,5]);line([[300,100],[300,365]],'#c4e7fd52');c.setLineDash([]);
+ c.font='600 '+Math.max(14,w*.043)+'px system-ui';c.fillStyle=white;c.textAlign='left';
+ c.fillText(fmt(v[1],1)+'°',x(32),z(300));
+ c.font='500 '+Math.max(11,w*.029)+'px system-ui';c.fillStyle=pale;
+ c.fillText('náklon',x(32),z(300)+Math.max(15,w*.04));
+ const body=[[-58,0],[-58,-138],[58,-138],[58,0],[50,0],[50,-130],[-50,-130],[-50,0],[-58,0]];
+ line(body.map(q=>cup(...q)),white,1.3,'#7b9dab');
+ const size=(fine()?5:10)*scale*1.16;
+ const draw=(u,q,k)=>c.drawImage(dots[k],x(u)-size/2,z(q)-size/2,size,size);
+ const data=tab==='live'?null:atob(current.frames[frame]);
+ const int=i=>data.charCodeAt(i)+data.charCodeAt(i+1)*256;
+ for(let layer=0;layer<3;layer++){
+  c.globalAlpha=[.61,.85,1][layer];
+  if(data!==null){
+   for(let i=0;i<data.length;i+=5){
+    if(Math.floor(data.charCodeAt(i+4)/81)!==2-layer)continue;
+    const code=int(i);draw((code&8191)/10,int(i+2)/10,[0,1,2][code>>13])
+   }
+  }else{
+   for(let i=12;i<v.length;i+=4)if(Math.floor(v[i+2]/81)===2-layer)draw(v[i],v[i+1],v[i+3])
+  }
+ }
+ c.globalAlpha=1;
+ line([[0,64],[0,0],[600,0],[600,64]],'#bfdfeb',2.4);
+ for(let i=0;i<2;i++)line([[0,25+i*25],[12,25+i*25]],'#c7e9f4',1.5);
+ if(tab==='rim'){
+  const d=Math.min(100,130/Math.tan(Math.abs(a)));
+  c.setLineDash([4,3]);line([cup(50-d,-d*Math.tan(a)),cup(50,0)],'#fff3bd',1.6);c.setLineDash([]);
+ }
+ c.fillStyle='#0a2635';c.strokeStyle=white;c.lineWidth=1.3;
+ c.beginPath();c.arc(x(300),z(270),Math.max(4,scale*7),0,Math.PI*2);c.fill();c.stroke();
+ c.fillStyle=gold;c.beginPath();c.arc(x(300),z(270),Math.max(1.7,scale*3),0,Math.PI*2);c.fill();
+}
+function graph(){
+ const [c,w,h]=canvas(id('chart')),isRim=tab==='rim',isLive=tab==='live';
+ const n=isLive?Math.max(1,historyData.length-1):current.points.length-1;
+ const top=isRim?1400:isLive?90:60,bottom=isRim?0:isLive?-90:-30;
+ const x=i=>38+(w-52)*i/n,y=v=>9+(h-32)*(top-v)/(top-bottom);
+ c.font='12px system-ui';c.fillStyle=pale;
+ for(const v of (isRim?[0,700,1400]:isLive?[-90,0,90]:[-30,0,30,60])){
+  c.textAlign='right';c.fillText(fmt(v)+(isRim?'':'°'),32,y(v)+4);
+  c.beginPath();c.strokeStyle=v?'#2e4c59':'#618293';c.moveTo(38,y(v));c.lineTo(w-12,y(v));c.stroke();
+ }
+ c.textAlign='center';
+ for(const i of [0,Math.round(n/2),n]){
+  const t=isLive?(historyData[i]?.[0]??0):i/30;
+  if(isLive&&historyData.length<3)break;
+  c.fillText(fmt(t,1)+' s',Math.min(w-22,x(i)),h-4)
+ }
+ function curve(data,k,color,selected=true,dashed=false){
+  c.beginPath();c.setLineDash(dashed?[4,4]:[]);c.lineWidth=selected?2.3:1.55;
+  c.strokeStyle=color;c.globalAlpha=selected?1:.64;
+  data.forEach((v,i)=>c.lineTo(x(i),y(v[k])));c.stroke();c.setLineDash([]);c.globalAlpha=1;
+  if(selected&&data.length){
+   const f=isLive?data.length-1:frame;
+   c.fillStyle=color;c.beginPath();c.arc(x(f),y(data[f][k]),3.3,0,Math.PI*2);c.fill()
+  }
+ }
+ if(!isLive){
+  c.lineWidth=1;c.strokeStyle='#c2dae8aa';c.beginPath();c.moveTo(x(frame),6);c.lineTo(x(frame),h-22);c.stroke()
+ }
+ if(isRim){curve(current.points,5,pale,false,true);curve(current.points,2,mint)}
+ else if(isLive)curve(historyData,1,mint);
+ else{
+  c.beginPath();c.setLineDash([3,5]);c.strokeStyle='#e7e8d280';c.moveTo(x(108),6);c.lineTo(x(108),h-22);c.stroke();c.setLineDash([]);
+  for(const [a,col] of [[0,blue],[600,gold],[1100,mint]])curve(series['free-'+a].points,1,col,fill===a)
+ }
+}
+function draw(v){
+ const t=v[0];
+ put('phase',tab==='live'?(v[7]?'Volné kývání':'V úchopu'):v[7]?'Po puštění':t<.4?'Příprava':t<3.4?'Naklánění':tab==='swing'?'Před puštěním':'Ustálení');
+ put('clock',fmt(t,2)+' s');put('angle',fmt(v[1],1)+'°');put('torque',fmt(v[6],3)+' N·m');
+ put('amount',ml(v[2]));put('flight',ml(v[3]));put('pool',ml(v[4]));scene(v);graph()
+}
+function show(index){
+ frame=Math.max(0,Math.min(current.points.length-1,Math.round(index)));
+ id('time').value=frame;draw(current.points[frame]);labels()
+}
+function labels(){
+ if(tab==='live'){
+  put('play',free?'Zachytit':'Pustit nádobu');put('reset','Nový pokus');
+  put('value',id('target').value+'°');return
+ }
+ const end=frame===current.points.length-1;
+ put('play',playing?'Pozastavit':tab==='swing'&&(end||frame===108)?'Pustit nádobu':
+     end?'Přehrát znovu':frame===0?'Přehrát odtok':'Pokračovat');
+ put('reset',tab==='swing'?'Celý pokus':'Výsledek')
+}
+function stop(){
+ playing=false;cancelAnimationFrame(request);if(current||tab==="live")labels()
+}
+function tick(t){
+ show(Math.floor((t-base)*.03));
+ if(frame>=current.points.length-1){stop();return}
+ request=requestAnimationFrame(tick)
+}
+function play(fromStart=false){
+ if(playing)stop();
+ if(fromStart)show(0);
+ else if(frame===current.points.length-1)show(tab==='swing'?108:0);
+ playing=true;labels();base=performance.now()-frame*1000/30;request=requestAnimationFrame(tick)
+}
+function fetchView(ptr){
+ if(!ptr)throw Error('Krok se nezdařil. Zvol Nový pokus.');
+ const count=new Float64Array(engine.memory.buffer,ptr,12)[11];
+ return new Float64Array(engine.memory.buffer,ptr,12+4*count).slice()
+}
+function paintLive(){
+ historyData.push([live[0],live[1]]);
+ if(historyData.length>300)historyData.shift();
+ draw(live);labels()
+}
+function errorLive(e){
+ stop();failed=true;id('play').disabled=true;put('message',e.message)
+}
+function stepLive(t){
+ if(tab!=='live'||!playing)return;
+ if(t-lastPaint>=14){
+  lastPaint=t;
+  try{
+   live=fetchView(engine.advance(+id('target').value,free?1:0,8));
+   paintLive();
+   if(live[0]>=stopAt){stop();put('phase','Pozastaveno');return}
+  }catch(e){errorLive(e);return}
+ }
+ request=requestAnimationFrame(stepLive)
+}
+function wake(){
+ if(!engine||failed||!live)return;
+ stopAt=live[0]+(free?4:3);
+ if(!playing){playing=true;lastPaint=0;request=requestAnimationFrame(stepLive)}
+ labels()
+}
+function startLive(){
+ stop();free=false;historyData=[];id('target').value=0;
+ if(!engine){put('message','Živý pokus vyžaduje WebAssembly. Záznamy jsou dostupné v prvních dvou záložkách.');return}
+ try{
+  failed=false;put('message','');id('play').disabled=false;
+  live=fetchView(engine.start(fill));paintLive()
+ }catch(e){errorLive(e)}
+}
+function choose(next,reset=true){
+ const before=tab;
+ stop();tab=next;const isLive=tab==='live',rim=tab==='rim';
+ buttons('tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+ buttons('ml').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ml===fill));
+ buttons('deg').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.deg===tilt));
+ id('model').value=model;
+ id('time').hidden=isLive;id('dial').hidden=!isLive;id('loadChoice').hidden=rim;id('rimChoice').hidden=!rim;
+ id('chart').style.cursor=isLive?'default':'crosshair';
+ id('play').disabled=isLive&&!engine;id('target').disabled=isLive&&!engine;put('message','');
+ put('kind',isLive?'Výpočet 3D':'Záznam 3D');put('pitch',fine()?'5 mm':'10 mm');
+ const key=(items)=>id('key').replaceChildren(...items.map(([name,color])=>{
+   const el=document.createElement('span');el.style.color=color;el.textContent=name;return el
+ }));
+ if(isLive){
+  put('caption','Náklon v čase');key([]);
+  put('hint','Posuvníkem nakloň nádobu. Pusť ji během pohybu nebo až se zastaví. Dalším stisknutím ji můžeš zachytit. Výpočet může běžet pomaleji než skutečný čas.');
+  startLive();return
+ }
+ if(rim){
+  current=series[fine()?model:model+'-'+tilt];
+  put('caption','Objem v čase · ml');key([['V nádobě',mint],['Mez v klidu',pale]]);
+  const last=current.points.at(-1),diff=last[2]-last[5];
+  put('hint','Po 5 s zbylo uvnitř '+ml(last[2])+'. Klidné hladině při '+tilt+'° odpovídá '+ml(last[5])+'. Rozdíl je '+(diff>0?'+':'')+ml(diff)+'.')
+ }else{
+  current=series['free-'+fill];put('caption','Náklon v čase · puštění v 3,60 s');
+  key([['Prázdná',blue],['600 ml',gold],['1 100 ml',mint]]);
+  put('hint','Pusť nádobu z úhlu 45°. Přepínáním náplní porovnáš pohyb ve stejném čase. Voda i nádoba se po puštění pohybují podle sil, které na sebe působí.')
+ }
+ id('time').max=current.points.length-1;
+ show(reset||before!==tab?(rim?0:108):frame)
+}
+buttons('tab').forEach(b=>b.onclick=()=>choose(b.dataset.tab));
+buttons('ml').forEach(b=>b.onclick=()=>{fill=+b.dataset.ml;choose(tab,false)});
+buttons('deg').forEach(b=>b.onclick=()=>{
+ tilt=+b.dataset.deg;if(special()&&tilt!==45)model=model==='fine-sphere'?'sphere':'flush';
+ choose(tab,false)
+});
+id('model').onchange=e=>{model=e.target.value;if(special())tilt=45;choose(tab,false)};
+id('time').oninput=e=>{stop();show(+e.target.value)};
+id('target').oninput=()=>{free=false;wake()};
+id('play').onclick=()=>{
+ if(tab!=='live'){if(playing)stop();else play();return}
+ free=!free;
+ if(!free)id('target').value=Math.round(live[1]);
+ wake()
+};
+id('reset').onclick=()=>{
+ if(tab==='live')startLive();else if(tab==='swing')play(true);else{stop();show(current.points.length-1)}
+};
+function jump(e){
+ if(tab==='live')return;
+ stop();const el=id('chart');
+ show((e.clientX-el.getBoundingClientRect().left-38)*(current.points.length-1)/(el.clientWidth-52))
+}
+id('chart').onpointerdown=e=>{if(tab!=='live'){id('chart').setPointerCapture(e.pointerId);jump(e)}};
+id('chart').onpointermove=e=>{if(id('chart').hasPointerCapture(e.pointerId))jump(e)};
+window.onresize=()=>{if(tab!=='live')show(frame);else if(live)draw(live)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});
+choose('swing');
+(async()=>{
+ const stub=()=>8,bytes=Uint8Array.from(atob('__WASM__'),x=>x.charCodeAt(0));
+ const result=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_close:stub,fd_write:stub,fd_seek:stub}});
+ engine=result.instance.exports;engine._initialize();
+ if(tab==='live')choose('live')
+})().catch(()=>{engine=null});
+</script>
+</html>
