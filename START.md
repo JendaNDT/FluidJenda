@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Odpuzování částic
+
+1. Na telefonu si pusť [video v32](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.mp4) nebo stáhni [Odpuzovani.html](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.html) a otevři ho v prohlížeči.
+2. V části **756 ml** ponech **Dosah 12 mm** a postrčení **0,80 m/s**. Stiskni **Výsledek**. Žlutá čára označuje pomocný doraz 15 mm nad podlahou.
+3. Vyber **Bez postrčení** a potom **12 mm od startu**. Sleduj, jestli se nádoba potopí sama. V části **Vztlak** porovnej spouštění a zvedání. [Podrobnosti a omezení](docs/protokoly/Odpuzovani-v32.md)
+
 ## Směr pohybu a vztlak
 
 1. Na telefonu si pusť [video v31](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.mp4) nebo stáhni [Cyklus.html](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.html) a otevři ho v prohlížeči.

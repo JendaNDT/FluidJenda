@@ -62,7 +62,7 @@ bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParti
     if (!finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||
         !(s.spacing>=1.e-6 && s.spacing<=1.e3 && s.smoothing>=0 && s.smoothing<=1) ||
         !(s.smoothingHz>=0 && std::isfinite(s.smoothingHz)) ||
-        s.iterations<1 || s.iterations>32 || particles.size()>1000000)
+        !s.separation.Valid() || s.iterations<1 || s.iterations>32 || particles.size()>1000000)
         return false;
     const auto cells=[&](double extent){
         const double count=std::ceil(extent/(Support*s.spacing));
@@ -145,6 +145,8 @@ bool ParticleLiquid::Neighbours()
     pairs.clear();
     images.clear();
     const double scale=1./cfg.spacing;
+    const auto rule=cfg.separation;
+    const double cutoff=rule.strength>0 ? rule.distance*rule.distance : 0.;
     for (int i=0;i<static_cast<int>(next.size());++i) {
         const Point3 p=next[i].position;
         if (cfg.mirrorWalls && !AddImages(i,i,{},(p-cfg.lower)*(scale*2),(p-cfg.upper)*(scale*2)))
@@ -174,8 +176,8 @@ bool ParticleLiquid::Neighbours()
                 const double g2=g.SquaredLength();
                 a.squared+=g2; b.squared+=g2;
                 // A short-range repulsion avoids collapse at an unconfined surface.
-                if (r2<.81) {
-                    const auto separate=d*(.42*(.9/std::sqrt(r2)-1.));
+                if (r2<cutoff) {
+                    const auto separate=d*(rule.strength*(rule.distance/std::sqrt(r2)-1.));
                     a.offset=a.offset+separate; b.offset=b.offset-separate;
                 }
                 pairs.push_back({i,j,g,w});

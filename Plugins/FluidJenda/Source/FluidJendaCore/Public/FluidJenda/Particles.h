@@ -17,6 +17,14 @@ struct LiquidParticle {
     Point3 velocity;  // m/s
 };
 
+// Dimensionless, symmetric correction per Jacobi iteration. The two samples
+// each move apart by at most half the spacing deficit.
+struct PairSeparation {
+    double strength=.42; // [0, .5], zero disables only the pair correction
+    double distance=.9;  // (0, 1], in lattice spacings
+    bool Valid() const { return strength>=0 && strength<=.5 && distance>0 && distance<=1; }
+};
+
 struct ParticleSettings {
     Point3 lower{0,0,0}, upper{1,1,1};
     Point3 gravity{0,0,-9.81};
@@ -29,6 +37,7 @@ struct ParticleSettings {
     // Optional XSPH reference frequency. Zero preserves per-step smoothing.
     // With a positive rate, smoothing is specified per reference interval.
     double smoothingHz=0;
+    PairSeparation separation;
 };
 
 // Analytic contribution of immobile (during this solve) material to a
@@ -54,6 +63,12 @@ public:
     bool Prepare(const ParticleSettings& settings);
     // Append one externally supplied quantum without resetting time or reordering.
     bool Inject(LiquidParticle particle,const ParticleBoundary* wall=nullptr);
+    // Change only pair separation, preserving particle state and simulation time.
+    bool SetSeparation(PairSeparation rule) {
+        if (!rule.Valid()) return false;
+        cfg.separation=rule;
+        return true;
+    }
     double Spacing() const { return cfg.spacing; }
     Point3 Gravity() const { return cfg.gravity; }
     Point3 Lower() const { return cfg.lower; }

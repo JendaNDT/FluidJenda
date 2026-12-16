@@ -1,5 +1,6 @@
 #include "FluidJenda/Particles.h"
 #include "Pour.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -46,6 +47,45 @@ void exchange()
     near(v.x,-.1,1.e-10);
     near(v.y,.3,1.e-10);
     near(v.z,-.1,1.e-10);
+}
+void separation()
+{
+    ParticleSettings s;
+    s.gravity={};s.iterations=1;s.smoothing=0;
+    const std::vector<LiquidParticle> pair={{{.4,.4,.4},{}},{{.435,.4,.4},{}}};
+    // At this density the compression constraint is inactive. The change
+    // of distance in one iteration must be twice the single-sample offset.
+    for (PairSeparation rule: {PairSeparation{}, {0,.9}, {.0042,.9}, {.5,.8}, {.42,.6}}) {
+        ParticleLiquid sim;
+        s.separation=rule;
+        require(sim.Reset(s,pair) && sim.Step(.002),"pair setting");
+        const auto& a=sim.Particles();
+        const double expected=.035+2*rule.strength*std::max(0.,rule.distance*s.spacing-.035);
+        near(a[1].position.x-a[0].position.x,expected,1.e-12);
+        near(a[0].velocity.x+a[1].velocity.x,0,1.e-12);
+        near(sim.Volume(),.00025,1.e-14);
+    }
+    ParticleLiquid sim;
+    s.separation={0,.9};
+    require(sim.Reset(s,pair) && sim.Step(.002),"no correction");
+    require(sim.SetSeparation({.5,.9}),"live change");
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    for (PairSeparation invalid: {PairSeparation{nan,.9}, {.51,.9}, {-.01,.9},
+                                  {.1,nan}, {.1,0}, {.1,1.01}}) {
+        s.separation=invalid;
+        require(!sim.SetSeparation(invalid) && !sim.Reset(s,pair),"invalid correction");
+    }
+    near(sim.Time(),.002,0);
+    near(sim.Particles()[0].position.x,.4,0);
+    require(sim.Step(.002),"valid setting survived");
+    near(sim.Particles()[1].position.x-sim.Particles()[0].position.x,.045,1.e-12);
+    // Turning off pair repulsion must not switch off the density solve.
+    s.separation={0,.9};
+    std::vector<LiquidParticle> block;
+    for (int i=0;i<3;++i) for (int j=0;j<3;++j) for (int k=0;k<3;++k)
+        block.push_back({{.4+i*.045,.4+j*.045,.4+k*.045},{}});
+    require(sim.Reset(s,block) && sim.Step(.002),"compressed block");
+    require(sim.Particles()[0].position.x<.4,"missing pressure");
 }
 void layers()
 {
@@ -124,6 +164,7 @@ int main(int argc,char** argv)
     const std::string_view test=argv[1];
     if (test=="Fall") fall();
     else if (test=="Momentum") exchange();
+    else if (test=="Separation") separation();
     else if (test=="Reject") invalid();
     else if (test=="Layers") layers();
     else if (test=="Jug") pour(0);

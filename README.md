@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v32 · Odpuzování částic
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.html) · [Výsledky a omezení](docs/protokoly/Odpuzovani-v32.md) · [Vydání v32](https://github.com/JendaNDT/FluidJenda/releases/tag/v32)
+
+V pokusu s pevným ponorem snížil kratší dosah odpuzování rozdíl sil po opačném pohybu z 1,304 na 0,260 N. Při plnění od začátku se přetížená nádoba bez postrčení stále nepotopila. Výchozí nastavení zůstává stejné. Přehrávač obsahuje všech 40 pokusů včetně osmi zastavených kvůli shlukování.
+
 ## v31 · Směr pohybu a vztlak
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.html) · [Výsledky a omezení](docs/protokoly/Cyklus-v31.md) · [Vydání v31](https://github.com/JendaNDT/FluidJenda/releases/tag/v31)
