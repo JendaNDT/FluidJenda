@@ -7,6 +7,7 @@ struct FloatReading {
     Point3 centre;                 // dry centre of mass, m
     double velocity=0;             // vertical, m/s
     double angle=0, speed=0;       // pitch about Y, rad and rad/s
+    double supportForce=0, supportTorque=0; // numerical clearance constraint, N and N m
     double waterForce=0, waterTorque=0; // N, N m over the last substep
 };
 
@@ -18,11 +19,14 @@ public:
                double velocity=0,double speed=0,OpenVessel::Rim edge=OpenVessel::Rim::Flush);
     // Advances the particles too. Retry with a shorter step on excessive
     // travel. Body contact with the domain box is unsupported and rejected.
-    bool Step(ParticleLiquid& water,double dt);
+    // Optional unilateral stop reserves a full particle spacing above
+    // the floor. Report its impulse separately from the water reaction.
+    bool Step(ParticleLiquid& water,double dt,bool reserveLayer=false);
     const FloatReading& Read() const { return state; }
     const OpenVessel& Boundary() const { return cup; }
     double Inertia() const { return inertia; }
     double CentreDepth() const { return depth; }
+    const VesselGeometry& Geometry() const { return shape; }
 private:
     VesselGeometry shape;
     FloatReading state;

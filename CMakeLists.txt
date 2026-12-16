@@ -13,6 +13,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/HingedVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/FloatingVessel.cpp
+    ${plugin_source}/FluidJendaCore/Private/VesselLoad.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -365,5 +366,19 @@ if(BUILD_TESTING)
     if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/plovani/summary.csv")
         add_test(NAME FluidJenda.Float.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Float/series.py" --audit)
+    endif()
+endif()
+
+add_executable(LoadRuns EXCLUDE_FROM_ALL Lab/Load/Run.cpp)
+target_link_libraries(LoadRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(LoadTests Tests/Core/LoadTests.cpp)
+    target_link_libraries(LoadTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Placement Exchange FreeFall Floor Reject)
+        add_test(NAME FluidJenda.Load.${suite} COMMAND LoadTests ${suite})
+    endforeach()
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/napln/summary.csv")
+        add_test(NAME FluidJenda.Load.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Load/series.py" --audit)
     endif()
 endif()

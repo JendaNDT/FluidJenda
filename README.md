@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v28 · Náplň a zaplavení
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.mp4) · [Interaktivní záznamy](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.html) · [Výsledky a omezení](docs/protokoly/Napln-v28.md) · [Vydání v28](https://github.com/JendaNDT/FluidJenda/releases/tag/v28)
+
+Pusť na hladinu nádobu s vodou. Zeleně uvidíš původní náplň, modře vodu z nádrže. Při náklonu 45° skončilo za okrajem 60,75 ml původní vody a v nádobě přibylo 6,75 ml okolní vody. Zkus také těžší nádobu a sleduj, kdy se pod hladinu dostane celý okraj. V blízkosti meze zaplavení je výsledek citlivý na rozteč částic.
+
 ## v27 · Plování a odtok
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.mp4) · [Interaktivní záznamy](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.html) · [Výsledky a omezení](docs/protokoly/Plovani-v27.md) · [Vydání v27](https://github.com/JendaNDT/FluidJenda/releases/tag/v27)

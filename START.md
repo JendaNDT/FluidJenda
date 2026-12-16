@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Náplň a zaplavení
+
+1. Stáhni [Napln.html](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.html) a otevři ho v prohlížeči. Pokud telefon zobrazí jen náhled, otevři [video obou pokusů](https://github.com/JendaNDT/FluidJenda/releases/download/v28/Napln.mp4).
+2. V záložce **Ponor** spusť **Pustit nádobu**, pak stiskni **Výsledek**. Porovnej 0, 432 a 864 ml. Žlutý kosočtverec ukazuje společné těžiště nádoby a vody v ní.
+3. V záložce **Přelití** zvol 45° nebo 55°. Sleduj původní zelenou náplň a modrou vodu, která přitéká z nádrže.
+4. V záložce **Zaplavení** zvol **Výsledek** a porovnej při náplni 432 ml rozteče 15 a 10 mm při 480 Hz. [Protokol v28](docs/protokoly/Napln-v28.md) vysvětluje, proč výpočet zatím neurčuje přesnou hranici zatopení. Ukázka přehrává 21 pokusů bez připojení.
+
 ## Plování a odtok
 
 1. Stáhni [Plovani.html](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.html) a otevři ho v prohlížeči. V mobilním náhledu souboru můžeš místo toho použít [video obou pokusů](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.mp4).
