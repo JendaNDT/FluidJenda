@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Zaplavování bez postrčení v34](protokoly/Zaplaveni-v34.md)** · E05 prodlužuje obě plnění na 20 s a ověřuje průtok přes okraj, ponořený objem a statickou mez při stejné dávce bez přítoku. V poslední sekundě působí na plášť navíc 6,10 až 6,38 N oproti klidovému odhadu. Další krok je dynamická kontrola s pevnou hmotností bez přítoku. Změřit sílu při různých mezerách pod dnem a oddělit impulsy od stěn, dna a korekcí poloh.
+
 **[Vrstvy pod dnem v33](protokoly/Vrstvy-v33.md)** · E05 měří rozložení částic, kontakt a sílu ve 192 zastávkách a dvou prodloužených pokusech. Při rozteči 10 mm a odstupu 3,8 mm přiteklo při plnění dalších 173 ml bez postrčení. V poslední sekundě nádoba dále klesala. Další krok je prodloužit oba běhy s roztečí 10 mm a přidat kontrolu při stejné hmotnosti bez přítoku. Rozlišit účinek kontaktu, dodatečné hmotnosti a případné reakce pomocného dorazu. Výchozí poloměr kontaktu zůstává 0,48 rozteče.
 
 **[Odpuzování částic v32](protokoly/Odpuzovani-v32.md)** · E05 umožňuje odděleně nastavit dosah a sílu párového odpuzování. Ve 40 pokusech kratší dosah omezil závislost vztlaku na předchozím pohybu, ale při plnění od začátku se přetížená nádoba sama nepotopila. Původní nastavení zůstává výchozí. Další krok je proměřit reakci v mezeře pod dnem po zlomcích rozteče, oddělit vliv poloměru kontaktu a příspěvku stěny k hustotě a zopakovat plnění bez rázu při jemnější rozteči.

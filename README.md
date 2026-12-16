@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v34 · Zaplavování bez postrčení
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.html) · [Výsledky a omezení](docs/protokoly/Zaplaveni-v34.md) · [Vydání v34](https://github.com/JendaNDT/FluidJenda/releases/tag/v34)
+
+V obou dvacetisekundových bězích klesla nádoba pod odhadovanou hladinu bez postrčení. Při menším kontaktním odstupu překročil obsah jeden litr o 8,32 s dříve. Celkový objem vody souhlasí. Síla vody na plášť v poslední sekundě překračuje klidový odhad přibližně o 6 N. Příčinu dál prověřujeme.
+
 ## v33 · Vrstvy pod dnem
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.html) · [Výsledky a omezení](docs/protokoly/Vrstvy-v33.md) · [Vydání v33](https://github.com/JendaNDT/FluidJenda/releases/tag/v33)

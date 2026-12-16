@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Zaplavování bez postrčení
+
+1. Na telefonu si pusť [video v34](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.mp4) nebo stáhni [Zaplaveni.html](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.html) a otevři ho v prohlížeči.
+2. Záložka **Ponor** začíná v čase **8,1 s**, kde končilo předchozí měření. Klepni na **Přehrát** a sleduj, kdy se obě nádoby dostanou pod přerušovanou čáru odhadu hladiny.
+3. Přepni na **Přítok** nebo **Objem** a zvol **Na konec**. [Protokol v34](docs/protokoly/Zaplaveni-v34.md) vysvětluje, proč může celkové množství vody souhlasit i při odchylce síly.
+
 ## Vrstvy pod dnem
 
 1. Na telefonu si pusť [video v33](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.mp4) nebo stáhni [Vrstvy.html](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.html) a otevři ho v prohlížeči.

@@ -35,18 +35,28 @@ bool OpenVessel::Contains(Point3 p) const
     return std::abs(q.x)<=.5*shape.width && std::abs(q.y)<=.5*shape.width &&
         q.z>=-shape.depth && q.z<0;
 }
-double OpenVessel::VolumeBelow(double worldZ) const
+namespace {
+double boxBelow(double relativeZ,double width,double depth,double s,double c)
 {
     // Height above the lowest corner is the sum of two independent uniform
     // coordinates on a rectangular section. Integrate their trapezoidal PDF.
-    const double dx=std::abs(s)*shape.width,dz=std::abs(c)*shape.depth;
+    const double dx=std::abs(s)*width,dz=std::abs(c)*depth;
     const double a=std::min(dx,dz),b=std::max(dx,dz);
-    const double h=worldZ-centre.z+.5*dx+std::max(0.,c*shape.depth);
+    const double h=relativeZ+.5*dx+std::max(0.,c*depth);
     if (h<=0) return 0;
-    if (h>=a+b) return shape.Capacity();
+    if (h>=a+b) return width*width*depth;
     const double y=std::min(h,a+b-h);
     const double fraction=y<a ? .5*(y/a)*(y/b) : (y-.5*a)/b;
-    return shape.Capacity()*(h<.5*(a+b)?fraction:1.-fraction);
+    return width*width*depth*(h<.5*(a+b)?fraction:1.-fraction);
+}
+}
+double OpenVessel::VolumeBelow(double worldZ) const
+{
+    return boxBelow(worldZ-centre.z,shape.width,shape.depth,s,c);
+}
+double OpenVessel::EnvelopeBelow(double worldZ) const
+{
+    return boxBelow(worldZ-centre.z,shape.width+2*shape.wall,shape.Height(),s,c);
 }
 double OpenVessel::RetentionLimit() const
 {

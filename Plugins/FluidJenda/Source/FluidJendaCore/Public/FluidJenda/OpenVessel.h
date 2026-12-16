@@ -25,6 +25,9 @@ public:
     // Exact cavity volume (m³) below a horizontal plane, and the static
     // spill threshold at the lowest lip. These do not modify particles.
     double VolumeBelow(double worldZ) const;
+    // Submerged volume of the outer box (m³), including the cavity.
+    // The volume of submerged solid alone is EnvelopeBelow - VolumeBelow.
+    double EnvelopeBelow(double worldZ) const;
     double RetentionLimit() const;
     bool Project(Point3& p,double radius) const override;
     WallSample SupportAt(Point3 p,double spacing) const override;

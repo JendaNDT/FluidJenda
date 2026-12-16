@@ -333,7 +333,7 @@ target_link_libraries(TiltRuns PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
     add_executable(TiltTests Tests/Core/TiltTests.cpp)
     target_link_libraries(TiltTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS Geometry Contact Pressure Reaction Scoop)
+    foreach(suite IN ITEMS Geometry Displacement Contact Pressure Reaction Scoop)
         add_test(NAME FluidJenda.Tilt.${suite} COMMAND TiltTests ${suite})
     endforeach()
     if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/naklon/summary.csv")
@@ -458,5 +458,20 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/vrstvy/summary.csv")
         add_test(NAME FluidJenda.Layers.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Layers/series.py" --audit)
+    endif()
+endif()
+
+add_executable(FloodReference EXCLUDE_FROM_ALL Lab/Flooding/Reference.cpp)
+target_link_libraries(FloodReference PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET FloodReference PROPERTY EXCLUDE_FROM_ALL FALSE)
+    set_property(TARGET FillRuns PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Flooding.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Flooding/fresh.py"
+                $<TARGET_FILE:FillRuns> $<TARGET_FILE:FloodReference>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/zaplaveni/summary.csv")
+        add_test(NAME FluidJenda.Flooding.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Flooding/series.py"
+                    --audit --reference $<TARGET_FILE:FloodReference>)
     endif()
 endif()

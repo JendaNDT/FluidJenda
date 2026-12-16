@@ -53,6 +53,33 @@ void geometry()
     check(!cup.Set(bad,centre,0) && !cup.Set({},centre,NAN),"invalid pose");
     near(cup.RetentionLimit(),.0004225);
 }
+void displacement()
+{
+    const VesselGeometry g{.12,.075,.015,.015,1.6};
+    OpenVessel cup;
+    constexpr Point3 rim{.165,.135,.15};
+    check(cup.Set(g,rim,0),"level pose");
+    near(cup.EnvelopeBelow(.06),0);
+    near(cup.EnvelopeBelow(.12),.00135);
+    near(cup.EnvelopeBelow(.15),.002025);
+    near(cup.EnvelopeBelow(.15)-cup.VolumeBelow(.15),.000945);
+    // Initial displaced volume inferred independently from the level rise.
+    near(.33*.27*.12-.009342,cup.EnvelopeBelow(.12));
+    for (double phi:{0.,.03,-.03,pi/6,-pi/4,pi/2,pi*.76,pi}) {
+        check(cup.Set(g,rim,phi),"tilted envelope");
+        const double centre=rim.z-.5*g.Height()*std::cos(phi);
+        near(cup.EnvelopeBelow(centre),.002025/2);
+        double previous=0;
+        for (int i=0;i<361;++i) {
+            const double level=i*.001;
+            near(cup.EnvelopeBelow(level)+cup.EnvelopeBelow(2*centre-level),.002025);
+            const double shell=cup.EnvelopeBelow(level)-cup.VolumeBelow(level);
+            check(shell>=previous-1.e-12 && shell<=.000945+1.e-12,"solid volume");
+            previous=shell;
+        }
+        near(previous,.000945);
+    }
+}
 void contact()
 {
     OpenVessel cup;
@@ -187,6 +214,7 @@ int main(int argc,char** argv)
     if (argc!=2) return 2;
     const std::string_view name=argv[1];
     if (name=="Geometry") geometry();
+    else if (name=="Displacement") displacement();
     else if (name=="Contact") contact();
     else if (name=="Pressure") pressure();
     else if (name=="Reaction") reaction();
