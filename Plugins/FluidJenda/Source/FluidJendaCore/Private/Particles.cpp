@@ -49,6 +49,7 @@ bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParti
 {
     if (!finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||
         !(s.spacing>=1.e-6 && s.spacing<=1.e3 && s.smoothing>=0 && s.smoothing<=1) ||
+        !(s.smoothingHz>=0 && std::isfinite(s.smoothingHz)) ||
         s.iterations<1 || s.iterations>32 || particles.size()>1000000)
         return false;
     const auto cells=[&](double extent){
@@ -262,11 +263,16 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
     // Symmetric XSPH using the last pressure neighbourhood. A pair exchanges
     // equal and opposite momentum even near a free surface.
     if (cfg.smoothing>0) {
+        // Preserve the decay of a unit relaxation mode under substepping.
+        // Changes to pair weights and pressure still depend on the step.
+        const double ratio=cfg.smoothingHz*dt;
+        const double smoothing=(cfg.smoothingHz==0 || ratio==1 || cfg.smoothing==1)
+            ?cfg.smoothing:-std::expm1(ratio*std::log1p(-cfg.smoothing));
         for (const auto& pair:pairs) {
             auto& a=work[pair.i];
             auto& b=work[pair.j];
             const auto dv=(next[pair.j].velocity-next[pair.i].velocity)
-                           *(cfg.smoothing*pair.weight/std::max(a.rho,b.rho));
+                           *(smoothing*pair.weight/std::max(a.rho,b.rho));
             a.offset=a.offset+dv;
             b.offset=b.offset-dv;
         }

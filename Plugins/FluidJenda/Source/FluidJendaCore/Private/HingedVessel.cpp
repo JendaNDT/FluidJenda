@@ -1,4 +1,5 @@
 #include "FluidJenda/HingedVessel.h"
+#include "VesselMass.h"
 #include <algorithm>
 #include <cmath>
 
@@ -8,7 +9,6 @@ Point3 opening(const HingeSettings& h,double angle)
 {
     return h.pivot+Point3{std::sin(angle),0,std::cos(angle)}*h.belowRim;
 }
-double square(double x) { return x*x; }
 }
 bool HingedVessel::Start(VesselGeometry g,HingeSettings h,double angle,double speed)
 {
@@ -16,21 +16,15 @@ bool HingedVessel::Start(VesselGeometry g,HingeSettings h,double angle,double sp
     if (!(h.belowRim>=0 && h.belowRim<=g.Height() && h.extraInertia>=0 &&
           h.damping>=0 && std::isfinite(h.damping) && g.dryMass>0 && std::isfinite(speed)) ||
         !initial.Set(g,opening(h,angle),angle,h.edge)) return false;
-    // Subtract the empty cavity from a homogeneous solid rectangular prism.
-    const double outer=g.Area()*g.Height(),inner=g.Capacity();
-    if (!(outer>inner)) return false;
-    const auto specific=[&](double width,double height) {
-        return (square(width)+square(height))/12.+square(.5*height-h.belowRim);
-    };
-    const double body=(outer*specific(g.width+2*g.wall,g.Height())-
-                       inner*specific(g.width,g.depth))/(outer-inner);
-    const double centre=.5*(outer*g.Height()-inner*g.depth)/(outer-inner);
+    VesselMass mass;
+    if (!mass.Measure(g)) return false;
+    const double body=mass.SpecificInertia(g,h.belowRim);
     const double total=h.extraInertia+g.dryMass*body;
     const double radius=std::hypot(.5*g.width+g.wall,std::max(h.belowRim,g.Height()-h.belowRim));
-    if (!(total>0 && body>0 && centre>0 && centre<g.Height()) ||
+    if (!(total>0 && body>0) ||
         !std::isfinite(total+radius)) return false;
     hinge=h; shape=g; cup=initial;
-    inertia=total; depth=centre; reach=radius;
+    inertia=total; depth=mass.depth; reach=radius;
     state={angle,speed};
     return true;
 }

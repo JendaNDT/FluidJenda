@@ -26,6 +26,9 @@ struct ParticleSettings {
     // Reflect density support across the six axis-aligned box faces.
     // Extra geometry supplied by ParticleBoundary is not reflected.
     bool mirrorWalls=false;
+    // Optional XSPH reference frequency. Zero preserves per-step smoothing.
+    // With a positive rate, smoothing is specified per reference interval.
+    double smoothingHz=0;
 };
 
 // Analytic contribution of immobile (during this solve) material to a
@@ -51,6 +54,8 @@ public:
     bool Prepare(const ParticleSettings& settings);
     double Spacing() const { return cfg.spacing; }
     Point3 Gravity() const { return cfg.gravity; }
+    Point3 Lower() const { return cfg.lower; }
+    Point3 Upper() const { return cfg.upper; }
     bool Reset(const ParticleSettings& settings, std::vector<LiquidParticle> particles);
     // One substep. Reduce dt on excessive displacement (half a spacing).
     bool Step(double dt, const ParticleBoundary* boundary=nullptr);

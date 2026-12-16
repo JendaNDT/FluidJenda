@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v27 · Plování a odtok
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.mp4) · [Interaktivní záznamy](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.html) · [Výsledky a omezení](docs/protokoly/Plovani-v27.md) · [Vydání v27](https://github.com/JendaNDT/FluidJenda/releases/tag/v27)
+
+Sleduj, jak se po dopadu na hladinu nádoba ponoří a narovná. Voda ovlivňuje její svislý pohyb i otáčení kolem jedné osy. Přepínej hmotnost a porovnej výšku dna s předpovědí podle Archimédova zákona. V samostatném pokusu s odtokem můžeš měnit rychlost náklonu, rozteč částic a způsob tlumení.
+
 ## v26 · Odtok a volné kývání
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.mp4) · [Interaktivní pokus](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.html) · [Výsledky a omezení](docs/protokoly/Odtok-v26.md) · [Vydání v26](https://github.com/JendaNDT/FluidJenda/releases/tag/v26)

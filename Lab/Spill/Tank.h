@@ -9,12 +9,13 @@ inline bool inCup(Point3 q)
 {
     return q.z< -1.e-10 && q.z>=-.13 && std::abs(q.x)<=.05 && std::abs(q.y)<=.05;
 }
-inline bool seed(const OpenVessel& cup,ParticleLiquid& liquid,int mm,int ml)
+inline bool seed(const OpenVessel& cup,ParticleLiquid& liquid,int mm,int ml,double smoothingHz=0)
 {
     if ((mm!=10 && mm!=5) || ml<0 || ml>1200 || ml%100) return false;
     ParticleSettings s;
     s.spacing=.001*mm;
     s.mirrorWalls=true;
+    s.smoothingHz=smoothingHz;
     s.upper={.60,.24,.50};
     const int n=100/mm;
     std::vector<LiquidParticle> samples;

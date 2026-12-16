@@ -1,0 +1,60 @@
+#include "FluidJenda/FloatingVessel.h"
+#include "VesselMass.h"
+#include <algorithm>
+#include <cmath>
+
+namespace FluidJenda {
+namespace {
+Point3 rimAt(Point3 p,double angle,double depth)
+{
+    return p+Point3{std::sin(angle),0,std::cos(angle)}*depth;
+}
+}
+bool FloatingVessel::Start(VesselGeometry g,Point3 centre,double angle,
+                           double velocity,double speed,OpenVessel::Rim edge)
+{
+    VesselMass mass;
+    OpenVessel initial;
+    if (!mass.Measure(g) || !std::isfinite(velocity) || !std::isfinite(speed) ||
+        !initial.Set(g,rimAt(centre,angle,mass.depth),angle,edge)) return false;
+    const double moment=g.dryMass*mass.SpecificInertia(g,mass.depth);
+    const double radius=std::hypot(.5*g.width+g.wall,std::max(mass.depth,g.Height()-mass.depth));
+    if (!(moment>0 && std::isfinite(moment+radius))) return false;
+    inertia=moment; depth=mass.depth; reach=radius;
+    rim=edge; shape=g; cup=initial;
+    state={centre,velocity,angle,speed};
+    return true;
+}
+
+bool FloatingVessel::Step(ParticleLiquid& water,double dt)
+{
+    if (!(inertia>0 && dt>=1.e-7 && dt<=.01 &&
+          water.ContactRadius()*2<std::min(shape.width,shape.depth))) return false;
+    FloatReading next=state;
+    // Symplectic drift then kick. Both reactions come from the same
+    // particle solve, evaluated about the translated centre of mass.
+    const double dz=dt*state.velocity, da=dt*state.speed;
+    if (!(std::abs(dz)+reach*std::abs(da)<=water.ContactRadius())) return false;
+    next.centre.z+=dz;
+    next.angle+=da;
+    OpenVessel trial;
+    if (!trial.Set(shape,rimAt(next.centre,next.angle,depth),next.angle,rim)) return false;
+    const auto lo=water.Lower(),hi=water.Upper();
+    const double half=.5*shape.width+shape.wall;
+    if (next.centre.y-half<lo.y || next.centre.y+half>hi.y) return false;
+    for (double side:{-half,half}) for (double level:{-shape.Height(),0.}) {
+        const auto p=trial.World({side,0,level});
+        if (p.x<lo.x || p.z<lo.z || p.x>hi.x || p.z>hi.z) return false;
+    }
+    if (!water.Step(dt,&trial)) return false;
+    const double impulse=water.BoundaryImpulse().z;
+    const double torque=water.BoundaryAngularImpulse(next.centre).y;
+    next.waterForce=impulse/dt;
+    next.waterTorque=torque/dt;
+    next.velocity+=water.Gravity().z*dt+impulse/shape.dryMass;
+    next.speed+=torque/inertia;
+    state=next;
+    cup=trial;
+    return true;
+}
+}

@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Plování a odtok
+
+1. Stáhni [Plovani.html](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.html) a otevři ho v prohlížeči. V mobilním náhledu souboru můžeš místo toho použít [video obou pokusů](https://github.com/JendaNDT/FluidJenda/releases/download/v27/Plovani.mp4).
+2. V záložce **Plování** stiskni **Pustit nádobu**. První přehrání je čtyřikrát zpomalené. Zvol **Výsledek** a přepínej mezi 450 a 950 g. Čárkovaná čára ukazuje rovnovážnou výšku dna nádoby.
+3. V záložce **Odtok** zvol **Výsledek** a měň dobu naklánění z 1 na 3 a 6 s. Porovnej rozteče 5 a 10 mm. Všechny pokusy končí 1,60 s po zastavení náklonu.
+4. Ukázka přehrává [16 měření](docs/protokoly/Plovani-v27.md) bez připojení. Vlastní pohyb posuvníkem umožňuje režim **Naživo** ve v26 níže.
+
 ## Odtok a volné kývání
 
 1. Stáhni [Odtok.html](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.html) a otevři ho v prohlížeči. Pokud telefon zobrazí jen náhled souboru, otevři [video se dvěma nádobami](https://github.com/JendaNDT/FluidJenda/releases/download/v26/Odtok.mp4).

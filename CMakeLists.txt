@@ -12,6 +12,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/HingedVessel.cpp
+    ${plugin_source}/FluidJendaCore/Private/FloatingVessel.cpp
     ${plugin_source}/FluidJendaCore/Private/Muscl.cpp
 )
 target_include_directories(FluidJendaCore PUBLIC ${plugin_source}/FluidJendaCore/Public)
@@ -350,5 +351,19 @@ if(BUILD_TESTING)
     if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/odtok/summary.csv")
         add_test(NAME FluidJenda.Spill.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Spill/series.py" --audit)
+    endif()
+endif()
+
+add_executable(FloatRuns EXCLUDE_FROM_ALL Lab/Float/Run.cpp)
+target_link_libraries(FloatRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(FloatTests Tests/Core/FloatTests.cpp)
+    target_link_libraries(FloatTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Dry Impulse Tank Smoothing Reject)
+        add_test(NAME FluidJenda.Float.${suite} COMMAND FloatTests ${suite})
+    endforeach()
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/plovani/summary.csv")
+        add_test(NAME FluidJenda.Float.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Float/series.py" --audit)
     endif()
 endif()

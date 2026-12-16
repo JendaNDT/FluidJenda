@@ -39,7 +39,7 @@ Pro jeden pokus lze spustit
 build/core/SpillRuns build/one.csv 10 480 1100 45 flush free slice
 ```
 
-Po cestě k CSV následují rozteč v mm (5 nebo 10), frekvence kroku v Hz (480, 960 nebo 1920), náplň v ml (0 až 1200 po 100), úhel ve stupních (0 až 65), model okraje (`sphere`, `flush`, `pressure`) a pohyb (`drive`, `settle`, `free`). Volitelné `slice` ukládá řez po 1/30 s. Při použití více konfigurací je spustitelný soubor ve složce `Release`.
+Po cestě k CSV následují rozteč v mm (5 nebo 10), frekvence kroku v Hz (480, 960 nebo 1920), náplň v ml (0 až 1200 po 100), úhel ve stupních (0 až 65), model okraje (`sphere`, `flush`, `pressure`) a pohyb (`drive`, `settle`, `free`). Od v27 volba `flush-scaled` používá okraj `flush` a časové tlumení vztažené ke 480 Hz. Po pohybu lze zadat dobu otáčení 1 až 30 s, výchozí jsou 3 s. Volné kývání podporuje pouze dobu 3 s. Volitelné `slice` na konci ukládá řez po 1/30 s. Při použití více konfigurací je spustitelný soubor ve složce `Release`.
 
 ## Použití v jádře
 

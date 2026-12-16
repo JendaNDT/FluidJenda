@@ -11,9 +11,9 @@ namespace {
 using namespace Spill;
 using Rim=OpenVessel::Rim;
 constexpr double releaseTime=3.6;
-double path(double t,int degrees)
+double path(double t,int degrees,int duration)
 {
-    const double u=std::clamp((t-.4)/3.,0.,1.);
+    const double u=std::clamp((t-.4)/duration,0.,1.);
     return degrees*rad*u*u*(3.-2.*u);
 }
 void word(std::ostream& f,int n)
@@ -22,9 +22,10 @@ void word(std::ostream& f,int n)
     f.put(static_cast<char>((n>>8)&255));
 }
 struct Event {double t=-1,angle=-1;};
-bool run(const std::string& file,int mm,int hz,int ml,int degrees,Rim rim,bool release,bool record,bool settle)
+bool run(const std::string& file,int mm,int hz,int ml,int degrees,Rim rim,bool release,bool record,bool settle,int duration,bool scaled)
 {
-    if ((mm!=10 && mm!=5) || (hz!=480 && hz!=960 && hz!=1920) ||
+    if (duration<1 || duration>30 || (release && duration!=3) ||
+        (mm!=10 && mm!=5) || (hz!=480 && hz!=960 && hz!=1920) ||
         ml<0 || ml>1200 || ml%100 || degrees<0 || degrees>65) return false;
     const double unit=mm*mm*mm*.001;
     HingeSettings mount;
@@ -32,7 +33,7 @@ bool run(const std::string& file,int mm,int hz,int ml,int degrees,Rim rim,bool r
     HingedVessel body;
     if (!body.Start({},mount)) return false;
     ParticleLiquid liquid;
-    if (!seed(body.Boundary(),liquid,mm,ml)) return false;
+    if (!seed(body.Boundary(),liquid,mm,ml,scaled?480.:0.)) return false;
     auto samples=liquid.Particles();
     std::ofstream log(file),section;
     if (record) section.open(file+".bin",std::ios::binary);
@@ -42,7 +43,7 @@ bool run(const std::string& file,int mm,int hz,int ml,int degrees,Rim rim,bool r
        <<"first_basin_s,max_balance_Nms\n"<<std::setprecision(12);
     int entered=0,exited=0;
     Event edge,basin;
-    const int end=release?420:(settle?480:300);
+    const int end=release?420:60*(duration+(settle?5:2));
     double maxError=0;
     for (int frame=0;frame<=end;++frame) {
         double vertical=0,fluid=0,weight=0,damping=0,drive=0;
@@ -53,7 +54,7 @@ bool run(const std::string& file,int mm,int hz,int ml,int degrees,Rim rim,bool r
             const auto prior=body.Boundary();
             const auto prev=body.Read();
             const bool free=release && liquid.Time()>=releaseTime-1.e-12;
-            while (!(free?body.Release(liquid,dt):body.Drive(liquid,dt,path(liquid.Time()+dt,degrees)))) {
+            while (!(free?body.Release(liquid,dt):body.Drive(liquid,dt,path(liquid.Time()+dt,degrees,duration)))) {
                 dt*=.5;
                 ++retries;
                 if (dt<1.e-6) {std::cerr<<"Step failed at "<<liquid.Time()<<'\n';return false;}
@@ -125,11 +126,21 @@ bool run(const std::string& file,int mm,int hz,int ml,int degrees,Rim rim,bool r
 }
 int main(int argc,char** argv)
 {
-    if (argc!=8 && argc!=9) return 2;
+    if (argc<8 || argc>10) return 2;
+    const bool record=std::string(argv[argc-1])=="slice";
+    const int count=argc-int(record);
+    if (count<8 || count>9) return 2;
+    int duration=3;
+    if (count==9) {
+        const std::string option=argv[8];
+        if (option.size()>2 || option.find_first_not_of("0123456789")!=std::string::npos ||
+            option.empty()) return 2;
+        duration=std::stoi(option);
+    }
     const std::string edge=argv[6],mode=argv[7];
-    if ((edge!="sphere" && edge!="flush" && edge!="pressure") ||
-        (mode!="drive" && mode!="free" && mode!="settle") || (argc==9 && std::string(argv[8])!="slice")) return 2;
-    const auto model=edge=="sphere"?Rim::Sphere:edge=="flush"?Rim::Flush:Rim::FlushPressure;
+    if ((edge!="sphere" && edge!="flush" && edge!="pressure" && edge!="flush-scaled") ||
+        (mode!="drive" && mode!="free" && mode!="settle")) return 2;
+    const auto model=edge=="sphere"?Rim::Sphere:edge=="pressure"?Rim::FlushPressure:Rim::Flush;
     return run(argv[1],std::stoi(argv[2]),std::stoi(argv[3]),std::stoi(argv[4]),
-               std::stoi(argv[5]),model,mode=="free",argc==9,mode=="settle")?0:1;
+               std::stoi(argv[5]),model,mode=="free",record,mode=="settle",duration,edge=="flush-scaled")?0:1;
 }

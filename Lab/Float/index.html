@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071821">
+<title>Plování a odtok · FluidJenda 27</title>
+<style>
+*{box-sizing:border-box}html{background:#071821;color:#f0fbff;color-scheme:dark;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0}main{width:min(94%,1050px);margin:clamp(16px,5vh,52px) auto}
+header,.row,nav,.options,.stats,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small{color:#7fecc4;letter-spacing:.16em;font-size:11px;font-weight:700}
+h1{font-size:clamp(22px,6.6vw,36px);margin:3px 0;letter-spacing:-.04em;line-height:1.15}
+#tag{text-align:right;font-size:13px;color:#accad6}
+button,select{font:inherit;background:#153342;border:1px solid #33586a;border-radius:11px;color:inherit;min-height:44px;padding:4px 10px;cursor:pointer}
+button{flex:1;font-weight:600}button[aria-pressed=true],#play{background:#7fecc4;border-color:#7fecc4;color:#062c29}
+button:active{transform:translateY(1px)}select{width:100%}nav{margin:16px 0}
+.layout{display:grid;grid-template-columns:1.45fr 1fr;gap:32px}figure{margin:0;border-radius:20px;overflow:hidden;border:1px solid #345767;background:#102d3d}
+article,section{min-width:0}canvas{display:block;width:100%}#scene{aspect-ratio:1.32}
+.stats{padding:10px 15px;border-top:1px solid #345767;color:#bcd3de;font-size:13px;background:#0d2634}
+.stats b{display:block;color:#f0fbff;font-size:clamp(16px,4.6vw,24px)}
+.stats div:last-child{text-align:right}.stats div:nth-child(2){text-align:center}
+input{display:block;cursor:pointer;accent-color:#7fecc4;width:100%;margin:1px 0;height:36px}
+.row{margin:10px 0 0;color:#bcd3de;font-size:14px}.row b{color:#f0fbff}
+#play{flex:2}label,.label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+.options,select{margin-bottom:15px}#chart{height:142px;touch-action:none;cursor:crosshair}
+p,details{color:#b4cfdb;line-height:1.6;font-size:14px}#hint{margin:6px 0 10px}summary{cursor:pointer;font-weight:650;color:#ecf9ff}
+[hidden]{display:none!important}
+@media(max-width:780px){
+main{margin:13px auto 28px;max-width:510px}.layout{display:block}nav{margin:12px 0}section{margin-top:16px}
+small{font-size:10px}#tag{font-size:12px}.stats{padding:9px 10px;font-size:12px}
+button,select{padding:4px 7px;font-size:14px}.row{margin-top:7px}.options,select{margin-bottom:11px}
+}
+</style>
+<main>
+<header><div><small>FLUIDJENDA　/　27</small><h1>Plování a odtok</h1></div><div id="tag">Řez 3D<br>Záznam</div></header>
+<nav aria-label="Pokus"><button data-mode="float">Plování</button><button data-mode="pour">Odtok</button></nav>
+<div class="layout"><article>
+<figure><canvas id="scene" aria-label="Svislý řez nádobou a vodou"></canvas>
+<div class="stats"><div><span id="one"></span><b id="a"></b></div><div><span id="two"></span><b id="b"></b></div><div><span id="three"></span><b id="c"></b></div></div></figure>
+<div class="row"><b id="phase"></b><span id="clock"></span></div>
+<input type="range" min="0" max="90" value="0" id="time" aria-label="Čas pokusu">
+<div class="actions"><button id="play">Pustit nádobu</button><button id="end">Výsledek</button><button id="speed">¼×</button></div>
+</article><section>
+<div id="wet">
+<div class="label">Hmotnost prázdné nádoby</div>
+<div class="options"><button data-mass="450">450 g</button><button data-mass="750">750 g</button><button data-mass="950">950 g</button></div>
+<label for="fall">Počáteční náklon a výpočet</label>
+<select id="fall"><option value="12">+12° · 480 Hz</option><option value="-12">−12° · 480 Hz</option><option value="0">0° · 480 Hz</option><option value="12-half">+12° · 960 Hz</option><option value="12-scaled">+12° · 960 Hz · časové tlumení</option></select>
+</div><div id="dry" hidden>
+<div class="label">Doba naklánění na 45°</div>
+<div class="options"><button data-turn="1">1 s</button><button data-turn="3">3 s</button><button data-turn="6">6 s</button></div>
+<label for="pitch">Rozteč částic a tlumení</label>
+<select id="pitch"><option value="pour-5">5 mm · základní</option><option value="pour-10">10 mm · základní</option><option value="scaled-10">10 mm · časové tlumení</option></select>
+</div>
+<div class="label" id="caption"></div><canvas id="chart" aria-label="Časový průběh, klepnutím změníš čas"></canvas>
+<p id="hint"></p>
+<details><summary>Jak číst měření</summary>
+<p>Ukázka přehrává 16 výpočtů v C++. Řez je široký 30 mm. Síly a objemy se počítají ze všech částic. Tlačítko s násobkem mění rychlost přehrávání. Klepnutím na graf nastavíš čas.</p>
+<p>Plování začíná nad 11,664 l vody. Žlutý bod je těžiště. Svislé vedení omezuje pohyb do stran, nádobě dovoluje stoupat, klesat a otáčet se kolem jedné osy. Čárkovaná čára ukazuje očekávanou polohu spodku dna v klidu. Výška dna se měří uprostřed od dna nádrže. Síla vody je průměr za poslední 1/60 s. Další náklony a časové kroky jsou dostupné pro 750 g. Jejich výběr na tuto hmotnost přepne.</p>
+<p>Odtok používá nádobu na pevné ose s počáteční náplní 1 100 ml. Zelená voda je uvnitř, oranžová na cestě a modrá ve spodních 50 mm nádrže. Čárkovaná čára v grafu ukazuje objem po nejnižší okraj při klidné hladině. Zobrazované hodnoty jsou zaokrouhlené.</p>
+<p>Časové tlumení zohledňuje délku kroku při vyrovnávání rychlostí částic. Zkoušky proběhly mimo Unreal Engine, zatím bez srovnání s fyzickým měřením.</p>
+</details>
+</section></div></main>
+<script>
+'use strict';
+const data=__DATA__,offset=__OFFSET__;
+const el=k=>document.getElementById(k),put=(k,v)=>el(k).textContent=v,all=k=>[...document.querySelectorAll('[data-'+k+']')];
+const numbers=[0,1,2,3].map(n=>new Intl.NumberFormat('cs-CZ',{minimumFractionDigits:n,maximumFractionDigits:n})),fmt=(x,n=0)=>numbers[n].format(x);
+const mint='#7fecc4',gold='#ffcb82',white='#eef9fe',sky='#88d9ff',grey='#b1cdda';
+let wet=true,mass=750,turn=3,frame=0,current,rate=.25,playing=false,request=0,base=0;
+function canvas(k){
+ const e=el(k),w=e.clientWidth,h=e.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+ if(e.width!==w*d||e.height!==h*d){e.width=w*d;e.height=h*d}
+ const c=e.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return [c,w,h]
+}
+const dots=[['#bdefff','#3caee7','#136998'],['#fff2bf','#ffc067','#c27031'],['#ceffe7','#58dcb2','#168e7c']].map(colors=>{
+ const e=document.createElement('canvas');e.width=e.height=48;
+ const c=e.getContext('2d'),g=c.createRadialGradient(16,12,1,24,24,24);
+ colors.forEach((v,i)=>g.addColorStop(i*.5,v));c.fillStyle=g;c.beginPath();c.arc(24,24,23.5,0,7);c.fill();return e
+});
+const ideal=()=>120+mass*.001*(1/.0972-1/.0225);
+const bottom=v=>v[2]-offset*Math.cos(v[1]*Math.PI/180);
+function scene(v){
+ const [c,w,h]=canvas('scene'),width=wet?360:600;
+ const s=Math.min((w-18)/width,(h-24)/(wet?254:390)),x=u=>w*.5+(u-width/2)*s,z=q=>h-12-q*s;
+ const a=v[1]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+ const centre=wet?v[2]:270,arm=wet?90-offset:60;
+ const cup=([u,q])=>[width/2+u*co+(q+arm)*si,centre-u*si+(q+arm)*co];
+ const line=(pts,color,size=1,fill='')=>{
+  c.beginPath();for(const [u,q] of pts)c.lineTo(x(u),z(q));
+  if(fill){c.fillStyle=fill;c.fill()}c.lineWidth=size;c.strokeStyle=color;c.stroke()
+ };
+ for(let i=wet?30:50;i<(wet?240:380);i+=wet?30:50)line([[0,i],[width,i]],'#759db125');
+ c.setLineDash([3,5]);line([[width/2,0],[width/2,wet?238:365]],'#c0d8ed66');c.setLineDash([]);
+ const [b,d,f,l]=wet?[75,90,60,75]:[58,138,50,130];
+ line([[-b,0],[-b,-d],[b,-d],[b,0],[f,0],[f,-l],[-f,-l],[-f,0],[-b,0]].map(cup),white,1.3,'#7796a7');
+ const buf=atob(current.frames[frame]),int=i=>buf.charCodeAt(i)+256*buf.charCodeAt(i+1);
+ const size=s*(wet?15:el('pitch').value==='pour-5'?5:10)*1.13;
+ for(let layer=2;layer>=0;--layer){
+  c.globalAlpha=[1,.85,.67][layer];
+  for(let i=0;i<buf.length;i+=5){
+   if(Math.floor(buf.charCodeAt(i+4)/81)!==layer)continue;
+   const code=int(i);c.drawImage(dots[code>>13],x((code&8191)/10)-size/2,z(int(i+2)/10)-size/2,size,size)
+  }
+ }
+ c.globalAlpha=1;
+ if(wet){c.setLineDash([5,4]);line([[0,ideal()],[width,ideal()]],gold,1.5);c.setLineDash([])}
+ const wall=wet?195:65;
+ line([[0,wall],[0,0],[width,0],[width,wall]],'#c6e2ed',2);
+ c.fillStyle=gold;c.beginPath();c.arc(w/2,z(centre),Math.max(4,w*.012),0,7);c.fill();c.strokeStyle='#122732';c.lineWidth=1.6;c.stroke();
+ c.fillStyle=white;c.font='bold '+Math.max(16,w*.049)+'px system-ui';c.fillText(fmt(v[1],1)+'°',16,29);
+ c.textAlign='right';c.font='600 '+Math.max(13,w*.036)+'px system-ui';c.fillStyle=mint;c.fillText(wet?mass+' g':turn+' s na 45°',w-16,27);c.textAlign='left'
+}
+function plot(){
+ const [c,w,h]=canvas('chart'),n=current.values.length-1,lo=wet?60:700,hi=wet?160:1400;
+ const x=i=>43+(w-62)*i/n,y=v=>11+(h-36)*(hi-v)/(hi-lo);
+ c.fillStyle=grey;c.font='12px system-ui';c.textAlign='right';
+ for(const a of [hi,(hi+lo)/2,lo]){
+  c.fillText(fmt(a),37,y(a)+4);c.strokeStyle='#294451';c.beginPath();c.moveTo(43,y(a));c.lineTo(w-15,y(a));c.stroke()
+ }
+ c.textAlign='center';for(const i of [0,n/2,n])c.fillText(fmt(i/30,1)+' s',Math.min(w-22,x(i)),h-4);
+ function curve(f,color,dash){
+  c.beginPath();c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=dash.length?1.5:2.4;
+  current.values.forEach((v,i)=>c.lineTo(x(i),y(f(v))));c.stroke()
+ }
+ curve(wet?ideal:v=>1300-500*Math.tan(v[1]*Math.PI/180),gold,[5,4]);
+ const value=wet?bottom:v=>v[2];curve(value,mint,[]);
+ c.beginPath();c.moveTo(x(frame),8);c.lineTo(x(frame),h-22);c.strokeStyle='#b8d4e6a1';c.lineWidth=1;c.stroke();
+ c.beginPath();c.arc(x(frame),y(value(current.values[frame])),4,0,7);c.fillStyle=white;c.fill()
+}
+function show(index){
+ frame=Math.min(current.values.length-1,Math.max(0,Math.round(index)));el('time').value=frame;
+ const v=current.values[frame];scene(v);plot();
+ const values=wet?[fmt(bottom(v),1)+' mm',fmt(v[3],2)+' N',fmt(mass*.00981,2)+' N']:v.slice(2).map(m=>fmt(m,Number.isInteger(m)?0:1)+' ml');
+ ['a','b','c'].forEach((k,i)=>put(k,values[i]));
+ put('clock',fmt(v[0],2)+' / '+fmt(current.values.at(-1)[0])+' s');
+ put('phase',wet?(frame===0?'Před puštěním':v[0]<.05?'Pád':v[0]<.5?'Dopad a kývání':'Plování'):v[0]<.4?'Příprava':v[0]<turn+.4?'Naklánění':'Odtékání');
+ put('play',playing?'Pozastavit':frame===0?wet?'Pustit nádobu':'Spustit':frame===current.values.length-1?'Znovu':'Pokračovat')
+}
+function stop(){playing=false;cancelAnimationFrame(request)}
+function tick(t){show((t-base)*.03*rate);if(frame>=current.values.length-1){stop();show(frame)}else request=requestAnimationFrame(tick)}
+function play(){
+ if(playing){stop();show(frame);return}
+ if(frame===current.values.length-1)frame=0;
+ playing=true;base=performance.now()-frame*1000/(30*rate);request=requestAnimationFrame(tick)
+}
+function select(reset=false){
+ stop();const end=current&&frame===current.values.length-1;
+ el('wet').hidden=!wet;el('dry').hidden=wet;
+ current=data[wet?'float-'+mass+'-'+el('fall').value:el('pitch').value+'-'+turn];
+ for(const [k,v] of [['mode',wet?'float':'pour'],['mass',mass],['turn',turn]])all(k).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===String(v)));
+ el('time').max=current.values.length-1;
+ const labels=wet?['Výška dna','Síla vody','Tíha']:['V nádobě','Na cestě','Dole'];
+ ['one','two','three'].forEach((k,i)=>put(k,labels[i]));
+ put('caption',wet?'Výška středu dna · mm':'Voda uvnitř · ml');
+ const last=current.values.at(-1);
+ put('hint',wet?'Žlutá čára ukazuje výšku dna v rovnováze podle Archimédova zákona ('+fmt(ideal(),1)+' mm). Přepni hmotnost a porovnej, jak hluboko se nádoba ponoří.':'Po zastavení náklonu čekáme vždy 1,60 s. V nádobě zbylo '+fmt(last[2],2)+' ml. Klidné hladině po okraj odpovídá 800 ml.');
+ show(reset?0:end?current.values.length-1:frame)
+}
+all('mode').forEach(b=>b.onclick=()=>{wet=b.dataset.mode==='float';rate=wet?.25:1;put('speed',wet?'¼×':'1×');select(true)});
+all('mass').forEach(b=>b.onclick=()=>{mass=+b.dataset.mass;if(mass!==750)el('fall').value='12';select()});
+all('turn').forEach(b=>b.onclick=()=>{turn=+b.dataset.turn;select()});
+el('fall').onchange=()=>{if(el('fall').value!=='12')mass=750;select()};
+el('pitch').onchange=()=>select();
+el('play').onclick=play;el('end').onclick=()=>{stop();show(current.values.length-1)};
+el('speed').onclick=()=>{const active=playing;stop();rate=rate===1?.25:rate*2;put('speed',rate===1?'1×':rate===.5?'½×':'¼×');if(active)play()};
+el('time').oninput=e=>{stop();show(+e.target.value)};
+function jump(e){stop();show((e.clientX-el('chart').getBoundingClientRect().left-43)*(current.values.length-1)/(el('chart').clientWidth-62))}
+el('chart').onpointerdown=e=>{el('chart').setPointerCapture(e.pointerId);jump(e)};
+el('chart').onpointermove=e=>{if(el('chart').hasPointerCapture(e.pointerId))jump(e)};
+window.onresize=()=>show(frame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();show(frame)}});
+select(true)
+</script></html>
