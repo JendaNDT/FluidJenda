@@ -11,17 +11,18 @@ Point3 rimAt(Point3 p,double angle,double depth)
 }
 }
 bool FloatingVessel::Start(VesselGeometry g,Point3 centre,double angle,
-                           double velocity,double speed,OpenVessel::Rim edge)
+                           double velocity,double speed,OpenVessel::Rim edge,
+                           OpenVessel::Exterior outside)
 {
     VesselMass mass;
     OpenVessel initial;
     if (!mass.Measure(g) || !std::isfinite(velocity) || !std::isfinite(speed) ||
-        !initial.Set(g,rimAt(centre,angle,mass.depth),angle,edge)) return false;
+        !initial.Set(g,rimAt(centre,angle,mass.depth),angle,edge,outside)) return false;
     const double moment=g.dryMass*mass.SpecificInertia(g,mass.depth);
     const double radius=std::hypot(.5*g.width+g.wall,std::max(mass.depth,g.Height()-mass.depth));
     if (!(moment>0 && std::isfinite(moment+radius))) return false;
     inertia=moment; depth=mass.depth; reach=radius;
-    rim=edge; shape=g; cup=initial;
+    rim=edge; exterior=outside; shape=g; cup=initial;
     state={centre,velocity,angle,speed};
     return true;
 }
@@ -67,7 +68,7 @@ bool FloatingVessel::Step(ParticleLiquid& water,double dt,bool reserveLayer)
         next.supportTorque=inertia*dw/dt;
     }
     OpenVessel trial;
-    if (!trial.Set(shape,rimAt(next.centre,next.angle,depth),next.angle,rim)) return false;
+    if (!trial.Set(shape,rimAt(next.centre,next.angle,depth),next.angle,rim,exterior)) return false;
     if (next.centre.y-half<lo.y || next.centre.y+half>hi.y) return false;
     for (double side:{-half,half}) for (double level:{-shape.Height(),0.}) {
         const auto p=trial.World({side,0,level});

@@ -65,6 +65,9 @@ public:
     // Impulse on the optional boundary, in N s, for the last accepted step.
     // Includes pressure and contact projection, excluding the domain box.
     Point3 BoundaryImpulse() const { return impulse; }
+    // Part of BoundaryImpulse from boundary density support. The remainder
+    // is the reaction from projecting particle centres out of solid material.
+    Point3 BoundaryDensityImpulse() const { return densityImpulse; }
     // Integrated torque on the optional boundary, about a world-space
     // reference, in N m s. Includes the distribution of contact forces.
     Point3 BoundaryAngularImpulse(Point3 reference) const;
@@ -92,7 +95,7 @@ private:
     std::vector<Pair> pairs;
     bool Constrain(Point3& centre, const ParticleBoundary* boundary) const;
     bool Neighbours();
-    Point3 impulse,angularImpulse;
+    Point3 impulse,angularImpulse,densityImpulse;
     std::vector<Point3> wallPush;
 };
 }

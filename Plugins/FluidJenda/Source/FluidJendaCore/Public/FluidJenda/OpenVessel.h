@@ -12,7 +12,13 @@ public:
     // crest of the centre constraint on the geometric plane of the opening.
     // FlushPressure additionally offsets the wall density approximation.
     enum class Rim { Sphere, Flush, FlushPressure };
-    bool Set(VesselGeometry vessel, Point3 rimCentre, double radians, Rim edge=Rim::Sphere);
+    // Contact transmits exterior pressure through the hard centre constraint
+    // alone. The cavity still uses the wall density integral in all modes.
+    // HalfKernel is an experimental partial density correction. Scale
+    // both the kernel integral and its gradient, never the final force.
+    enum class Exterior { Kernel, Contact, HalfKernel };
+    bool Set(VesselGeometry vessel, Point3 rimCentre, double radians, Rim edge=Rim::Sphere,
+             Exterior outside=Exterior::Kernel);
     Point3 Local(Point3 p) const;
     Point3 World(Point3 q) const;
     bool Contains(Point3 p) const;
@@ -25,6 +31,7 @@ public:
 private:
     Point3 Rotate(Point3 q) const;
     Rim rim=Rim::Sphere;
+    Exterior exterior=Exterior::Kernel;
     VesselGeometry shape;
     Point3 centre;
     double c=1,s=0;

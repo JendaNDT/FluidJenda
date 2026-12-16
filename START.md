@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Vztlak a voda pod dnem
+
+1. Na telefonu si pusť [video v30](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.mp4) nebo stáhni [Tlak.html](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.html) a otevři ho v prohlížeči.
+2. V záložce **Vztlak** porovnej tři sloupce se žlutou značkou pro Archimédův zákon. Změň výšku dna, rozteč částic a příspěvek vnější stěny k hustotě vody. Graf ukazuje sílu během pohybu, sloupce průměr za posledních 0,30 s.
+3. V záložce **Mezera** spusť přehrávání. Zeleně uvidíš vodu, která zbývá pod dnem. Zkus mezi sebou přepnout 50 a 100 % na posledním snímku.
+4. V záložce **Plnění** sleduj, co se stane při překročení 425 ml. [Protokol v30](docs/protokoly/Tlak-v30.md) shrnuje všech 45 zkoušek a omezení tohoto modelu.
+
 ## Potápění a volný pohyb
 
 1. Na telefonu si pusť [video v29](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.mp4). Pro vlastní procházení 32 záznamů stáhni [Plneni.html](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.html) a otevři ho v prohlížeči.

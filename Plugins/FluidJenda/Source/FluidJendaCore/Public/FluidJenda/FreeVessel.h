@@ -26,7 +26,8 @@ struct FreeReading {
 class FLUIDJENDACORE_API FreeVessel final : public ParticleBoundary {
 public:
     bool Start(VesselGeometry shape,Point3 centre,VesselRotation rotation={},
-               Point3 velocity={},Point3 omega={},double deckAboveBed=0);
+               Point3 velocity={},Point3 omega={},double deckAboveBed=0,
+               OpenVessel::Exterior outside=OpenVessel::Exterior::Kernel);
     bool Step(ParticleLiquid& water,double dt);
     const FreeReading& Read() const { return state; }
     double CentreDepth() const { return depth; }

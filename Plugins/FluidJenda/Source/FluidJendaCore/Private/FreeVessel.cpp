@@ -50,11 +50,12 @@ Point3 VesselRotation::Rotate(Point3 v) const
 Point3 VesselRotation::Inverse(Point3 p) const {return VesselRotation{w,-x,-y,-z}.Rotate(p);}
 
 bool FreeVessel::Start(VesselGeometry g,Point3 centre,VesselRotation q,
-                       Point3 velocity,Point3 spin,double platform)
+                       Point3 velocity,Point3 spin,double platform,
+                       OpenVessel::Exterior outside)
 {
     VesselMass m;
     OpenVessel test;
-    if (!test.Set(g,{},0,OpenVessel::Rim::Flush) || !m.Measure(g) || !q.Normalize() ||
+    if (!test.Set(g,{},0,OpenVessel::Rim::Flush,outside) || !m.Measure(g) || !q.Normalize() ||
         !(platform>=0 && std::isfinite(platform+centre.SquaredLength()+
             velocity.SquaredLength()+spin.SquaredLength()))) return false;
     const double a=g.dryMass*m.SpecificInertia(g,m.depth);

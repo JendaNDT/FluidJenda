@@ -3,16 +3,18 @@
 #include <cmath>
 
 namespace FluidJenda {
-bool OpenVessel::Set(VesselGeometry g, Point3 origin, double radians, Rim edge)
+bool OpenVessel::Set(VesselGeometry g, Point3 origin, double radians, Rim edge, Exterior outside)
 {
     if (!(g.width>0 && g.depth>0 && g.wall>0 && g.base>0) ||
         !std::isfinite(g.width+g.depth+g.wall+g.base) || !(g.Capacity()>0) ||
         !std::isfinite(g.Capacity()) || !std::isfinite(g.Area()) ||
+        (outside!=Exterior::Kernel && outside!=Exterior::Contact && outside!=Exterior::HalfKernel) ||
         (edge!=Rim::Sphere && edge!=Rim::Flush && edge!=Rim::FlushPressure) ||
         !std::isfinite(origin.SquaredLength()) || !std::isfinite(radians)) return false;
     shape=g;
     centre=origin;
     rim=edge;
+    exterior=outside;
     c=std::cos(radians);
     s=std::sin(radians);
     return true;
@@ -130,8 +132,12 @@ WallSample OpenVessel::SupportAt(Point3 p,double spacing) const
             add({0,q.y+std::copysign(a,q.y),std::max(0.,q.z-top)});
         }
         add({0,0,q.z+shape.depth});
-    } else {
+    } else if (exterior!=Exterior::Contact) {
         add(q-Point3{std::clamp(q.x,-b,b),std::clamp(q.y,-b,b),std::clamp(q.z,-shape.Height(),top)});
+        if (exterior==Exterior::HalfKernel) {
+            sample.density*=.5;
+            sample.push=sample.push*.5;
+        }
     }
     sample.push=Rotate(sample.push);
     return sample;

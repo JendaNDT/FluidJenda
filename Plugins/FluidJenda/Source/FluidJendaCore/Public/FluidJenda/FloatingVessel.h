@@ -16,7 +16,8 @@ struct FloatReading {
 class FLUIDJENDACORE_API FloatingVessel {
 public:
     bool Start(VesselGeometry vessel,Point3 centre,double angle=0,
-               double velocity=0,double speed=0,OpenVessel::Rim edge=OpenVessel::Rim::Flush);
+               double velocity=0,double speed=0,OpenVessel::Rim edge=OpenVessel::Rim::Flush,
+               OpenVessel::Exterior outside=OpenVessel::Exterior::Kernel);
     // Advances the particles too. Retry with a shorter step on excessive
     // travel. Body contact with the domain box is unsupported and rejected.
     // Optional unilateral stop reserves a full particle spacing above
@@ -32,6 +33,7 @@ private:
     FloatReading state;
     OpenVessel cup;
     OpenVessel::Rim rim=OpenVessel::Rim::Flush;
+    OpenVessel::Exterior exterior=OpenVessel::Exterior::Kernel;
     double inertia=0,depth=0,reach=0;
 };
 }

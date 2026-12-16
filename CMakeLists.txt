@@ -402,3 +402,23 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Free/series.py" --audit)
     endif()
 endif()
+
+add_executable(PressureProbe EXCLUDE_FROM_ALL Lab/Pressure/Probe.cpp)
+target_link_libraries(PressureProbe PRIVATE FluidJendaCore)
+if(BUILD_TESTING)
+    add_executable(PressureTests Tests/Core/PressureTests.cpp)
+    target_link_libraries(PressureTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Geometry Gradient Reactions Coupling)
+        add_test(NAME FluidJenda.Pressure.${suite} COMMAND PressureTests ${suite})
+    endforeach()
+    if(Python3_Interpreter_FOUND)
+        set_property(TARGET PressureProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+        add_test(NAME FluidJenda.Pressure.Fresh
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Pressure/series.py"
+                    --probe $<TARGET_FILE:PressureProbe>)
+    endif()
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/tlak/summary.csv")
+        add_test(NAME FluidJenda.Pressure.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Pressure/series.py" --audit)
+    endif()
+endif()

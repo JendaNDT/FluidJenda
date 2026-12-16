@@ -6,16 +6,20 @@
 using namespace Basin;
 int main(int argc,char** argv)
 {
-    if (argc!=6) return 2;
+    if (argc!=6 && argc!=7) return 2;
+    const std::string mode=argc==7?argv[6]:"kernel";
+    if (mode!="kernel" && mode!="contact" && mode!="half") return 2;
+    const auto outside=mode=="kernel"?OpenVessel::Exterior::Kernel:
+                       mode=="half"?OpenVessel::Exterior::HalfKernel:OpenVessel::Exterior::Contact;
     const std::string file=argv[1];
     const int mm=std::stoi(argv[2]),target=std::stoi(argv[3]),flow=std::stoi(argv[4]),hz=std::stoi(argv[5]);
-    if (target<1 || target>600 || flow<60 || flow>540 || (hz!=240 && hz!=480 && hz!=960)) return 2;
+    if (target<1 || target>864 || flow<60 || flow>540 || (hz!=240 && hz!=480 && hz!=960)) return 2;
     ParticleLiquid water;
     FloatingVessel body;
     VesselGeometry g{.12,.075,.015,.015,1.6};
     FillSource pump;
     if (!bath(water,mm,true) || !body.Start(g,{.165,.135,.1}) ||
-        !body.Start(g,{.165,.135,.15-body.CentreDepth()}) ||
+        !body.Start(g,{.165,.135,.15-body.CentreDepth()},0,0,0,OpenVessel::Rim::Flush,outside) ||
         !pump.Start(target*1.e-6,flow*1.e-6)) return 3;
     const auto bathSize=water.Particles().size();
     const double unit=mm*mm*mm*.001;

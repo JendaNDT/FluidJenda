@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v30 · Vztlak a voda pod dnem
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.html) · [Výsledky a omezení](docs/protokoly/Tlak-v30.md) · [Vydání v30](https://github.com/JendaNDT/FluidJenda/releases/tag/v30)
+
+Jak silně tlačí voda na nádobu v pevné hloubce? Vyber rozteč částic a zkus tři způsoby výpočtu příspěvku vnější stěny. U držené nádoby klesla průměrná absolutní chyba síly z 1,645 na 0,481 N. V úzké mezeře přesněji odhadl objem vody původní model. Při plnění zůstává nádoba na hladině i přes překročení nosnosti.
+
 ## v29 · Potápění a volný pohyb
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.mp4) · [Interaktivní záznamy](https://github.com/JendaNDT/FluidJenda/releases/download/v29/Plneni.html) · [Výsledky a omezení](docs/protokoly/Volnost-v29.md) · [Vydání v29](https://github.com/JendaNDT/FluidJenda/releases/tag/v29)
