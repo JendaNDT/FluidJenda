@@ -62,6 +62,7 @@ bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParti
     if (!finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||
         !(s.spacing>=1.e-6 && s.spacing<=1.e3 && s.smoothing>=0 && s.smoothing<=1) ||
         !(s.smoothingHz>=0 && std::isfinite(s.smoothingHz)) ||
+        !(s.contactRadius>0 && s.contactRadius<=.5) ||
         !s.separation.Valid() || s.iterations<1 || s.iterations>32 || particles.size()>1000000)
         return false;
     const auto cells=[&](double extent){

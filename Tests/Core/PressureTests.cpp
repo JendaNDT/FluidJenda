@@ -1,8 +1,10 @@
 #include "FluidJenda/FloatingVessel.h"
 #include "FluidJenda/FreeVessel.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -88,6 +90,35 @@ void reactions()
         same(water.BoundaryDensityImpulse(),{});
     }
 }
+void clearance()
+{
+    ParticleLiquid water;
+    ParticleSettings s;
+    s.spacing=.01;
+    s.gravity={};
+    const double base=centre.z-shape.Height();
+    const Point3 p{centre.x,centre.y,base-.004};
+    OpenVessel cup;
+    require(cup.Set(shape,centre,0,flush,Exterior::Contact),"cup");
+    for (double ratio:{.48,.38,.5}) {
+        s.contactRadius=ratio;
+        require(water.Reset(s,{{p,{}}}) && water.Step(.002,&cup),"particle under base");
+        near(water.ContactRadius(),ratio*s.spacing);
+        const double displacement=std::max(0.,ratio*s.spacing-.004);
+        near(water.Particles()[0].position.z,p.z-displacement);
+        near(water.BoundaryImpulse().z,water.MassKg()*displacement/.002);
+        near(water.BoundaryDensityImpulse().z,0);
+        require(water.Prepare(s),"empty domain");
+        require(water.Inject({p,{}},&cup)==(ratio<.4),"injection clearance");
+        require(!water.Inject({{.5,.5,.004},{}},nullptr),"box clearance changed");
+    }
+    for (double invalid:{0.,-.1,.501,std::numeric_limits<double>::quiet_NaN()}) {
+        s.contactRadius=invalid;
+        require(!water.Prepare(s) && !water.Reset(s,{{p,{}}}),"invalid clearance");
+        near(water.ContactRadius(),.005);
+    }
+}
+
 void coupling()
 {
     FloatingVessel guided;
@@ -113,6 +144,7 @@ int main(int argc,char** argv)
     if (name=="Geometry") geometry();
     else if (name=="Gradient") gradient();
     else if (name=="Reactions") reactions();
+    else if (name=="Clearance") clearance();
     else if (name=="Coupling") coupling();
     else return 2;
 }

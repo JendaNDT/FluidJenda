@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Vrstvy pod dnem
+
+1. Na telefonu si pusť [video v33](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.mp4) nebo stáhni [Vrstvy.html](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.html) a otevři ho v prohlížeči.
+2. V části **Vrstvy** začínáš ve výšce 42,5 mm. Posuvníkem změň výšku a porovnej síly po spuštění a po zvednutí. V části **Čekání** sleduj stejnou výšku dalších 2,4 s.
+3. V části **Plnění** vyber **10 mm** a stiskni **Na konec**. Porovnej objem přiteklé vody při odstupu částic 4,8 a 3,8 mm. [Podrobnosti a omezení](docs/protokoly/Vrstvy-v33.md)
+
 ## Odpuzování částic
 
 1. Na telefonu si pusť [video v32](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.mp4) nebo stáhni [Odpuzovani.html](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.html) a otevři ho v prohlížeči.

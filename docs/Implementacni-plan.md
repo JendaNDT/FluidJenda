@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Vrstvy pod dnem v33](protokoly/Vrstvy-v33.md)** · E05 měří rozložení částic, kontakt a sílu ve 192 zastávkách a dvou prodloužených pokusech. Při rozteči 10 mm a odstupu 3,8 mm přiteklo při plnění dalších 173 ml bez postrčení. V poslední sekundě nádoba dále klesala. Další krok je prodloužit oba běhy s roztečí 10 mm a přidat kontrolu při stejné hmotnosti bez přítoku. Rozlišit účinek kontaktu, dodatečné hmotnosti a případné reakce pomocného dorazu. Výchozí poloměr kontaktu zůstává 0,48 rozteče.
+
 **[Odpuzování částic v32](protokoly/Odpuzovani-v32.md)** · E05 umožňuje odděleně nastavit dosah a sílu párového odpuzování. Ve 40 pokusech kratší dosah omezil závislost vztlaku na předchozím pohybu, ale při plnění od začátku se přetížená nádoba sama nepotopila. Původní nastavení zůstává výchozí. Další krok je proměřit reakci v mezeře pod dnem po zlomcích rozteče, oddělit vliv poloměru kontaktu a příspěvku stěny k hustotě a zopakovat plnění bez rázu při jemnější rozteči.
 
 **[Směr pohybu a vztlak v31](protokoly/Cyklus-v31.md)** · E05 ve 42 pokusech potvrzuje, že předchozí pohyb ovlivňuje reakci vody i po zastavení. Rozdíl přetrval i při vynulování rychlostí částic a při postrčení nádoby bez změny náplně. Při 756 ml a silném postrčení do nádoby vteklo dalších 273,375 ml vody a nádoba přesto po 2,4 s zůstala 27,22 mm nad podlahou. Další krok je za shodných počátečních poloh izolovat odpuzování blízkých částic, měřit reakci dna a boků zvlášť a sledovat hustotu, průtok, shlukování a úniky vody.

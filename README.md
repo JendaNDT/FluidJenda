@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v33 · Vrstvy pod dnem
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v33/Vrstvy.html) · [Výsledky a omezení](docs/protokoly/Vrstvy-v33.md) · [Vydání v33](https://github.com/JendaNDT/FluidJenda/releases/tag/v33)
+
+V šesti měřeních s celkem 192 zastávkami porovnáváme reakci vody pod nádobou. Ve výšce 42,5 mm klesl rozdíl sil po spuštění a zvednutí z 3,94 na 1,19 N po dalších 2,4 s čekání. Při plnění na jemnější rozteči a s menším odstupem přiteklo bez postrčení 173 ml vody z nádrže. Na konci záznamu nádoba stále klesala. Výchozí nastavení se nemění.
+
 ## v32 · Odpuzování částic
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v32/Odpuzovani.html) · [Výsledky a omezení](docs/protokoly/Odpuzovani-v32.md) · [Vydání v32](https://github.com/JendaNDT/FluidJenda/releases/tag/v32)

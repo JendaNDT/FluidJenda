@@ -38,6 +38,9 @@ struct ParticleSettings {
     // With a positive rate, smoothing is specified per reference interval.
     double smoothingHz=0;
     PairSeparation separation;
+    // Effective sample radius in spacings for extra contacts and transfers.
+    // The closed domain box retains its own clearance of 0.48 spacings.
+    double contactRadius=.48;
 };
 
 // Analytic contribution of immobile (during this solve) material to a
@@ -89,7 +92,7 @@ public:
     double Time() const { return elapsed; }
     double Volume() const { return state.size()*cfg.spacing*cfg.spacing*cfg.spacing; }
     double MassKg() const { return 1000.*Volume(); }
-    double ContactRadius() const { return .48*cfg.spacing; }
+    double ContactRadius() const { return cfg.contactRadius*cfg.spacing; }
     static constexpr double Support = 1.8; // in particle spacings
 private:
     friend class SurfaceExchange;

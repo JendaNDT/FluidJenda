@@ -10,10 +10,11 @@ namespace Basin {
 using namespace FluidJenda;
 constexpr double rad=.017453292519943295;
 // Tank, initially level, with an optional 150 mm square cutout.
-inline bool bath(ParticleLiquid& water,int mm,bool cut)
+inline bool bath(ParticleLiquid& water,int mm,bool cut,double contactRadius=.48)
 {
     if (mm!=10 && mm!=15) return false;
     ParticleSettings s;
+    s.contactRadius=contactRadius;
     s.spacing=.001*mm;s.upper={.33,.27,.36};
     s.mirrorWalls=true;s.smoothingHz=480;
     std::vector<LiquidParticle> samples;

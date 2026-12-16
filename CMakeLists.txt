@@ -408,7 +408,7 @@ target_link_libraries(PressureProbe PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
     add_executable(PressureTests Tests/Core/PressureTests.cpp)
     target_link_libraries(PressureTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS Geometry Gradient Reactions Coupling)
+    foreach(suite IN ITEMS Geometry Gradient Reactions Coupling Clearance)
         add_test(NAME FluidJenda.Pressure.${suite} COMMAND PressureTests ${suite})
     endforeach()
     if(Python3_Interpreter_FOUND)
@@ -445,5 +445,18 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/odpuzovani/summary.csv")
         add_test(NAME FluidJenda.Repulsion.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Repulsion/series.py" --audit)
+    endif()
+endif()
+
+add_executable(LayerScan EXCLUDE_FROM_ALL Lab/Layers/Scan.cpp)
+target_link_libraries(LayerScan PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET LayerScan PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Layers.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Layers/series.py"
+                --fresh $<TARGET_FILE:LayerScan>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/vrstvy/summary.csv")
+        add_test(NAME FluidJenda.Layers.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Layers/series.py" --audit)
     endif()
 endif()

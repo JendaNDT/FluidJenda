@@ -6,8 +6,11 @@
 using namespace Basin;
 int main(int argc,char** argv)
 {
-    if (argc!=6 && argc!=7) return 2;
-    const std::string mode=argc==7?argv[6]:"kernel";
+    if (argc!=6 && argc!=7 && argc!=9) return 2;
+    const int radius=argc==9?std::stoi(argv[7]):48;
+    const int extra=argc==9?std::stoi(argv[8]):0;
+    if ((radius!=38 && radius!=48) || extra<0 || extra>600) return 2;
+    const std::string mode=argc>=7?argv[6]:"kernel";
     if (mode!="kernel" && mode!="contact" && mode!="half") return 2;
     const auto outside=mode=="kernel"?OpenVessel::Exterior::Kernel:
                        mode=="half"?OpenVessel::Exterior::HalfKernel:OpenVessel::Exterior::Contact;
@@ -18,7 +21,7 @@ int main(int argc,char** argv)
     FloatingVessel body;
     VesselGeometry g{.12,.075,.015,.015,1.6};
     FillSource pump;
-    if (!bath(water,mm,true) || !body.Start(g,{.165,.135,.1}) ||
+    if (!bath(water,mm,true,radius*.01) || !body.Start(g,{.165,.135,.1}) ||
         !body.Start(g,{.165,.135,.15-body.CentreDepth()},0,0,0,OpenVessel::Rim::Flush,outside) ||
         !pump.Start(target*1.e-6,flow*1.e-6)) return 3;
     const auto bathSize=water.Particles().size();
@@ -26,7 +29,8 @@ int main(int argc,char** argv)
     if (std::abs(bathSize*unit-9342)>1.e-7) return 4;
     std::ofstream out(file),view(file+".bin",std::ios::binary);
     out<<"time_s,angle_deg,base_mm,low_mm,high_mm,delivered_ml,pending_ml,from_feed_ml,from_bath_ml,inside_ml,reserve_g,water_N,stop_N,particles,retries\n"<<std::setprecision(12);
-    const int end=90+(60*target+flow-1)/flow;
+    const int end=extra+90+(60*target+flow-1)/flow;
+    std::vector<unsigned char> lastZone;
     for (int frame=0;frame<=end;++frame) {
         double reaction=0,stop=0;
         int retries=0;
@@ -35,6 +39,20 @@ int main(int argc,char** argv)
             while (!body.Step(water,dt,true)) {
                 if ((dt*=.5)<1.e-6) {std::cerr<<file<<" stop "<<water.Time()<<std::endl;return 5;}
                 ++retries;
+            }
+            if (argc==9) {
+                // In the extended experiment, check each accepted pose. New
+                // source particles are appended only, preserving existing IDs.
+                const auto& wall=body.Boundary();
+                lastZone.resize(water.Particles().size(),2);
+                for (std::size_t j=0;j<lastZone.size();++j) {
+                    const auto p=water.Particles()[j].position;
+                    auto checked=p;
+                    const int zone=wall.Local(p).z>=-1.e-9?2:int(wall.Contains(p));
+                    if (!wall.Project(checked,water.ContactRadius()) ||
+                        (checked-p).SquaredLength()>1.e-18 || zone+lastZone[j]==1) return 9;
+                    lastZone[j]=static_cast<unsigned char>(zone);
+                }
             }
             reaction+=water.BoundaryImpulse().z;
             stop+=body.Read().supportForce*dt;
