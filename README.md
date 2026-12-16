@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v37 · Co změní zastavení vody?
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v37/Restart.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v37/Restart.html) · [Výsledky a omezení](docs/protokoly/Restart-v37.md) · [Vydání v37](https://github.com/JendaNDT/FluidJenda/releases/tag/v37)
+
+Po pěti sekundách držení bloku jsme ze čtyř stavů vytvořili vždy dvě kopie se stejnými polohami částic. V jedné jsme jednorázově vynulovali rychlosti vody. Rozdíl sil mezi příjezdy shora a zdola se v celosekundovém průměru změnil o méně než 0,01 N. Další pokusy lze spustit přímo z uložených stavů.
+
 ## v36 · Pět sekund nad dnem
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.html) · [Výsledky a omezení](docs/protokoly/Vydrz-v36.md) · [Vydání v36](https://github.com/JendaNDT/FluidJenda/releases/tag/v36)

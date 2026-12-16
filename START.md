@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Co změní zastavení vody?
+
+1. Na telefonu si pusť [zpomalené video v37](https://github.com/JendaNDT/FluidJenda/releases/download/v37/Restart.mp4) nebo stáhni [Restart.html](https://github.com/JendaNDT/FluidJenda/releases/download/v37/Restart.html) a otevři ho v prohlížeči.
+2. Klepni na **Start** a pak na **1. krok**. Vlevo vidíš původní pohyb částic, vpravo jejich pohyb po jednorázovém zastavení. Horní řada odpovídá příjezdu bloku shora, dolní zdola.
+3. Přepni na **Rychlost** a zvol **Přehrát**. Pak v záložce **Síla** porovnej obě křivky. [Výsledky a omezení v37](docs/protokoly/Restart-v37.md)
+
 ## Pět sekund nad dnem
 
 1. Na telefonu si pusť [zpomalené video v36](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.mp4) nebo stáhni [Vydrz.html](https://github.com/JendaNDT/FluidJenda/releases/download/v36/Vydrz.html) a otevři ho v prohlížeči.

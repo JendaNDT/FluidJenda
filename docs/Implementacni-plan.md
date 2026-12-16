@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Jednorázové zastavení vody v37](protokoly/Restart-v37.md)** · E05 odděluje polohy a počáteční rychlosti částic. Rozdíl sil přes 4 N přetrval i při nulových počátečních rychlostech. Další krok je porovnat dosah odpuzování 9 a 8 mm ze stejných čtyř stavů, sledovat první impulsy na spodní straně bloku a ověřit, že se částice neshlukují.
+
 **[Pět sekund nad dnem v36](protokoly/Vydrz-v36.md)** · E05 porovnává pětisekundovou výdrž ve výšce 17,5 mm po příjezdu z obou směrů a následné dvě sekundy volného pohybu. Další kontrola má při stejných polohách částic oddělit vliv zbytkových rychlostí od vlivu jejich rozmístění. Porovnat původní stav s kopií, ve které při držení bloku vynulujeme rychlosti vody.
 
 **[Mezera pod ponořeným blokem v35](protokoly/Mezera-v35.md)** · E05 měří 28 zastávek a dvě uvolnění uzavřeného bloku o hmotnosti 2,356 kg. Přebytek síly přetrvává i bez přítoku. Další krok je pětisekundová výdrž při mezeře 17,5 mm po příjezdu z obou směrů a následné uvolnění. Sledovat současně sílu na obou stěnách, korekce kontaktu, rychlosti a rozložení částic.

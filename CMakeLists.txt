@@ -504,3 +504,16 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Hold/series.py" --audit)
     endif()
 endif()
+
+add_executable(RestartProbe EXCLUDE_FROM_ALL Lab/Restart/Probe.cpp)
+target_link_libraries(RestartProbe PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/restart/summary.csv"
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/vydrz/summary.csv")
+    set_property(TARGET RestartProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Restart.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Restart/series.py"
+                --fresh $<TARGET_FILE:RestartProbe>)
+    add_test(NAME FluidJenda.Restart.Archive
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Restart/series.py" --audit)
+endif()

@@ -1,45 +1,13 @@
-#include "../Free/Tank.h"
+#include "Block.h"
 #include "../Hold/Layer.h"
-#include "FluidJenda/OpenVessel.h"
+#include <limits>
 #include <iomanip>
 #include <iostream>
 #include <string>
 
 namespace {
 using namespace Basin;
-constexpr double mass=2.356; // kg, v34 shell + 756 ml sealed inside
 constexpr int pitch=36, travel=9, last=14*pitch;
-
-// A sealed box. Reflect the upper half to reuse exactly the v34 underside
-// contact and exterior kernel on both faces. The unused opening is at least
-// 35 mm from this half, outside the 18 mm kernel. Points inside the solid
-// are rejected if projection does not clear the box.
-struct Block final : ParticleBoundary {
-    OpenVessel lower;
-    double mid=0;
-    bool place(double gap) {
-        mid=gap+.045;
-        return lower.Set({.12,.01,.015,.08,mass},{.165,.135,gap+.09},0,
-                         OpenVessel::Rim::Sphere,OpenVessel::Exterior::HalfKernel);
-    }
-    bool Project(Point3& p,double r) const override {
-        const bool flip=p.z>mid;
-        Point3 q=p;
-        if (flip) q.z=2*mid-p.z;
-        const double before=q.z;
-        if (!lower.Project(q,r)) return false;
-        if (flip) q.z=q.z==before?p.z:2*mid-q.z;
-        p=q;
-        return true;
-    }
-    WallSample SupportAt(Point3 p,double d) const override {
-        const bool flip=p.z>mid;
-        if (flip) p.z=2*mid-p.z;
-        auto sample=lower.SupportAt(p,d);
-        if (flip) sample.push.z=-sample.push.z;
-        return sample;
-    }
-};
 
 double target(int stage) {
     return stage==0?.02:.01+.0025*std::abs(stage-7);
@@ -50,10 +18,7 @@ double height(double frame,int stage) {
     return target(stage-1)+(target(stage)-target(stage-1))*t*t*(3-2*t);
 }
 bool tank(ParticleLiquid& water,int radius) {
-    ParticleSettings s;
-    s.contactRadius=.01*radius;
-    s.spacing=.01;s.upper={.33,.27,.36};
-    s.mirrorWalls=true;s.smoothingHz=480;
+    const auto s=blockSettings(radius);
     std::vector<LiquidParticle> samples;
     for (int k=0;k<14;++k)
     for (int j=0;j<27;++j)
@@ -64,7 +29,7 @@ bool tank(ParticleLiquid& water,int radius) {
     return water.Reset(s,std::move(samples));
 }
 
-int scan(const std::string& path,int radius,int frames,int holdStage=0) {
+int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false) {
     const int arrival=holdStage*pitch+travel;
     const int release=holdStage?arrival+300:last;
     if ((radius!=48 && radius!=38) || frames<1 || frames>release+120) return 2;
@@ -139,6 +104,21 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0) {
         }
     }
     out.close();view.close();
+    if (snapshot) {
+        // Lossless decimal checkpoint and one uninterrupted reference step
+        // with the block still held. Neither changes the original v36 trace.
+        std::ofstream state(path+".state");
+        state<<std::setprecision(std::numeric_limits<double>::max_digits10)
+             <<radius<<' '<<holdStage<<' '<<gap<<' '<<water.Time()<<'\n';
+        for (const auto& a:water.Particles())
+            state<<a.position.x<<' '<<a.position.y<<' '<<a.position.z<<' '
+                 <<a.velocity.x<<' '<<a.velocity.y<<' '<<a.velocity.z<<'\n';
+        if (!water.Step(1./480,&box)) return 9;
+        state<<water.BoundaryImpulse().z<<' '<<water.BoundaryDensityImpulse().z
+             <<' '<<water.UpwardImpulse()<<' '<<water.UpwardDensityImpulse()<<'\n';
+        state.close();
+        if (!state) return 10;
+    }
     return out && view?0:7;
 }
 }
@@ -146,6 +126,8 @@ int main(int argc,char** argv) {
     if (argc==4 || argc==5) {
         const std::string mode=argv[3];
         const int stage=mode=="down"?4:mode=="up"?10:0;
+        if (stage && argc==5 && std::string(argv[4])=="snapshot")
+            return scan(argv[1],std::stoi(argv[2]),stage*pitch+travel+300,stage,true);
         if (stage) return scan(argv[1],std::stoi(argv[2]),
             argc==5?std::stoi(argv[4]):stage*pitch+travel+420,stage);
         if (argc==5) return 2;
