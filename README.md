@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v31 · Směr pohybu a vztlak
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.html) · [Výsledky a omezení](docs/protokoly/Cyklus-v31.md) · [Vydání v31](https://github.com/JendaNDT/FluidJenda/releases/tag/v31)
+
+Při stejné výšce dna působila v simulaci na nádobu po spouštění o 0,62 až 2,65 N větší síla než po zvedání. Při náplni 405 ml zůstala nádoba 2,4 s po silném postrčení o 10,03 mm níž než bez něj. Přes okraj nepřešla žádná částice. Série 42 pokusů zkoumá příčinu tohoto rozdílu, fyzika z v30 zůstává beze změny.
+
 ## v30 · Vztlak a voda pod dnem
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.html) · [Výsledky a omezení](docs/protokoly/Tlak-v30.md) · [Vydání v30](https://github.com/JendaNDT/FluidJenda/releases/tag/v30)

@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Směr pohybu a vztlak
+
+1. Na telefonu si pusť [video v31](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.mp4) nebo stáhni [Cyklus.html](https://github.com/JendaNDT/FluidJenda/releases/download/v31/Cyklus.html) a otevři ho v prohlížeči.
+2. V části **Impulz** vyber **Náplň 405 ml** a rychlost 0,80 m/s. Stiskni **Výsledek**. Porovnej výšku dna s postrčením a bez něj. Zopakuj pokus se 756 ml a sleduj modré částice z nádrže.
+3. V části **Směr** vyber rozteč 15 mm. Ve volbě **Po návratu nádoby** vyzkoušej vynulování rychlostí. V části **Klid** porovnej obě varianty stěny při nehybné nádobě. [Podrobný postup a závěry](docs/protokoly/Cyklus-v31.md)
+
 ## Vztlak a voda pod dnem
 
 1. Na telefonu si pusť [video v30](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.mp4) nebo stáhni [Tlak.html](https://github.com/JendaNDT/FluidJenda/releases/download/v30/Tlak.html) a otevři ho v prohlížeči.

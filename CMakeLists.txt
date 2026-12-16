@@ -422,3 +422,18 @@ if(BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Pressure/series.py" --audit)
     endif()
 endif()
+
+add_executable(CycleRuns EXCLUDE_FROM_ALL Lab/Cycle/Cycle.cpp)
+target_link_libraries(CycleRuns PRIVATE FluidJendaCore)
+add_executable(NudgeRuns EXCLUDE_FROM_ALL Lab/Cycle/Nudge.cpp)
+target_link_libraries(NudgeRuns PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET CycleRuns PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Cycle.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Cycle/series.py"
+                --fresh $<TARGET_FILE:CycleRuns>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/cyklus/summary.csv")
+        add_test(NAME FluidJenda.Cycle.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Cycle/series.py" --audit)
+    endif()
+endif()
