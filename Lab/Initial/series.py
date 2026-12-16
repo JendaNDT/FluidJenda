@@ -28,16 +28,7 @@ def filename(d, r, s):
 
 def inspect(folder, d, r, s, frames=None):
     rows = hold.inspect(folder/filename(d, r, s), d, r, frames)
-    for i, row in enumerate(rows):
-        assert row['range_mm'] == s
-        assert row['steps'] == (8 if i else 0) and row['retries'] == 0
-        assert 0 < row['min_mm'] <= row['gap_min_mm'] <= 10
-        assert all(row[k].is_integer() for k in peaks)
-        assert 0 <= row['peak_pairs_1'] <= row['peak_pairs_6'] <= row['peak_pairs_8']
-        assert 0 <= row['peak_gap_pairs_8'] <= row['peak_pairs_8']
-        for k, limit, field in zip(peaks, (8, 8, 6, 1), ('min_mm', 'gap_min_mm', 'min_mm', 'min_mm')):
-            if abs(row[field]-limit) > 1e-8:
-                assert (row[field] < limit) == (row[k] > 0), (i, k)
+    check_spacing(rows, s)
     if s == 9:
         # Compare every original observable, including both seconds after release.
         with (hold.archive/f'{d}-{r}.csv').open(encoding='ascii') as f:
@@ -49,12 +40,25 @@ def inspect(folder, d, r, s, frames=None):
     return rows
 
 
-def summary(data):
+def check_spacing(rows, s):
+    for i, row in enumerate(rows):
+        assert row['range_mm'] == s
+        assert row['steps'] == (8 if i else 0) and row['retries'] == 0
+        assert 0 < row['min_mm'] <= row['gap_min_mm'] <= 10
+        assert all(row[k].is_integer() for k in peaks)
+        assert 0 <= row['peak_pairs_1'] <= row['peak_pairs_6'] <= row['peak_pairs_8']
+        assert 0 <= row['peak_gap_pairs_8'] <= row['peak_pairs_8']
+        for k, limit, field in zip(peaks, (8, 8, 6, 1), ('min_mm', 'gap_min_mm', 'min_mm', 'min_mm')):
+            if abs(row[field]-limit) > 1e-8:
+                assert (row[field] < limit) == (row[k] > 0), (i, k)
+
+
+def summary(data, parameter='range_mm'):
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator='\n')
     fields = ('water_N error_N bottom_N top_N contact_N density_N rms_mm_s '
               'layer_mm_s below_ml on_block_ml on_floor_ml').split()
-    w.writerow(['direction', 'radius_mm', 'range_mm', 'phase', 'first_frame', 'last_frame',
+    w.writerow(['direction', 'radius_mm', parameter, 'phase', 'first_frame', 'last_frame',
                 'time_s', 'gap_mm', 'change_mm', 'velocity_mm_s', *fields, 'net_N',
                 *minima, *peaks])
     for (d, r, s), rows in data.items():
@@ -80,14 +84,14 @@ def summary(data):
     return buf.getvalue()
 
 
-def comparison(data):
+def comparison(data, parameter='range_mm', variants=(9, 8)):
     """Separate support while held from actual travel after release."""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator='\n')
-    w.writerow(['range_mm', 'radius_mm', 'hold_window_s', 'down_N', 'up_N', 'direction_delta_N',
+    w.writerow([parameter, 'radius_mm', 'hold_window_s', 'down_N', 'up_N', 'direction_delta_N',
                 'mean_abs_error_N', 'down_layer_mm_s', 'up_layer_mm_s',
                 'down_shift_mm', 'up_shift_mm', 'final_separation_mm'])
-    for s in (9, 8):
+    for s in variants:
         for r in gap.radii:
             for n in (12, 60):
                 force, speed, shift = [], [], []

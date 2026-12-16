@@ -1,6 +1,7 @@
 #include "Block.h"
 #include "../Hold/Layer.h"
 #include "../Range/Spacing.h"
+#include <charconv>
 #include <limits>
 #include <iomanip>
 #include <iostream>
@@ -18,27 +19,31 @@ double height(double frame,int stage) {
     const double t=std::clamp((frame-stage*pitch)/travel,0.,1.);
     return target(stage-1)+(target(stage)-target(stage-1))*t*t*(3-2*t);
 }
-bool tank(ParticleLiquid& water,int radius,int range) {
+bool tank(ParticleLiquid& water,int radius,int range,int layers) {
     auto s=blockSettings(radius);
     if (range) s.separation.distance=range/10.;
     std::vector<LiquidParticle> samples;
-    for (int k=0;k<14;++k)
+    for (int k=0;k<14+layers;++k)
     for (int j=0;j<27;++j)
     for (int i=0;i<33;++i) {
-        if (k>=2 && k<11 && i>=9 && i<24 && j>=6 && j<21) continue;
+        if (k>=2+layers && k<11+layers && i>=9 && i<24 && j>=6 && j<21) continue;
         samples.push_back({Point3{i+.5,j+.5,k+.5}*.01,{}});
     }
     return water.Reset(s,std::move(samples));
 }
 
-int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false,int range=0) {
+int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false,int range=0,
+         int layers=0) {
+    // Floor at z=0. Translate the solid and waterline together, filling
+    // the space below with complete 10 mm layers of water.
+    const double lift=layers*.01;
     const int arrival=holdStage*pitch+travel;
     const int release=holdStage?arrival+300:last;
     if ((radius!=48 && radius!=38) || frames<1 || frames>release+120) return 2;
     ParticleLiquid water;
     Block box;
     RangeLab::Spacing spacing;
-    if (!tank(water,radius,range)) return 3;
+    if (!tank(water,radius,range,layers)) return 3;
     std::ofstream out(path),view(path+".bin",std::ios::binary);
     out<<"frame,stage,gap_mm,velocity_mm_s,bottom_N,top_N,bottom_density_N,top_density_N,"
           "water_N,below_ml,central_ml,above_ml,far_ml,rms_mm_s,total_ml,retries";
@@ -47,7 +52,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
     if (range)
         out<<",range_mm,steps,min_mm,gap_min_mm,peak_pairs_8,peak_gap_pairs_8,peak_pairs_6,peak_pairs_1";
     out<<'\n'<<std::setprecision(12);
-    double gap=target(0),v=0;
+    double gap=target(0)+lift,v=0;
     for (int f=0;f<=frames;++f) {
         const int stage=holdStage && f>=arrival?holdStage:(f?(f-1)/pitch:0);
         double force=0,up=0,density=0,upDensity=0;
@@ -59,8 +64,8 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
         while (f/60.-water.Time()>1.e-12) {
             double dt=std::min(1./480,f/60.-water.Time()),z;
             for (;;) {
-                z=f>release?gap+v*dt:height((water.Time()+dt)*60,stage);
-                if (z<.0096 || z>=.05 || !box.place(z)) return 4;
+                z=f>release?gap+v*dt:height((water.Time()+dt)*60,stage)+lift;
+                if (z<.0096 || z>=.05+lift || !box.place(z)) return 4;
                 if (std::abs(z-gap)<=water.ContactRadius() && water.Step(dt,&box)) break;
                 if ((dt*=.5)<1.e-6) return 5;
                 ++retries;
@@ -144,12 +149,23 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
 }
 }
 int main(int argc,char** argv) {
-    if (argc==6 || argc==7) {
-        const std::string mode=argv[3],range=argv[5];
+    if (argc>=5 && (std::string(argv[4])=="depth" || std::string(argv[4])=="initial")) {
+        if (argc!=6 && argc!=7) return 2;
+        const std::string mode=argv[3],value=argv[5];
         const int stage=mode=="down"?4:mode=="up"?10:0;
-        if (!stage || std::string(argv[4])!="initial" || (range!="8" && range!="9")) return 2;
-        return scan(argv[1],std::stoi(argv[2]),argc==7?std::stoi(argv[6]):stage*pitch+travel+420,
-                    stage,false,std::stoi(range));
+        const auto number=[](const std::string& text,int& n) {
+            const char* end=text.data()+text.size();
+            const auto result=std::from_chars(text.data(),end,n);
+            return result.ec==std::errc{} && result.ptr==end;
+        };
+        int radius=0,frames=stage*pitch+travel+420;
+        if (!stage || !number(argv[2],radius) || (argc==7 && !number(argv[6],frames))) return 2;
+        if (std::string(argv[4])=="depth") {
+            if (value!="0" && value!="30") return 2;
+            return scan(argv[1],radius,frames,stage,false,9,value=="30"?3:0);
+        }
+        if (value!="8" && value!="9") return 2;
+        return scan(argv[1],radius,frames,stage,false,value=="8"?8:9);
     }
     if (argc==4 || argc==5) {
         const std::string mode=argv[3];

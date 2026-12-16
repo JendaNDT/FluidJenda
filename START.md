@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Vliv hloubky nádrže
+
+1. Na telefonu si pusť [video v40](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.mp4) nebo otevři [přehled posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.jpg). Pro ovládání času si stáhni [Hloubka.html](https://github.com/JendaNDT/FluidJenda/releases/download/v40/Hloubka.html) a otevři ho v prohlížeči.
+2. Vyber **Shora** a **4,8 mm**. Záznam se otevře při uvolnění v čase 5 s. Zvol **Přehrát**. V horním řezu je původní dno, ve spodním je o 30 mm níž. Graf ukazuje, o kolik se blok od uvolnění zvedl nebo klesl.
+3. Přepni na **Zdola** nebo **3,8 mm**. Čas zůstane stejný. Pro přímé porovnání všech posunů na jedné stupnici použij závěr videa.
+4. Klepni na **Síla** a **Uvolnění**. Porovnej řádky **Zdola** a **Shora** v tabulce. Zde označují síly na stěny bloku. Modrá čára značí klidový vztlak a bílá tíhu bloku. [Výsledky a omezení v40](docs/protokoly/Hloubka-v40.md)
+
 ## Dosah od počátku
 
 1. Na telefonu si pusť [video v39](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.mp4) nebo si prohlédni [přehled čtyř pokusů](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.jpg). Pro ovládání času si stáhni [OdPocatku.html](https://github.com/JendaNDT/FluidJenda/releases/download/v39/OdPocatku.html) a otevři ho v prohlížeči.

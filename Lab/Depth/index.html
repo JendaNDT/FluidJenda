@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071821">
+<title>Vliv hloubky · FluidJenda 40</title>
+<style>
+/*style.css*/</style>
+<main>
+<header><div><small>FLUIDJENDA　/　40</small><h1>Vliv hloubky</h1></div><div id="tag">Rozteč 10 mm<br>Blok 2,356 kg</div></header>
+<div class="layout"><article>
+<div class="switch" id="direction" role="group" aria-label="Příjezd bloku"><span>Příjezd bloku</span><button>Shora ↓</button><button>Zdola ↑</button></div>
+<div class="switch" id="radius" role="group" aria-label="Kontaktní odstup středu částice od bloku"><span>Odstup od bloku</span><button>4,8 mm</button><button>3,8 mm</button></div>
+<figure><canvas id="scene" width="800" height="620" aria-label="Středový řez pod blokem v původní a hlubší nádrži"></canvas></figure>
+<div class="row"><b id="time"></b><span id="event"></span></div>
+<input id="scrub" type="range" min="0" max="420" value="300" aria-label="Čas od příjezdu">
+<div class="actions"><button id="play">Přehrát</button><button id="start">Příjezd</button><button id="jump">Uvolnění</button><button id="end">Konec</button>
+<select id="speed" aria-label="Rychlost přehrávání"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select></div>
+</article><section>
+<nav aria-label="Měření"><button>Posun</button><button>Síla</button><button>Proudění</button><button>Rozestupy</button></nav>
+<div class="row"><b id="measure"></b><button id="zoom">Celých 7 s</button></div>
+<canvas id="chart" aria-label="Graf v sekundách od příjezdu, dotykem vyber čas"></canvas>
+<p id="hint"></p><div id="metrics"></div>
+<details><summary>Jak číst měření</summary>
+<p>Zelená ukazuje původní nádrž s 10 449 ml vody. Oranžová ukazuje nádrž s podlahou o 30 mm níž a s 13 122 ml vody. V obou je při držení nad blokem podle objemu 32,5 mm vody. Každý bod představuje 1 ml, dosah odpuzování zůstává 9 mm.</p>
+<p>Čas nula označuje konec příjezdu shora nebo zdola. Výchozí mezera je 17,5 mm v původní a 47,5 mm v hlubší nádrži. Po pěti sekundách držení blok uvolníme. Další dvě sekundy se může pohybovat svisle. Výpočet běžel na CPU mimo Unreal Engine.</p>
+<p>Vzdálenost od horní stěny k hladině odhadujeme podle objemu vody v nádrži. Místní hladina kolísá. Řez ukazuje středy částic ve vrstvě silné 10 mm uprostřed nádrže. Čísla zahrnují celý půdorys bloku. Síly a rychlosti vody průměrujeme za posledních 0,2 s, po příjezdu a po uvolnění začínáme průměr počítat znovu. V nule ukazujeme poslední snímek přesunu. Poloha a rychlost bloku jsou okamžité.</p>
+<p>Rozestupy a počty blízkých dvojic měříme v prostoru. Pro každý snímek uvádíme nejmenší vzdálenost a nejvyšší počty v jeho osmi krocích. Obě částice dvojice pod blokem musí ležet v mezeře.</p>
+</details>
+</section></div></main>
+<script>
+'use strict';
+const data=/*DATA*/;
+/*format.js*/const originMM=0,distances=[9];
+const pairAt=(d,r)=>[data[d+r+'0'],data[d+r+'30']];
+function txt(s,x,y,size,color=white,align='left'){
+ c.font='600 '+size+'px system-ui';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y)
+}
+function side(v,y,tone,label,rest){
+ c.save();c.translate(0,y);
+ txt(label,16,27,17,tone);
+ txt(force(v.water_N),384,27,20,white,'right');
+ // Same spatial scale and block datum for both sections. Only the floor moves.
+ const scale=1.28,floor=58+rest*scale,edge=floor-scale*v.gap_mm;
+ c.save();c.beginPath();c.rect(0,37,400,floor-37);c.clip();
+ c.fillStyle='#061d2a';c.fillRect(0,37,400,floor-37);
+ const raw=atob(v.section),word=i=>raw.charCodeAt(i)+256*raw.charCodeAt(i+1);
+ for(let i=0;i<raw.length;i+=4){
+   const x=200+(word(i)*.1-165)*scale,z=word(i+2)*.1*scale;
+   if(x< -5||x>405||z>floor-31)continue;
+   c.fillStyle=x>=104&&x<296?sky:'#408bb0';
+   c.beginPath();c.arc(x,floor-z,3.8,0,Math.PI*2);c.fill()
+ }
+ c.fillStyle='#234b5c';c.fillRect(104,37,192,edge-37);
+ c.fillStyle=tone;c.fillRect(104,edge-2,192,2);
+ c.restore();
+ c.fillStyle='#729cae';c.fillRect(0,floor,400,2);
+ c.fillStyle='#163343';c.fillRect(0,floor+2,400,122-floor);
+ c.strokeStyle='#294c5b';c.lineWidth=1;c.beginPath();
+ for(let x=0;x<400;x+=14){
+   const len=Math.min(122-floor,12,400-x);
+   c.moveTo(x,floor+2);c.lineTo(x+len,floor+2+len)
+ }
+ c.stroke();
+ txt('Mezera '+mm(v.gap_mm),16,144,14,grey);
+ txt(change(v.shift_mm),384,144,17,tone,'right');
+ c.restore()
+}
+function draw(i,r=radius,d=direction){
+ const [a,b]=pairAt(d,r);
+ c.setTransform(2,0,0,2,0,0);c.fillStyle=bg;c.fillRect(0,0,400,310);
+ side(a[i],0,mint,'Původní dno',17.5);
+ c.fillStyle='#33586a';c.fillRect(16,154,368,1);
+ side(b[i],155,gold,'Dno o 30 mm níž',47.5)
+}
+const keys=['shift_mm','water_N','layer_mm_s','min_mm'];
+/*graph.js*/const titles=['Posun (mm)','Síla vody (N)','Proudění (mm/s)','Minimum (mm)'];
+const labels=[
+ 'V čase 5 s blok uvolníme. Modrá čára značí polohu při uvolnění. Kladný posun znamená zvednutí, záporný pokles.',
+ 'Modrá čára značí klidový vztlak 19,87 N, bílá tíhu bloku 23,11 N. Síla nad bílou čárou urychluje volný blok vzhůru.',
+ 'Graf ukazuje kvadratický průměr rychlostí vody pod blokem. Pohyby opačnými směry se tak nevyruší.',
+ 'Graf sleduje nejbližší dvojici v celé nádrži. Vodorovná čára značí dosah odpuzování 9 mm. Částice se mohou přiblížit i víc.'
+];
+function render(){
+ const [a,b]=pairAt(direction,radius).map(s=>s[frame]);
+ draw(frame);
+ const cv=el('chart'),ctx=cv.getContext('2d'),width=cv.clientWidth;
+ cv.width=width*2;cv.height=396;ctx.scale(2,2);
+ graph(ctx,width,198,radius,direction,frame,tab,zoom?240:0);
+ const rows=[
+  [['Mezera',r=>mm(r.gap_mm)],['Posun',r=>change(r.shift_mm)],['Rychlost bloku',r=>frame<=release?'–':speed(r.velocity_mm_s)],
+   ['K hladině',r=>mm(r.cover_mm)],['Pod blokem',r=>r.below_ml+' ml'],['U bloku',r=>r.on_block_ml],['U podlahy',r=>r.on_floor_ml]],
+  [['Síla vody',r=>force(r.water_N)],['Proti vztlaku',r=>force(r.water_N-19.86525)],['Po odečtení tíhy',r=>force(r.water_N-23.11236)],['Zdola',r=>force(r.bottom_N)],
+   ['Shora',r=>force(r.top_N)],['Kontakt',r=>force(r.contact_N)],['Hustota',r=>force(r.density_N)]],
+  [['V mezeře',r=>speed(r.layer_mm_s)],['Svisle',r=>speed(r.vertical_mm_s)],['Ven od středu',r=>speed(r.outward_mm_s)],['Celá nádrž',r=>speed(r.rms_mm_s)]],
+  [['Celá nádrž',r=>mm(r.min_mm)],['V mezeře',r=>mm(r.gap_min_mm)],['Párů pod 8 mm',r=>r.peak_pairs_8],['V mezeře pod 8 mm',r=>r.peak_gap_pairs_8],
+   ['Párů pod 6 mm',r=>r.peak_pairs_6],['Párů pod 1 mm',r=>r.peak_pairs_1]]
+ ][tab];
+ const pair=(k,x,y)=>'<div class="pair"><span>'+k+'</span><b>'+x+'</b><b>'+y+'</b></div>';
+ el('metrics').innerHTML=pair('Dno','Původní','O 30 mm níž')+rows.map(([k,get])=>pair(k,get(a),get(b))).join('');
+ el('time').textContent=fmt(frame/60,2)+' s';
+ el('event').textContent=frame===release?'Uvolnění bloku':frame===0?'Konec příjezdu':frame<release?'Blok držíme na místě':'Volný pohyb';
+ el('measure').textContent=titles[tab]+' · čas (s)';
+ el('hint').textContent=labels[tab];el('zoom').textContent=zoom?'Celých 7 s':'Přiblížit 4–7 s';
+ el('scrub').value=frame
+}
+/*controls.js*/</script></html>

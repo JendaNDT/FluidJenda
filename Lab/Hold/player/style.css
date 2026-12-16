@@ -1,0 +1,28 @@
+*{box-sizing:border-box}html{background:#071821;color:#f0fbff;color-scheme:dark;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0}main{width:min(94%,1060px);margin:clamp(16px,5vh,52px) auto}
+header,.row,nav,.actions,.switch{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small{color:#7fecc4;letter-spacing:.16em;font-size:11px;font-weight:700}
+h1{font-size:clamp(24px,6.6vw,36px);margin:4px 0;letter-spacing:-.04em;line-height:1.15}
+#tag{text-align:right;font-size:13px;color:#accad6}
+button,select{font:inherit;background:#153342;border:1px solid #33586a;border-radius:11px;color:inherit;min-height:44px;padding:4px 10px;cursor:pointer}
+button{flex:1;font-weight:600}button[aria-pressed=true],#play{background:#7fecc4;border-color:#7fecc4;color:#062c29}
+button:active{transform:translateY(1px)}.switch{margin:9px 0}.switch span{width:37%;color:#b4cfdb}
+.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;margin-top:18px}
+figure{margin:15px 0 0;border-radius:18px;overflow:hidden;border:1px solid #345767;background:#102d3d}
+article,section{min-width:0}canvas{display:block;width:100%}
+input{display:block;cursor:pointer;accent-color:#7fecc4;width:100%;margin:1px 0;height:36px}
+.row{margin:10px 0 0;color:#bcd3de;font-size:14px}.row b{color:#f0fbff}
+#chart{height:198px;touch-action:none;cursor:crosshair}
+p,details{color:#b4cfdb;line-height:1.6;font-size:14px}#hint{margin:6px 0 10px}summary{cursor:pointer;font-weight:650;color:#ecf9ff}
+#metrics{border-block:1px solid #33586a;margin:15px 0;padding:0 0 6px}
+#time{color:#ffcb82}#jump{flex:1.2}
+#zoom{flex:none;padding:5px 10px;font-size:13px}
+.pair{display:grid;grid-template-columns:1.3fr 1fr 1fr;font-size:14px;margin:9px 0;align-items:center}
+.pair b{text-align:right;color:#7fecc4}.pair b:last-child{color:#ffcb82}
+@media(max-width:780px){
+main{margin:13px auto 28px;max-width:510px}.layout{display:block;margin-top:14px}section{margin-top:16px}
+small{font-size:10px}#tag{font-size:12px}
+button,select{padding:4px 6px;font-size:14px}.row{margin-top:7px}.switch{font-size:14px;margin:7px 0}
+.pair{font-size:13px}.actions,nav{gap:5px}
+}
+@media(max-width:360px){button,select,.switch{font-size:12px}.pair{font-size:11px}#tag{font-size:10px}}

@@ -544,3 +544,13 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND
     add_test(NAME FluidJenda.Initial.Archive
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Initial/series.py" --audit)
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/hloubka/summary.csv"
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/od-pocatku/summary.csv")
+    add_test(NAME FluidJenda.Depth.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Depth/series.py"
+                --fresh $<TARGET_FILE:GapProbe>)
+    add_test(NAME FluidJenda.Depth.Archive
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Depth/series.py" --audit)
+endif()

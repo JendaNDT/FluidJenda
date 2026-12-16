@@ -44,6 +44,16 @@ def pack_sections(direction, rows, path, extra=(), reset_after=None):
     return result
 
 
+def render_player(template, output, data):
+    """Inline the shared controls, graph and styling for offline playback."""
+    html = template.read_text(encoding='utf-8')
+    for name in ('style.css', 'controls.js', 'format.js', 'graph.js'):
+        content = Path(__file__).with_name('player').joinpath(name).read_text(encoding='utf-8')
+        html = html.replace('/*'+name+'*/', content)
+    output.write_text(html.replace('/*DATA*/', json.dumps(data, separators=(',', ':'))), encoding='utf-8')
+    print(output, output.stat().st_size)
+
+
 if __name__ == '__main__':
     data = {f'{d}{r}': pack(d, r, v) for (d, r), v in audit(runs).items()}
     output = build/'Vydrz.html'

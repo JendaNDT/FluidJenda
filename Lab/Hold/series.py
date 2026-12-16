@@ -25,14 +25,14 @@ def arrival(direction):
     return stages[direction]*gap.pitch+9
 
 
-def inspect(path, direction, radius, frames=None, compare=False):
+def inspect(path, direction, radius, frames=None, compare=False, *, layers=0):
     first = arrival(direction)
     if frames is None:
         frames = first+end
-    rows = gap.read(path, frames, stop_stage=stages[direction], release_frame=first+release)
+    rows = gap.read(path, frames, stop_stage=stages[direction], release_frame=first+release, layers=layers)
     for i, r in enumerate(rows):
         if first <= i <= first+release:
-            gap.near(r['gap_mm'], 17.5)
+            gap.near(r['gap_mm'], 17.5+10*layers)
             gap.near(r['velocity_mm_s'], 0)
         for k in ('lower_ml', 'upper_ml', 'on_block_ml', 'on_floor_ml', 'below_ml'):
             assert 0 <= r[k] <= r['below_ml'] and r[k].is_integer(), (path, i, k)
@@ -43,7 +43,9 @@ def inspect(path, direction, radius, frames=None, compare=False):
         assert r['layer_mm_s']**2*r['below_ml'] <= r['rms_mm_s']**2*r['total_ml']+1e-6
         if r['gap_mm'] > 2*max(4.8, radius/10)+1e-6:
             assert r['on_floor_ml'] <= r['lower_ml'] and r['on_block_ml'] <= r['upper_ml']
-    assert rows[0]['lower_ml'] == rows[0]['upper_ml'] == 225
+    # A centre exactly on the midplane belongs to the upper half.
+    assert rows[0]['lower_ml'] == 225*((2+layers)//2)
+    assert rows[0]['upper_ml'] == 225*((3+layers)//2)
     if compare:
         # The last 27 stationary frames of v35 are the first 0.45 s of this hold.
         old = gap.archive/f'gap-{radius}.csv'
