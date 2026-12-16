@@ -86,6 +86,7 @@ bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParti
     state=std::move(particles);
     ResizeWork();
     elapsed=0;
+    upward=upwardDensity=0;
     impulse=angularImpulse=densityImpulse={};
     return true;
 }
@@ -206,14 +207,17 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
     if (nx==0 || !(dt>0 && dt<=.1 && elapsed+dt>elapsed)) return false;
     if (state.empty()) {
         impulse=angularImpulse=densityImpulse={};
+        upward=upwardDensity=0;
         elapsed+=dt;
         return true;
     }
     const double d=cfg.spacing;
     if (boundary) wallPush.resize(state.size());
     Point3 reaction,moment,density;
+    double positive=0, positiveDensity=0;
     const auto apply=[&](Point3 position,Point3 correction) {
         reaction=reaction+correction;
+        positive+=std::max(0.,correction.z);
         moment=moment+cross(position-cfg.lower,correction);
     };
     const auto project=[&](Point3& p){
@@ -264,6 +268,7 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
                 const Point3 delta=wallPush[i]*work[i].multiplier;
                 work[i].offset=work[i].offset+delta;
                 density=density+delta*(-d);
+                positiveDensity+=std::max(0.,delta.z*(-d));
                 apply(next[i].position,delta*(-d));
             }
             if (work[i].offset.SquaredLength()>.25) return false;
@@ -301,6 +306,10 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
     const auto rotation=moment*(1000.*d*d*d/dt);
     const auto support=density*(1000.*d*d*d/dt);
     if (!finite3(result) || !finite3(rotation) || !finite3(support)) return false;
+    const double scale=1000.*d*d*d/dt;
+    if (!std::isfinite(positive*scale) || !std::isfinite(positiveDensity*scale)) return false;
+    upward=positive*scale;
+    upwardDensity=positiveDensity*scale;
     densityImpulse=support;
     impulse=result;
     angularImpulse=rotation;

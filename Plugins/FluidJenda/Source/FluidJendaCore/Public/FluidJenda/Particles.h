@@ -86,6 +86,11 @@ public:
     // Part of BoundaryImpulse from boundary density support. The remainder
     // is the reaction from projecting particle centres out of solid material.
     Point3 BoundaryDensityImpulse() const { return densityImpulse; }
+    // Sum of positive vertical contributions on the boundary, before
+    // cancellation with downward impulses. For a level solid box these
+    // come from the underside (including rounded contact at its edges).
+    double UpwardImpulse() const { return upward; }
+    double UpwardDensityImpulse() const { return upwardDensity; }
     // Integrated torque on the optional boundary, about a world-space
     // reference, in N m s. Includes the distribution of contact forces.
     Point3 BoundaryAngularImpulse(Point3 reference) const;
@@ -114,6 +119,7 @@ private:
     bool Constrain(Point3& centre, const ParticleBoundary* boundary) const;
     bool Neighbours();
     Point3 impulse,angularImpulse,densityImpulse;
+    double upward=0, upwardDensity=0;
     std::vector<Point3> wallPush;
 };
 }

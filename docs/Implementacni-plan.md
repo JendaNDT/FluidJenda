@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Mezera pod ponořeným blokem v35](protokoly/Mezera-v35.md)** · E05 měří 28 zastávek a dvě uvolnění uzavřeného bloku o hmotnosti 2,356 kg. Přebytek síly přetrvává i bez přítoku. Další krok je pětisekundová výdrž při mezeře 17,5 mm po příjezdu z obou směrů a následné uvolnění. Sledovat současně sílu na obou stěnách, korekce kontaktu, rychlosti a rozložení částic.
+
 **[Zaplavování bez postrčení v34](protokoly/Zaplaveni-v34.md)** · E05 prodlužuje obě plnění na 20 s a ověřuje průtok přes okraj, ponořený objem a statickou mez při stejné dávce bez přítoku. V poslední sekundě působí na plášť navíc 6,10 až 6,38 N oproti klidovému odhadu. Další krok je dynamická kontrola s pevnou hmotností bez přítoku. Změřit sílu při různých mezerách pod dnem a oddělit impulsy od stěn, dna a korekcí poloh.
 
 **[Vrstvy pod dnem v33](protokoly/Vrstvy-v33.md)** · E05 měří rozložení částic, kontakt a sílu ve 192 zastávkách a dvou prodloužených pokusech. Při rozteči 10 mm a odstupu 3,8 mm přiteklo při plnění dalších 173 ml bez postrčení. V poslední sekundě nádoba dále klesala. Další krok je prodloužit oba běhy s roztečí 10 mm a přidat kontrolu při stejné hmotnosti bez přítoku. Rozlišit účinek kontaktu, dodatečné hmotnosti a případné reakce pomocného dorazu. Výchozí poloměr kontaktu zůstává 0,48 rozteče.

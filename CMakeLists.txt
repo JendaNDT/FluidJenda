@@ -408,7 +408,7 @@ target_link_libraries(PressureProbe PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
     add_executable(PressureTests Tests/Core/PressureTests.cpp)
     target_link_libraries(PressureTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS Geometry Gradient Reactions Coupling Clearance)
+    foreach(suite IN ITEMS Geometry Gradient Reactions Coupling Clearance Split)
         add_test(NAME FluidJenda.Pressure.${suite} COMMAND PressureTests ${suite})
     endforeach()
     if(Python3_Interpreter_FOUND)
@@ -473,5 +473,18 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         add_test(NAME FluidJenda.Flooding.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Flooding/series.py"
                     --audit --reference $<TARGET_FILE:FloodReference>)
+    endif()
+endif()
+
+add_executable(GapProbe EXCLUDE_FROM_ALL Lab/Gap/Probe.cpp)
+target_link_libraries(GapProbe PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET GapProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Gap.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Gap/series.py"
+                --fresh $<TARGET_FILE:GapProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/mezera/summary.csv")
+        add_test(NAME FluidJenda.Gap.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Gap/series.py" --audit)
     endif()
 endif()

@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v35 · Co drží blok nad dnem?
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.html) · [Výsledky a omezení](docs/protokoly/Mezera-v35.md) · [Vydání v35](https://github.com/JendaNDT/FluidJenda/releases/tag/v35)
+
+Uzavřený blok s pevnou hmotností jsme spustili k podlaze, zvedli a uvolnili. Při mezeře 17,5 mm se síla vody po příjezdu z opačných směrů lišila o 6,20 až 6,77 N. Na konci volného pohybu byla síla asi o 3,25 N vyšší než klidový vztlak. Nové měření odděluje tlak zdola a shora a příspěvky kontaktu a hustoty. Nastavení fyziky se nemění.
+
 ## v34 · Zaplavování bez postrčení
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.html) · [Výsledky a omezení](docs/protokoly/Zaplaveni-v34.md) · [Vydání v34](https://github.com/JendaNDT/FluidJenda/releases/tag/v34)

@@ -90,6 +90,39 @@ void reactions()
         same(water.BoundaryDensityImpulse(),{});
     }
 }
+void split()
+{
+    // Equal and opposite contacts should cancel only in the net impulse.
+    struct Slab final : ParticleBoundary {
+        bool Project(Point3& p,double r) const override {
+            p.z=p.z<.5?std::min(p.z,.45-r):std::max(p.z,.55+r);
+            return true;
+        }
+        WallSample SupportAt(Point3 p,double) const override {
+            return {3.,{0,0,p.z<.5?-1.:1.}};
+        }
+    } slab;
+    ParticleSettings s;s.spacing=.01;s.gravity={};s.iterations=1;
+    ParticleLiquid water;
+    const LiquidParticle a{{.5,.5,.446},{}},b{{.5,.5,.554},{}};
+    for (auto pair:{false,true}) {
+        auto samples=std::vector<LiquidParticle>{a};
+        if (pair) samples.push_back(b);
+        require(water.Reset(s,samples),"reset slab");
+        near(water.UpwardImpulse(),0);near(water.UpwardDensityImpulse(),0);
+        require(water.Step(.001,&slab),"step slab");
+        const auto up=water.UpwardImpulse(),pressure=water.UpwardDensityImpulse();
+        require(pressure>0,"density contribution");
+        near(up-pressure,.0008);
+        near(up,-.001*water.Particles()[0].velocity.z);
+        near(water.BoundaryImpulse().z,pair?0:up);
+        near(water.BoundaryDensityImpulse().z,pair?0:pressure);
+        require(!water.Step(.2,&slab),"reject");
+        near(water.UpwardImpulse(),up);near(water.UpwardDensityImpulse(),pressure);
+        require(water.Step(.0001),"no wall");
+        near(water.UpwardImpulse(),0);near(water.UpwardDensityImpulse(),0);
+    }
+}
 void clearance()
 {
     ParticleLiquid water;
@@ -144,6 +177,7 @@ int main(int argc,char** argv)
     if (name=="Geometry") geometry();
     else if (name=="Gradient") gradient();
     else if (name=="Reactions") reactions();
+    else if (name=="Split") split();
     else if (name=="Clearance") clearance();
     else if (name=="Coupling") coupling();
     else return 2;

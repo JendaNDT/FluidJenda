@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Mezera pod ponořeným blokem
+
+1. Na telefonu si pusť [zpomalené video v35](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.mp4) nebo stáhni [Mezera.html](https://github.com/JendaNDT/FluidJenda/releases/download/v35/Mezera.html) a otevři ho v prohlížeči.
+2. V přehrávači vyber **Síla**. Záznam začíná v čase 3,0 s. Posuň jezdec na 6,6 s a porovnej sílu při stejné mezeře 17,5 mm. Záložka **Tlak** ukazuje, jak na blok působí voda zdola a shora.
+3. Zvol **Uvolnění** a **Přehrát**. Od 8,4 s se blok pohybuje svisle vlastní vahou a působením vody. [Protokol v35](docs/protokoly/Mezera-v35.md) vysvětluje, proč je jeho pomalé klesání podezřelé.
+
 ## Zaplavování bez postrčení
 
 1. Na telefonu si pusť [video v34](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.mp4) nebo stáhni [Zaplaveni.html](https://github.com/JendaNDT/FluidJenda/releases/download/v34/Zaplaveni.html) a otevři ho v prohlížeči.
