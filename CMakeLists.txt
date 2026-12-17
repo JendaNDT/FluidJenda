@@ -667,3 +667,6 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Prepared/series.py" --audit)
     endif()
 endif()
+
+add_executable(ExcursionProbe EXCLUDE_FROM_ALL Lab/Excursion/Probe.cpp)
+target_link_libraries(ExcursionProbe PRIVATE FluidJendaCore)
