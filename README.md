@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v50 · Vliv přípravy vody na vztlak
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.mp4) · [Výsledky a omezení](docs/protokoly/Priprava-v50.md) · [Vydání v50](https://github.com/JendaNDT/FluidJenda/releases/tag/v50)
+
+Jak moc záleží na tom, kdy nastavíme příspěvek stěn k hustotě vody? Při 60 % nastavených už před naplněním nádrže kleslo kolísání síly z 3,880 na 0,003 N. Rozdíl mezi příjezdy shora a zdola přesto dosáhl 3,931 N. Přehrávač ukazuje oba pokusy vedle sebe. Stiskni **Z** pro přiblížení nového měření.
+
 ## v49 · Kalibrace příspěvku stěn
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.mp4) · [Výsledky a omezení](docs/protokoly/Kalibrace-v49.md) · [Vydání v49](https://github.com/JendaNDT/FluidJenda/releases/tag/v49)

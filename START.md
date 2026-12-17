@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Vliv přípravy vody na vztlak na PC
+
+1. Stáhni [Priprava.html](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.mp4) a [graf](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.jpg).
+2. **Mezerníkem** spusť oba grafy. Vlevo se příspěvek stěn přepnul na začátku měření, vpravo zůstal od naplnění nádrže stejný. Zelená kontrola při 50 % se v obou grafech shoduje.
+3. **Z** upraví měřítko pravého grafu. Dalším stiskem se vrátíš ke společné stupnici. **D** ukáže rozdíl mezi příjezdy shora a zdola. **R** přepne odstup částic.
+4. V tabulce je vlevo od šipky původní hodnota, vpravo nová. Interval mění jen tabulku. [Výsledky v50](docs/protokoly/Priprava-v50.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Kalibrace příspěvku stěn na PC
 
 1. Stáhni [Kalibrace.html](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.mp4) a [graf](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.jpg).
