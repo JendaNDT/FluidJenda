@@ -44,6 +44,26 @@ def pack_sections(direction, rows, path, extra=(), reset_after=None, *, last=end
     return result
 
 
+def sections(path, count):
+    # The high bytes of both positive coordinates are below 15. Two 0xff
+    # bytes therefore only appear together at the explicit slice delimiter.
+    pieces = path.read_bytes().split(b'\xff\xff')
+    assert len(pieces)==count+1 and pieces[-1]==b''
+    assert all(p and len(p)%4==0 for p in pieces[:-1])
+    return pieces[:-1]
+
+
+def crop(raw):
+    # 70 mm across the centre of the block, from the floor to z = 80 mm.
+    selected = bytearray()
+    for x,z in struct.iter_unpack('<HH',raw):
+        assert x <= 3300 and z <= 3600
+        if 1300 <= x <= 2000 and z <= 800:
+            selected.extend(struct.pack('<HH',x-1300,z))
+    assert selected
+    return base64.b64encode(selected).decode('ascii')
+
+
 def render_player(template, output, data):
     """Inline the shared controls, graph and styling for offline playback."""
     html = template.read_text(encoding='utf-8')

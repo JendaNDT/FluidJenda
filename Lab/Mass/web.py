@@ -1,30 +1,8 @@
 """Offline dashboard. All three cross sections have the same size and scale."""
-import base64
 from pathlib import Path
 from statistics import fmean
-from struct import iter_unpack, pack
 from series import archive, audit, build, cases, filename, frames, masses, runs, sink
-from Lab.Hold.web import render_player
-
-
-def sections(path, count):
-    # The high bytes of both positive coordinates are below 15. Two 0xff
-    # bytes therefore only appear together at the explicit slice delimiter.
-    pieces = path.read_bytes().split(b'\xff\xff')
-    assert len(pieces)==count+1 and pieces[-1]==b''
-    assert all(p and len(p)%4==0 for p in pieces[:-1])
-    return pieces[:-1]
-
-
-def crop(raw):
-    # 70 mm across the centre of the block, from the floor to z = 80 mm.
-    selected = bytearray()
-    for x,z in iter_unpack('<HH',raw):
-        assert x <= 3300 and z <= 3600
-        if 1300 <= x <= 2000 and z <= 800:
-            selected.extend(pack('<HH',x-1300,z))
-    assert selected
-    return base64.b64encode(selected).decode('ascii')
+from Lab.Hold.web import crop, render_player, sections
 
 
 def trace(rows, images, held):

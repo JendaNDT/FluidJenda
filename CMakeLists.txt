@@ -580,3 +580,15 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Mass/series.py" --audit)
     endif()
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Return.Path
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Return/test_return.py")
+    add_test(NAME FluidJenda.Return.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Return/test_return.py"
+                --fresh $<TARGET_FILE:GapProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/navrat/overview.csv")
+        add_test(NAME FluidJenda.Return.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Return/series.py" --audit)
+    endif()
+endif()

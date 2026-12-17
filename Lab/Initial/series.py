@@ -40,8 +40,8 @@ def inspect(folder, d, r, s, frames=None):
     return rows
 
 
-def check_spacing(rows, s):
-    for i, row in enumerate(rows):
+def check_spacing(rows, s, *, first_frame=0):
+    for i, row in enumerate(rows, first_frame):
         assert row['range_mm'] == s
         assert row['steps'] == (8 if i else 0) and row['retries'] == 0
         assert 0 < row['min_mm'] <= row['gap_min_mm'] <= 10

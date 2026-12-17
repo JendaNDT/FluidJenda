@@ -30,13 +30,38 @@ def target(stage):
     return 20 if not stage else 10+2.5*abs(stage-7)
 
 
+def check_frame(r, layers):
+    z = r['gap_mm']
+    waterline = 140+10*layers
+    near(r['total_ml'], 10449+33*27*layers)
+    assert 9.6 <= z < 50+10*layers and 0 < r['central_ml'] <= r['below_ml']
+    assert r['above_ml'] > 0 and r['far_ml'] > 0
+    assert r['far_ml']+r['below_ml']+r['above_ml'] <= r['total_ml']
+    assert r['rms_mm_s'] >= 0 and r['retries'] >= 0
+    near(r['bottom_N']-r['top_N'], r['water_N'])
+    for side in ('bottom', 'top'):
+        total, density = r[side+'_N'], r[side+'_density_N']
+        assert 0 <= density <= total+1e-7
+        r[side+'_contact_N'] = total-density
+        r[side+'_Pa'] = total/area
+    r['density_N'] = r['bottom_density_N']-r['top_density_N']
+    r['contact_N'] = r['bottom_contact_N']-r['top_contact_N']
+    near(r['density_N']+r['contact_N'], r['water_N'])
+    r['error_N'] = r['water_N']-buoyancy
+    # Both faces move with the nominal waterline when adding full layers.
+    r['bottom_error_N'] = r['bottom_N']-9.81*(waterline-z)*area
+    r['top_error_N'] = r['top_N']-9.81*(waterline-90-z)*area
+    near(r['bottom_error_N']-r['top_error_N'], r['error_N'])
+    r['central_error_ml'] = r['central_ml']-10*z
+    r['far_mm'] = r['far_ml']/45
+
+
 def read(path, frames, *, stop_stage=None, release_frame=release, layers=0, mass_kg=mass):
     """Check both the original sweep and an optional extended stop."""
     with path.open(encoding='ascii') as f:
         rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
     assert len(rows) == frames+1
     lift = 10*layers  # mm, measured from the new floor
-    waterline = 140+lift
     v = 0.
     for i, r in enumerate(rows):
         assert all(math.isfinite(x) for x in r.values()), i
@@ -53,30 +78,10 @@ def read(path, frames, *, stop_stage=None, release_frame=release, layers=0, mass
             # Dynamics from the independently integrated net water impulse.
             v += (r['water_N']-mass_kg*9.81)*1000/(mass_kg*60)
         near(r['velocity_mm_s'], v)
-        near(r['total_ml'], 10449+33*27*layers)
-        assert 9.6 <= z < 50+lift and 0 < r['central_ml'] <= r['below_ml']
-        assert r['above_ml'] > 0 and r['far_ml'] > 0
-        assert r['far_ml']+r['below_ml']+r['above_ml'] <= r['total_ml']
-        assert r['rms_mm_s'] >= 0 and r['retries'] >= 0
-        near(r['bottom_N']-r['top_N'], r['water_N'])
-        for side in ('bottom', 'top'):
-            total, density = r[side+'_N'], r[side+'_density_N']
-            assert 0 <= density <= total+1e-7
-            r[side+'_contact_N'] = total-density
-            r[side+'_Pa'] = total/area
-        r['density_N'] = r['bottom_density_N']-r['top_density_N']
-        r['contact_N'] = r['bottom_contact_N']-r['top_contact_N']
-        near(r['density_N']+r['contact_N'], r['water_N'])
-        r['error_N'] = r['water_N']-buoyancy
-        # Both faces move with the nominal waterline when adding full layers.
-        r['bottom_error_N'] = r['bottom_N']-9.81*(waterline-z)*area
-        r['top_error_N'] = r['top_N']-9.81*(waterline-90-z)*area
-        near(r['bottom_error_N']-r['top_error_N'], r['error_N'])
-        r['central_error_ml'] = r['central_ml']-10*z
-        r['far_mm'] = r['far_ml']/45
+        check_frame(r, layers)
     first = rows[0]
     for k, x in dict(below_ml=450+225*layers, above_ml=675, central_ml=200+100*layers,
-                     far_mm=waterline, water_N=0).items():
+                     far_mm=140+lift, water_N=0).items():
         near(first[k], x)
     return rows
 

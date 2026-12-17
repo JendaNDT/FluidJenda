@@ -1,5 +1,21 @@
 # FluidJenda · První spuštění
 
+## Návrat do stejné hloubky na PC
+
+1. Stáhni [Navrat.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.html). Ve složce Stažené soubory ho otevři dvojklikem v Edge nebo Chromu. Přehrávač má všechna data uvnitř a funguje offline. K dispozici je i [42sekundové video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.mp4) a [přehled výsledků](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.jpg).
+2. Vlevo jsou tři řezy pod blokem, vpravo společný graf. Stiskni **2** a **mezerník**. Desetkrát zpomaleně uvidíš vychýlení nahoru a dolů a návrat na stejné místo. Blok vlevo zůstává při přípravě na místě.
+3. Klávesou **4** zvol volný pohyb a stiskni **R**. V grafu teď vidíš rozdíly proti kontrole. Přepínej mezi odstupy **4,8 mm** a **3,8 mm**. Kliknutím do grafu nebo tažením myší vybereš čas. V části **Prvních 16,67 ms** můžeš samostatně projít všech osm kroků prvního volného snímku.
+4. [Protokol a omezení v43](docs/protokoly/Navrat-v43.md) popisují výpočet mimo Unreal Engine. Pro spuštění samostatné ukázky Údolí v UE použij [postup pro Windows a UE 5](#nový-počítač-s-windows-a-ue-5).
+
+| Klávesa v přehrávači | Činnost |
+|---|---|
+| Mezerník | Přehrát nebo pozastavit |
+| ← / → | O jeden snímek zpět nebo vpřed |
+| Shift + ← / → | O sekundu zpět nebo vpřed v rámci vybraného úseku |
+| Home / End | Začátek nebo konec úseku |
+| 1 / 2 / 3 / 4 | Celý pokus / vychýlení / držení / volný pohyb |
+| U / R | Přejít na uvolnění / přepnout rozdíl proti kontrole |
+
 ## Tři hmotnosti pod vodou
 
 1. Na telefonu si pusť [video v42](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.mp4) nebo otevři [přehled všech 12 výsledků](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.jpg). Pro ovládání záznamu si stáhni [Hmotnost.html](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.html) a otevři ho v prohlížeči.

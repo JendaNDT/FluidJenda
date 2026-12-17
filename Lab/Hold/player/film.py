@@ -1,4 +1,4 @@
-"""Encode portrait videos directly from the measured player frames."""
+"""Encode videos directly from the measured player frames."""
 import base64
 import shutil
 import subprocess

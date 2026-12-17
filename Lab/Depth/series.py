@@ -28,20 +28,24 @@ def source(folder, d, r, lift):
     return initial.archive/initial.filename(d, r, 9)
 
 
+def check_cover(row, lift):
+    # Volume-derived surface elevation (mm). The side band is an
+    # independent estimate which can fluctuate with the local flow.
+    surface = (row['total_ml']+2025)/89.1
+    gap.near(surface, 140+lift)
+    row['cover_mm'] = surface-row['gap_mm']-90
+    row['side_cover_mm'] = row['far_mm']-row['gap_mm']-90
+    assert row['side_cover_mm'] > 0
+    row['shift_mm'] = row['gap_mm']-(17.5+lift)
+    gap.near(row['top_N']-row['top_error_N'], 9.81*gap.area*row['cover_mm'])
+
+
 def inspect(path, d, r, lift, frames=None, *, mass_kg=gap.mass):
     assert lift in depths
     rows = hold.inspect(path, d, r, frames, layers=lift//10, mass_kg=mass_kg)
     initial.check_spacing(rows, 9)
     for row in rows:
-        # Volume-derived surface elevation (mm). The side band is an
-        # independent estimate which can fluctuate with the local flow.
-        surface = (row['total_ml']+2025)/89.1
-        gap.near(surface, 140+lift)
-        row['cover_mm'] = surface-row['gap_mm']-90
-        row['side_cover_mm'] = row['far_mm']-row['gap_mm']-90
-        assert row['side_cover_mm'] > 0
-        row['shift_mm'] = row['gap_mm']-(17.5+lift)
-        gap.near(row['top_N']-row['top_error_N'], 9.81*gap.area*row['cover_mm'])
+        check_cover(row, lift)
     return rows
 
 

@@ -1,4 +1,5 @@
 #include "Block.h"
+#include "../Return/Excursion.h"
 #include "../Hold/Layer.h"
 #include "../Range/Spacing.h"
 #include <charconv>
@@ -42,13 +43,15 @@ struct ReleaseState {
 };
 
 int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false,int range=0,
-         int layers=0,int freeFrames=120,ReleaseState* held=nullptr,int grams=0) {
+         int layers=0,int freeFrames=120,ReleaseState* held=nullptr,int grams=0,
+         const ReturnLab::Excursion* excursion=nullptr) {
     // Floor at z=0. Translate the solid and waterline together, filling
     // the space below with complete 10 mm layers of water.
     const double lift=layers*.01;
     const int arrival=holdStage*pitch+travel;
     if (grams && (!held || grams<0)) return 2;
-    const int release=grams?held->frame:(holdStage?arrival+300:last);
+    const int start=grams?held->frame:0;
+    const int release=grams?start+(excursion?excursion->releaseDelay():0):(holdStage?arrival+300:last);
     if ((radius!=48 && radius!=38) || frames<1 || frames>release+freeFrames) return 2;
     ParticleLiquid water;
     Block box;
@@ -73,7 +76,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
         impulses<<"step,dt_s,gap_mm,bottom_Ns,top_Ns,water_Ns,velocity_mm_s\n"
                 <<std::setprecision(std::numeric_limits<double>::max_digits10);
     }
-    for (int f=grams?release+1:0;f<=frames;++f) {
+    for (int f=grams?start+1:0;f<=frames;++f) {
         const int stage=holdStage && f>=arrival?holdStage:(f?(f-1)/pitch:0);
         double force=0,up=0,density=0,upDensity=0;
         int retries=0,steps=0;
@@ -84,7 +87,9 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
         while (f/60.-water.Time()>1.e-12) {
             double dt=std::min(1./480,f/60.-water.Time()),z;
             for (;;) {
-                z=f>release?gap+v*dt:height((water.Time()+dt)*60,stage)+lift;
+                if (f>release) z=gap+v*dt;
+                else if (excursion) z=held->gap+excursion->position((water.Time()+dt)*60-start);
+                else z=height((water.Time()+dt)*60,stage)+lift;
                 if (z<.0096 || z>=.05+lift || !box.place(z,massKg)) return 4;
                 if (std::abs(z-gap)<=water.ContactRadius() && water.Step(dt,&box)) break;
                 if ((dt*=.5)<1.e-6) return 5;
@@ -135,19 +140,20 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
             if (r>.105) ++far;
             rms+=a.velocity.SquaredLength();
         }
-        out<<f<<','<<stage<<','<<1000*gap<<','<<1000*v<<','<<60*up<<','<<60*(up-force)
+        const double speed=excursion && f<=release?excursion->velocity(f-start):v;
+        out<<f<<','<<stage<<','<<1000*gap<<','<<1000*speed<<','<<60*up<<','<<60*(up-force)
            <<','<<60*upDensity<<','<<60*(upDensity-density)<<','<<60*force<<','<<below<<','
            <<central<<','<<above<<','<<far<<','<<1000*std::sqrt(rms/water.Particles().size())
            <<','<<water.Volume()*1.e6<<','<<retries;
         if (holdStage) {
             if (!below) return 8;
             layer.write(out);
-            if (f>=arrival) Dwell::section(view,water);
+            if (f>=arrival || excursion) Dwell::section(view,water);
         } else if (f%2==0) slice(view,water,water.Particles().size());
         if (range) out<<','<<range<<','<<steps<<','<<closest<<','<<under
                       <<','<<pairs8<<','<<under8<<','<<pairs6<<','<<pairs1;
         out<<'\n';
-        if (f%pitch==0 || f==frames) {
+        if (f%pitch==0 || f==frames || (excursion && (f==start+excursion->leg || f==start+2*excursion->leg || f==release || f==release+1))) {
             out.flush();
             std::cout<<path<<" frame "<<f<<" gap "<<gap*1000<<" force "<<60*force<<std::endl;
         }
@@ -177,7 +183,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
 }
 int main(int argc,char** argv) {
     const std::string trial=argc>=5?argv[4]:"";
-    if (trial=="depth" || trial=="initial" || trial=="sink" || trial=="mass") {
+    if (trial=="depth" || trial=="initial" || trial=="sink" || trial=="mass" || trial=="return") {
         if (argc!=6 && argc!=7) return 2;
         const std::string mode=argv[3],value=argv[5];
         const int stage=mode=="down"?4:mode=="up"?10:0;
@@ -186,6 +192,35 @@ int main(int argc,char** argv) {
             const auto result=std::from_chars(text.data(),end,n);
             return result.ec==std::errc{} && result.ptr==end;
         };
+        if (trial=="return") {
+            int radius=0;
+            const bool quick=mode=="lattice";
+            if (argc!=6 || value!="30" || (!quick && mode!="down") ||
+                !number(argv[2],radius) || (radius!=38 && radius!=48)) return 2;
+            ReleaseState held;
+            const std::string base=argv[1];
+            if (quick) {
+                if (!tank(held.water,radius,9,3)) return 3;
+                held.gap=target(0)+.03;
+            } else {
+                const int start=stage*pitch+travel+300;
+                const int result=scan(base+".csv",radius,start,stage,false,9,3,600,&held);
+                if (result) return result;
+                // Replay one neutral frame from the common state for the v42 check.
+                const int check=scan(base+"-check.csv",radius,start+1,stage,false,9,3,600,&held,2025);
+                if (check) return check;
+            }
+            for (int sign:{0,1,-1}) {
+                ReturnLab::Excursion motion{sign};
+                if (quick) { motion.leg=2; motion.wait=1; }
+                const int stop=held.frame+motion.releaseDelay()+(quick?1:600);
+                const std::string name=sign==0?"still":sign>0?"rise":"dip";
+                const int result=scan(base+"-"+name+".csv",radius,stop,4,false,9,3,600,
+                                      &held,2025,&motion);
+                if (result) return result;
+            }
+            return 0;
+        }
         if (trial=="mass") {
             int radius=0,n=600;
             if (value!="30" || !number(argv[2],radius) || (radius!=38 && radius!=48) ||

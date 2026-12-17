@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v43 · Návrat do stejné hloubky
+
+[Interaktivní měření pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.html) · [Video na šířku](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.mp4) · [Výsledky a omezení](docs/protokoly/Navrat-v43.md) · [Vydání v43](https://github.com/JendaNDT/FluidJenda/releases/tag/v43)
+
+V každé trojici začíná neutrální blok ve stejné vodě. Zůstane na místě, nebo se vychýlí o 2,5 mm nahoru či dolů a vrátí se. Pět sekund ho držíme a pak ho uvolníme. Po vychýlení nahoru a návratu vystoupal blok za deset sekund o 0,535 mm. Po vychýlení dolů a návratu o 0,166 mm klesl. Obojí platí pro odstup částic 3,8 mm. Přehrávač pro PC zobrazuje řezy a graf vedle sebe. Klávesou **R** odečteš průběh bez vychýlení.
+
 ## v42 · Tři hmotnosti pod vodou
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.html) · [Výsledky a omezení](docs/protokoly/Hmotnost-v42.md) · [Vydání v42](https://github.com/JendaNDT/FluidJenda/releases/tag/v42)

@@ -25,6 +25,18 @@ def arrival(direction):
     return stages[direction]*gap.pitch+9
 
 
+def check_layer(r, radius):
+    for k in ('lower_ml', 'upper_ml', 'on_block_ml', 'on_floor_ml', 'below_ml'):
+        assert 0 <= r[k] <= r['below_ml'] and r[k].is_integer(), (r['frame'], k)
+    assert r['lower_ml']+r['upper_ml'] == r['below_ml']
+    assert r['on_block_ml']+r['on_floor_ml'] <= r['below_ml']
+    assert 0 <= r['vertical_mm_s'] <= r['layer_mm_s']+1e-8
+    assert abs(r['outward_mm_s']) <= r['layer_mm_s']+1e-8
+    assert r['layer_mm_s']**2*r['below_ml'] <= r['rms_mm_s']**2*r['total_ml']+1e-6
+    if r['gap_mm'] > 2*max(4.8, radius/10)+1e-6:
+        assert r['on_floor_ml'] <= r['lower_ml'] and r['on_block_ml'] <= r['upper_ml']
+
+
 def inspect(path, direction, radius, frames=None, compare=False, *, layers=0, mass_kg=gap.mass):
     first = arrival(direction)
     if frames is None:
@@ -35,15 +47,7 @@ def inspect(path, direction, radius, frames=None, compare=False, *, layers=0, ma
         if first <= i <= first+release:
             gap.near(r['gap_mm'], 17.5+10*layers)
             gap.near(r['velocity_mm_s'], 0)
-        for k in ('lower_ml', 'upper_ml', 'on_block_ml', 'on_floor_ml', 'below_ml'):
-            assert 0 <= r[k] <= r['below_ml'] and r[k].is_integer(), (path, i, k)
-        assert r['lower_ml']+r['upper_ml'] == r['below_ml']
-        assert r['on_block_ml']+r['on_floor_ml'] <= r['below_ml']
-        assert 0 <= r['vertical_mm_s'] <= r['layer_mm_s']+1e-8
-        assert abs(r['outward_mm_s']) <= r['layer_mm_s']+1e-8
-        assert r['layer_mm_s']**2*r['below_ml'] <= r['rms_mm_s']**2*r['total_ml']+1e-6
-        if r['gap_mm'] > 2*max(4.8, radius/10)+1e-6:
-            assert r['on_floor_ml'] <= r['lower_ml'] and r['on_block_ml'] <= r['upper_ml']
+        check_layer(r, radius)
     # A centre exactly on the midplane belongs to the upper half.
     assert rows[0]['lower_ml'] == 225*((2+layers)//2)
     assert rows[0]['upper_ml'] == 225*((3+layers)//2)
