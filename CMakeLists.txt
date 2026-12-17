@@ -624,3 +624,13 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Gravity/series.py" --audit)
     endif()
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Pairing.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Pairing/test_pairing.py"
+                $<TARGET_FILE:GapProbe> $<TARGET_FILE:GravityProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/dvojice/impulses.csv")
+        add_test(NAME FluidJenda.Pairing.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Pairing/series.py" --audit)
+    endif()
+endif()

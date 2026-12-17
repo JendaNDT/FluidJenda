@@ -137,16 +137,19 @@ def collect(exe,folder):
         write(runs/(name+'.csv'),['direction','radius_mm']+header+labels,data)
 
 
-def audit(folder):
-    _,steps = velocity.load(velocity.archive)
+def measurements(folder):
     def grouped(name,labels):
         data = {key:[] for key in cases}
         for row in read(folder/(name+'.csv'),['direction','radius_mm']+header+labels):
             key = row.pop('direction'),row.pop('radius_mm')*10
             data[key].append(row)
         return data
-    impulses = grouped('impulses',fields)
-    cells = grouped('contacts',grid)
+    return grouped('impulses',fields), grouped('contacts',grid)
+
+
+def audit(folder):
+    _,steps = velocity.load(velocity.archive)
+    impulses,cells = measurements(folder)
     for d,r in cases:
         verify(impulses[d,r],cells[d,r],steps[d,r,'zero'][0])
     # Magnitudes on the two faces are positive. Net impulse is signed.

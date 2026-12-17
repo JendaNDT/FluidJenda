@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v47 · Vliv odpuzování dvojic částic
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.mp4) · [Výsledky a omezení](docs/protokoly/Dvojice-v47.md) · [Vydání v47](https://github.com/JendaNDT/FluidJenda/releases/tag/v47)
+
+Vypnutí odpuzování na jediný krok zmenšilo rozdíl mezi příjezdy při běžné gravitaci o 6,7 až 7,1 %. Průměrná absolutní odchylka od klidového vztlaku ale vzrostla z 1,975 na 2,304 N. Výchozí nastavení ponecháváme. V přehrávači přepínej příjezd šipkami nahoru a dolů. Bílá čára v grafu ukazuje teoretický vztlak v klidné vodě.
+
 ## v46 · Síly na ponořený blok
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.mp4) · [Výsledky a omezení](docs/protokoly/Gravitace-v46.md) · [Vydání v46](https://github.com/JendaNDT/FluidJenda/releases/tag/v46)

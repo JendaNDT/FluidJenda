@@ -92,7 +92,7 @@ bool write(std::ostream& out,std::ostream& map,int gravity,int pass,
     return out && map;
 }
 
-int run(const char* path,const std::string& base,bool quick) {
+int run(const char* path,const std::string& base,bool quick,bool noPairs) {
     State state;
     if (!state.load(path,quick)) return 3;
     auto settings=blockSettings(state.radius);
@@ -103,6 +103,10 @@ int run(const char* path,const std::string& base,bool quick) {
     const auto actual=read(reference);
     for (int k=0;k<4;++k)
         if (!close(actual[k],state.reference[k])) return 5;
+
+    // Change only the short-range pair correction after validating the
+    // unmodified checkpoint. The density solve and wall projection stay on.
+    if (noPairs) settings.separation.strength=0;
 
     std::ofstream out(base+".csv"),map(base+"-map.csv");
     out<<std::setprecision(std::numeric_limits<double>::max_digits10)
@@ -142,6 +146,9 @@ int run(const char* path,const std::string& base,bool quick) {
 }
 }
 int main(int argc,char** argv) {
-    if (argc!=3 && !(argc==4 && std::string(argv[3])=="lattice")) return 2;
-    return run(argv[1],argv[2],argc==4);
+    const bool quick=argc>=4 && std::string(argv[3])=="lattice";
+    const int next=quick?4:3;
+    const bool noPairs=argc==next+1 && std::string(argv[next])=="no-pairs";
+    if (argc!=next && !noPairs) return 2;
+    return run(argv[1],argv[2],quick,noPairs);
 }

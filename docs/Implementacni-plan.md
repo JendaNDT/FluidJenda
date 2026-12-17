@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Vliv odpuzování dvojic částic v47](protokoly/Dvojice-v47.md)** · E05 porovnává čtyři stavy v46 s odpuzováním i bez něj. Vypnutí odpuzování na jediný krok zmenšilo rozdíl mezi příjezdy při běžné gravitaci o 6,7 až 7,1 %. Průměrná absolutní odchylka od klidového vztlaku ale vzrostla z 1,975 na 2,304 N. Výchozí nastavení ponecháváme. Dále ověřit, jak se změní reakce spodní stěny po vypnutí příspěvku bloku k výpočtu hustoty při zachované kolizi.
+
 **[Síly na ponořený blok v46](protokoly/Gravitace-v46.md)** · E05 měří jeden krok s pevně drženým blokem a nulovými počátečními rychlostmi vody. Po příjezdu zdola působila voda na blok slaběji směrem vzhůru. Při odstupu 4,8 mm byl rozdíl impulsů 8,184 mN·s s gravitací a 6,736 mN·s bez ní. Při odstupu 3,8 mm jsme naměřili 8,276 a 7,111 mN·s. Největší rozdíl je v přímém kontaktu vody se spodní stěnou. Dále zopakovat stejný krok s vypnutým odpuzováním blízkých dvojic částic a sledovat, jak se změní spodní kontakt.
 
 **[Vliv počáteční rychlosti vody v45](protokoly/Rychlosti-v45.md)** · E05 porovnává čtyři dvojice se stejnými polohami částic. Samotná rychlost vody při uvolnění bloku nevysvětluje rozdíl mezi příjezdy shora a zdola. Po deseti sekundách se jejich konečné polohy i po zásahu lišily o 3,144 mm při odstupu 4,8 mm a o 3,445 mm při odstupu 3,8 mm. Dalším krokem je po vynulování rychlostí udržet blok jeden krok pevně a rozložit síly na obě stěny v pokusu s gravitací vody a bez ní.

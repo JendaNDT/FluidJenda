@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Vliv odpuzování dvojic částic na PC
+
+1. Stáhni [Dvojice.html](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.mp4) a [graf sil](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.jpg).
+2. Vyber **4,8 mm** a **Shora**. V grafu vlevo dole porovnej zelený a oranžový pruh s bílou čárou klidového vztlaku. Stiskni **↓** pro příjezd zdola. Vpravo jsme na jediný krok vypnuli odpuzování částic.
+3. **R** přepne odstup částic a **G** gravitaci. **Mezerník** přehraje jednotlivé korekce. Najeď myší na mapu pro porovnání stejného políčka v obou kopiích. [Výsledky v47](docs/protokoly/Dvojice-v47.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Síly na ponořený blok na PC
 
 1. Stáhni [Gravitace.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je také [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.mp4) a [přehled impulsů](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.jpg).
