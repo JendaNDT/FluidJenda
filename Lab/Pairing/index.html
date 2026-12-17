@@ -2,7 +2,7 @@
 <html lang="cs">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluidJenda 47 · Odpuzování dvojic částic</title>
+<title>FluidJenda __VERSION__ · __TITLE__</title>
 <style>
 :root{color-scheme:dark;--bg:#061821;--panel:#0c2634;--line:#224556;--muted:#aac7d5;--fg:#f0f8fc;--on:#70e7c1;--off:#ffc373}
 *{box-sizing:border-box}
@@ -89,11 +89,16 @@ details p{margin-top:8px}
 .film canvas{width:224px}
 .film footer,.film details,.film #play,.film #cell{display:none}
 .film #caption{display:block;font-size:23px;text-align:center;color:var(--fg);margin-top:14px}
+#pairs{min-width:170px}
+#pairs[aria-pressed=true]{background:#183c4d;border-color:var(--on);color:var(--on)}
+#pairs[aria-pressed=false]{border-color:var(--off);color:var(--off)}
+#cell b{color:var(--off)}
+@media(max-width:1180px){nav:has(#pairs) #phase{display:none}}
 </style>
 <main>
 <header>
-<div><div class="id">FLUIDJENDA &nbsp; / &nbsp; 47 &nbsp; &nbsp; VZTLAK</div>
-<h1>Odpuzování dvojic částic</h1>
+<div><div class="id">FLUIDJENDA &nbsp; / &nbsp; __VERSION__ &nbsp; &nbsp; VZTLAK</div>
+<h1>__TITLE__</h1>
 <p>Pevný blok · voda začíná v klidu · krok 2,083&nbsp;ms</p></div>
 <div class="controls">
 <fieldset><legend>Odstup od bloku</legend><button data-r="48">4,8 mm</button><button data-r="38">3,8 mm</button></fieldset>
@@ -105,7 +110,7 @@ details p{margin-top:8px}
 <div class="stage"><span>Fáze výpočtu</span>
 <button data-i="0">Před korekcí</button><button data-i="1">1</button><button data-i="2">2</button><button data-i="3">3</button><button data-i="4">4</button>
 <button id="play">Přehrát</button></div>
-<div id="phase"></div><div class="controls"><button data-u="1">Síla</button><button data-u="0">Impuls</button></div>
+<div id="phase"></div>__TOGGLE__<div class="controls"><button data-u="1">Síla</button><button data-u="0">Impuls</button></div>
 </nav>
 <div class="pair"></div>
 <div class="legend"><span>Kontakt na ploše 10 × 10 mm</span> 0 <span id="ramp"></span><span id="peak"></span><span id="cell">Najeď myší na mapu pro porovnání políčka v obou pokusech.</span></div>
@@ -116,26 +121,28 @@ details p{margin-top:8px}
 <thead><tr><th>Příjezd</th><th>Zapnuto</th><th>Vypnuto</th><th>Změna</th></tr></thead>
 <tbody></tbody><tfoot></tfoot></table></section>
 </div>
-<footer><span>Mezerník přehraje fáze &nbsp; · &nbsp; ← → fáze &nbsp; · &nbsp; ↑ ↓ příjezd &nbsp; · &nbsp; R odstup &nbsp; · &nbsp; G gravitace</span><span>Výpočet na CPU mimo Unreal Engine</span></footer>
+<footer><span>Mezerník přehraje fáze &nbsp; · &nbsp; ← → fáze &nbsp; · &nbsp; ↑ ↓ příjezd &nbsp; · &nbsp; R odstup &nbsp; · &nbsp; G gravitace__SHORTCUT__</span><span>Výpočet na CPU mimo Unreal Engine</span></footer>
 <p id="caption"></p>
 <details><summary>Jak číst měření</summary>
-<p>Porovnáváme dva výpočty ze stejných poloh částic. Pouze vpravo jsme na jediný krok vypnuli odpuzování dvojic bližších než 9 mm. Obě větve dál upravují hustotu a brání průchodu vody stěnami. Gravitaci lze na tento krok vypnout v obou větvích současně.</p>
+<p>__INTRO__</p>
 <p>Fáze 0 ukazuje kontakt po předpovědi polohy. Fáze 1 až 4 sčítají postupné korekce uvnitř stejného kroku. Dělením impulsu délkou celého kroku dostaneme po fázi 4 průměrnou sílu vody na blok. Dříve jde o průběžný příspěvek k této síle. Tíha bloku a reakce držáku se do výsledku nepočítají.</p>
 <p>Mapy představují svislou složku přímého kontaktu. Obě stěny vidíš shora, krajní políčka zahrnují zaoblené hrany. Pomocí Tab a šipek můžeš vybrat políčko. Tabulka přičítá reakci na korekci hustoty. Spodní stěna přispívá vzhůru a horní dolů.</p>
 <p>Změna znamená vypnuto minus zapnuto. Rozdíl mezi příjezdy udává absolutní velikost jejich rozdílu. Bílá čára značí teoretický vztlak v klidné vodě při běžné gravitaci. Po vypnutí gravitace na jediný krok voda zůstává rozložená podle předchozího pohybu.</p>
 </details>
 </main>
 <script>
-const data=__DATA__;
+const measurements=__DATA__;
 const el=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const fmt=(x,n=3)=>(Math.abs(x)<0.5*10**(-n)?0:x).toFixed(n).replace('.',',').replace('-','−');
 const sign=x=>(x>=0.0005?'+':'')+fmt(x);
 const options=['on','off'],names=['Zapnuto','Vypnuto'],faces=['Spodní stěna ↑','Horní stěna ↓'];
+const pairing=el('#pairs'),subject='__SUBJECT__';
+let pairs=true,data=pairing?measurements.pairs:measurements;
 let r=38,d='up',g=1,i=4,u=1,timer=null,pick=null;
 const row=(b,route=d,phase=i)=>data[[b,r,g,route,phase].join('-')];
 const scale=()=>u?0.48:1,unit=()=>u?'N':'mN·s',small=()=>u?'mN':'µN·s';
 const values=(route,phase)=>options.map(b=>row(b,route,phase).net*scale());
-const peak=50*Math.ceil(Math.max(...Object.values(data).map(t=>Math.max(...t.faces.flatMap(f=>f.map))))/50);
+const peak=50*Math.ceil(Math.max(...(pairing?Object.values(measurements).flatMap(set=>Object.values(set)):Object.values(data)).map(t=>Math.max(...t.faces.flatMap(f=>f.map))))/50);
 const colors=[[12,47,68],[30,99,140],[35,176,174],[134,228,184],[255,224,127]];
 el('#ramp').style.background='linear-gradient(to right,'+colors.map(c=>'rgb('+c.join(',')+')').join(',')+')';
 function color(v){
@@ -144,9 +151,9 @@ function color(v){
 }
 function card(b,j){
  const line=label=>'<tr><th>'+label+'</th><td></td><td></td></tr>';
- return '<article><div class="flex"><h2>Odpuzování '+names[j].toLowerCase()+'</h2><span class="net"></span></div>'+
- '<div class="viz">'+faces.map((f,k)=>'<figure><figcaption>'+f+'</figcaption><canvas width="450" height="450" tabindex="0" data-f="'+k+'" aria-label="'+f+', odpuzování '+names[j]+'"></canvas></figure>').join('')+
- '</div><table><thead><tr><th></th><th>Spodní ↑</th><th>Horní ↓</th></tr></thead><tbody>'+line('Přímý kontakt')+line('Korekce hustoty')+'</tbody><tfoot>'+line('Celkem')+'</tfoot></table></article>'
+ return '<article><div class="flex"><h2>'+subject+' '+names[j].toLowerCase()+'</h2><span class="net"></span></div>'+
+ '<div class="viz">'+faces.map((f,k)=>'<figure><figcaption>'+f+'</figcaption><canvas width="450" height="450" tabindex="0" data-f="'+k+'" aria-label="'+f+', '+subject+' '+names[j]+'"></canvas></figure>').join('')+
+ '</div><table><thead><tr><th></th><th>Spodní ↑</th><th>Horní ↓</th></tr></thead><tbody>'+line('Přímý kontakt')+line(pairing?'Příspěvek stěn':'Korekce hustoty')+'</tbody><tfoot>'+line('Celkem')+'</tfoot></table></article>'
 }
 el('.pair').innerHTML=options.map(card).join('');
 const hint=el('#cell').textContent;
@@ -160,7 +167,14 @@ function paint(){
    if(pick && pick.f===f && pick.k===k){ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(x+2.5,y+2.5,25,25)}
   })
  });
- if(!pick){el('#cell').textContent=hint;return}
+ if(!pick){
+  if(!pairing){el('#cell').textContent=hint;return}
+  const net=(b,k)=>row(b).faces[0][k]-row(b).faces[1][k];
+  const change=k=>(net('off',k)-net('on',k))*scale();
+  el('#cell').innerHTML='Vliv stěn '+sign(change('density'))+' · změna kontaktu '+sign(change('contact'))+
+    ' · <b>celkem '+sign(change('total'))+' '+unit()+'</b>';
+  return
+ }
  const {k,f}=pick;
  el('#cell').textContent=faces[f]+' · x '+(1+k%15)+', y '+(1+Math.floor(k/15))+' · '+options.map((b,j)=>names[j]+' '+fmt(row(b).faces[f].map[k]*scale(),2)+' '+small()).join(' · ')
 }
@@ -174,9 +188,17 @@ function summary(){
  el('#forceTitle').textContent=(u?'Průměrná síla':'Impuls')+' za celý krok · '+(d==='down'?'shora':'zdola');
  el('#reference').textContent=g?'Bílá čára označuje '+(u?'klidový vztlak ':'impuls klidového vztlaku ')+fmt(ref)+' '+unit()+'.':'Gravitaci vody jsme vypnuli jen na poslední krok.';
  el('#graph').innerHTML=final.map((x,j)=>'<div class="trackline"><span>'+names[j]+'</span><div class="track">'+(g?'<div class="marker" style="left:'+ref*100/max+'%"></div>':'')+'<div class="fill" style="width:'+x*100/max+'%;background:var(--'+options[j]+')"></div></div><b>'+fmt(x)+' '+unit()+'</b></div>').join('');
- el('#effect').textContent=g?'Odchylka od klidové hodnoty   '+final.map(x=>sign(x-ref)+' '+unit()).join('   →   '):'Změna po vypnutí odpuzování   '+sign(final[1]-final[0])+' '+unit()
+ el('#effect').textContent=g?'Odchylka od klidové hodnoty   '+final.map(x=>sign(x-ref)+' '+unit()).join('   →   '):'Změna po vypnutí   '+sign(final[1]-final[0])+' '+unit()
 }
+function togglePairs(){
+ stop();pairs=!pairs;data=measurements[pairs?'pairs':'no-pairs'];render()
+}
+if(pairing)pairing.onclick=togglePairs;
 function render(){
+ if(pairing){
+  pairing.textContent='Odpuzování '+(pairs?'zapnuto':'vypnuto');
+  pairing.setAttribute('aria-pressed',String(pairs))
+ }
  for(const [key,value] of Object.entries({r,d,g,i,u}))
   all('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(value))));
  el('#phase').textContent=i===0?'První kontakt':i===4?'Celý krok':'Po korekci '+i+' ze 4';
@@ -223,6 +245,7 @@ document.addEventListener('keydown',e=>{
  else if(key==='ArrowLeft'||key==='ArrowRight')choose(r,d,g,Math.max(0,Math.min(4,i+(key==='ArrowRight'?1:-1))),u);
  else if(key==='ArrowUp'||key==='ArrowDown')choose(r,key==='ArrowUp'?'down':'up',g,i,u);
  else if(key.toLowerCase()==='r')choose(r===38?48:38,d,g,i,u);
+ else if(pairing && key.toLowerCase()==='p')togglePairs();
  else if(key.toLowerCase()==='g')choose(r,d,1-g,i,u);
  else if(/^[0-4]$/.test(key))choose(r,d,g,+key,u);
  else return;

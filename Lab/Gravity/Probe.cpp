@@ -35,11 +35,14 @@ struct Face {
 // by ParticleLiquid. Fold the rounded edges into the outermost 10 mm cells.
 struct Recorder final : ParticleBoundary {
     Block block;
+    bool wallDensity=true;
     mutable int calls=0;
     mutable std::array<Face,2> faces{};
     mutable std::array<Face,2> prediction{};
     WallSample SupportAt(Point3 p,double d) const override {
-        return block.SupportAt(p,d);
+        // Omit both the density and its gradient for the block only.
+        // Project() remains active, as do the tank's mirror walls.
+        return wallDensity ? block.SupportAt(p,d) : WallSample{};
     }
     bool Project(Point3& p,double r) const override {
         const auto before=p;
@@ -92,7 +95,7 @@ bool write(std::ostream& out,std::ostream& map,int gravity,int pass,
     return out && map;
 }
 
-int run(const char* path,const std::string& base,bool quick,bool noPairs) {
+int run(const char* path,const std::string& base,bool quick,bool noPairs,bool wallDensity) {
     State state;
     if (!state.load(path,quick)) return 3;
     auto settings=blockSettings(state.radius);
@@ -104,8 +107,7 @@ int run(const char* path,const std::string& base,bool quick,bool noPairs) {
     for (int k=0;k<4;++k)
         if (!close(actual[k],state.reference[k])) return 5;
 
-    // Change only the short-range pair correction after validating the
-    // unmodified checkpoint. The density solve and wall projection stay on.
+    // Apply interventions only after validating the unmodified checkpoint.
     if (noPairs) settings.separation.strength=0;
 
     std::ofstream out(base+".csv"),map(base+"-map.csv");
@@ -122,6 +124,7 @@ int run(const char* path,const std::string& base,bool quick,bool noPairs) {
             settings.iterations=pass;
             ParticleLiquid water;
             Recorder recorder;
+            recorder.wallDensity=wallDensity;
             if (!recorder.block.place(state.gap,2.025) || !water.Reset(settings,state.samples))
                 return 6;
             water.ZeroVelocities();
@@ -147,8 +150,13 @@ int run(const char* path,const std::string& base,bool quick,bool noPairs) {
 }
 int main(int argc,char** argv) {
     const bool quick=argc>=4 && std::string(argv[3])=="lattice";
-    const int next=quick?4:3;
-    const bool noPairs=argc==next+1 && std::string(argv[next])=="no-pairs";
-    if (argc!=next && !noPairs) return 2;
-    return run(argv[1],argv[2],quick,noPairs);
+    if (argc<3) return 2;
+    bool noPairs=false,wallDensity=true;
+    for (int i=quick?4:3;i<argc;++i) {
+        const std::string option=argv[i];
+        if (option=="no-pairs" && !noPairs) noPairs=true;
+        else if (option=="no-wall-density" && wallDensity) wallDensity=false;
+        else return 2;
+    }
+    return run(argv[1],argv[2],quick,noPairs,wallDensity);
 }

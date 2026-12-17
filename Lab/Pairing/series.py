@@ -19,12 +19,14 @@ buoyancy = 2.025*9.81
 near = gravity.near
 
 
-def probe(exe,state,output,*,off,quick=False):
+def probe(exe,state,output,*,off,quick=False,wall_density=True):
     args = [exe,state,output]
     if quick:
         args.append('lattice')
     if off:
         args.append('no-pairs')
+    if not wall_density:
+        args.append('no-wall-density')
     subprocess.run(args,check=True)
     rows = list(gravity.read(Path(str(output)+'.csv'),gravity.header+gravity.fields))
     cells = list(gravity.read(Path(str(output)+'-map.csv'),gravity.header+gravity.grid))
@@ -54,11 +56,8 @@ def check_pair(on,off):
             raise ValueError('Missing wall density support')
 
 
-def collect(exe,states):
-    baseline,tiles = gravity.audit(gravity.archive)
+def checkpoints(states):
     initial,steps = gravity.velocity.load(gravity.velocity.archive)
-    runs.mkdir(parents=True,exist_ok=True)
-    output = [[],[]]
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         for d,r in cases:
@@ -73,13 +72,21 @@ def collect(exe,states):
             else:
                 state = states/name
             gravity.inspect_state(state,d,r,initial[d,r],steps[d,r,'keep'][0])
-            on = probe(exe,state,folder/'on',off=False)
-            compare(on[0],baseline[d,r])
-            compare(on[1],tiles[d,r])
-            off = probe(exe,state,folder/'off',off=True)
-            check_pair(on,off)
-            for dest,table in zip(output,off):
-                dest.extend([d,r/10,*row.values()] for row in table)
+            yield d,r,state,folder
+
+
+def collect(exe,states):
+    baseline,tiles = gravity.audit(gravity.archive)
+    runs.mkdir(parents=True,exist_ok=True)
+    output = [[],[]]
+    for d,r,state,folder in checkpoints(states):
+        on = probe(exe,state,folder/'on',off=False)
+        compare(on[0],baseline[d,r])
+        compare(on[1],tiles[d,r])
+        off = probe(exe,state,folder/'off',off=True)
+        check_pair(on,off)
+        for dest,table in zip(output,off):
+            dest.extend([d,r/10,*row.values()] for row in table)
     for name,columns,values in zip(('impulses','contacts'),(gravity.fields,gravity.grid),output):
         gravity.write(runs/(name+'.csv'),['direction','radius_mm']+gravity.header+columns,values)
 

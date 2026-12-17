@@ -634,3 +634,13 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Pairing/series.py" --audit)
     endif()
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Wall.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Wall/test_wall.py"
+                $<TARGET_FILE:GapProbe> $<TARGET_FILE:GravityProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/steny/forces.csv")
+        add_test(NAME FluidJenda.Wall.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Wall/series.py" --audit)
+    endif()
+endif()

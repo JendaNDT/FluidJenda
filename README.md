@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v48 · Stěny bloku a hustota vody
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.mp4) · [Výsledky a omezení](docs/protokoly/Steny-v48.md) · [Vydání v48](https://github.com/JendaNDT/FluidJenda/releases/tag/v48)
+
+Po vypnutí příspěvku stěn bloku k výpočtu hustoty klesla při běžné gravitaci a zapnutém odpuzování dvojic průměrná síla vody z 18,589 na 8,304 N. Klidový vztlak by byl 19,865 N. Příspěvek stěn proto ponecháváme zapnutý. Průměry zahrnují čtyři výchozí stavy a jediný krok dlouhý 2,083 ms. V přehrávači lze klávesou **P** přepnout odpuzování částic.
+
 ## v47 · Vliv odpuzování dvojic částic
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.mp4) · [Výsledky a omezení](docs/protokoly/Dvojice-v47.md) · [Vydání v47](https://github.com/JendaNDT/FluidJenda/releases/tag/v47)

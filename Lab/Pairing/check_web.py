@@ -1,26 +1,24 @@
 """Reconcile both controls, every contact bin and all stage/unit views offline."""
 import shutil
 from playwright.sync_api import sync_playwright
-from series import archive, audit, build, cases, gravity
 
 
 def number(text):
     return float(text.split()[0].replace('−','-').replace(',','.'))
 
 
-def check_page(page):
-    branches = audit(archive)
+def check_page(page,branches,cases,keys):
     data = page.evaluate('data')
     assert len(data)==80
     for name,(rows,maps) in zip(('on','off'),branches):
         for d,r in cases:
-            for n,(g,i) in enumerate(gravity.keys):
+            for n,(g,i) in enumerate(keys):
                 record = data[f'{name}-{r}-{g}-{d}-{i}']
                 assert record['net']==rows[d,r][n]['water_Ns']*1000
                 for f,face in zip(('bottom','top'),record['faces'],strict=True):
                     assert face['map']==[t[f+'_Ns']*1e6 for t in maps[d,r][225*n:225*(n+1)]]
     for d,r in cases:
-        for n,(g,i) in enumerate(gravity.keys):
+        for n,(g,i) in enumerate(keys):
             for u in (0,1):
                 tables,delta,graph,markers = page.evaluate("""args=>{
                   choose(...args);
@@ -44,17 +42,22 @@ def check_page(page):
                     assert abs(number(text)-value)<.000501
 
 
-def main():
+def check_player(path,validate,wall=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
         page = browser.new_page(offline=True)
         errors = []
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.on('request',lambda e: errors.append(e.url))
-        page.set_content((build/'Dvojice.html').read_text(encoding='utf-8'))
-        check_page(page)
+        page.set_content(path.read_text(encoding='utf-8'))
+        validate(page)
         for width,height in [(1024,768),(1280,720),(1366,768),(1440,900),(1920,1080)]:
             page.set_viewport_size(dict(width=width,height=height))
+            if wall:
+                page.click('#pairs')
+                assert page.evaluate('!pairs && data===measurements["no-pairs"]')
+                page.keyboard.press('p')
+                assert page.evaluate('pairs && data===measurements.pairs')
             for key in ('r="38"','d="up"','g="1"','u="1"','i="4"'):
                 page.click('[data-'+key+']')
             assert page.evaluate('r===38 && d==="up" && g===1 && i===4 && u===1')
@@ -77,8 +80,10 @@ def main():
             assert page.evaluate('timer===null && i===0')
         assert not errors,errors
         browser.close()
-    print('36000 contact values, 80 views, keyboard and mouse at 5 desktop sizes verified')
+    print('Keyboard and mouse at 5 offline desktop sizes verified')
 
 
 if __name__=='__main__':
-    main()
+    from series import archive, audit, build, cases, gravity
+    check_player(build/'Dvojice.html',lambda page:check_page(page,audit(archive),cases,gravity.keys))
+    print('36000 contact values and 80 views verified')

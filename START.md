@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## Stěny bloku a hustota vody na PC
+
+1. Stáhni [Steny.html](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.mp4) a [graf sil](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.jpg).
+2. Vlevo přispívají stěny bloku k výpočtu hustoty, vpravo jsme tento příspěvek vypnuli. Voda dál naráží do bloku v obou kopiích. Porovnej síly s bílou čárou klidového vztlaku.
+3. **P** přepne odpuzování dvojic, **G** gravitaci a **R** odstup od bloku. Šipkami nahoru a dolů zvol příjezd shora či zdola. **Mezerník** přehraje fáze výpočtu. [Výsledky v48](docs/protokoly/Steny-v48.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Vliv odpuzování dvojic částic na PC
 
 1. Stáhni [Dvojice.html](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.mp4) a [graf sil](https://github.com/JendaNDT/FluidJenda/releases/download/v47/Dvojice.jpg).

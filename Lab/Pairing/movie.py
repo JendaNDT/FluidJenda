@@ -4,7 +4,6 @@ import shutil
 import tempfile
 import subprocess
 from playwright.sync_api import sync_playwright
-from series import build
 
 summary = """()=>{
  const ref=2.025*9.81,errors=[0,0],max=24;
@@ -22,11 +21,12 @@ summary = """()=>{
    '<div class="span">Rozdíl mezi příjezdy <strong>'+fmt(spread[0])+' → '+fmt(spread[1])+' N</strong></div></article>';
   for(const j of [0,1])errors[j]+=(Math.abs(a[j]-ref)+Math.abs(b[j]-ref))/4
  }
- el('main').innerHTML='<div class="id">FLUIDJENDA &nbsp; / &nbsp; 47 &nbsp; &nbsp; VZTLAK</div>'+
-  '<h1>Vliv odpuzování dvojic částic</h1><p>Průměrná síla vody za 2,083 ms při běžné gravitaci. Bílá čára označuje klidový vztlak '+fmt(ref)+' N.</p>'+
+ const label=pairing?'Vliv doplnění hustoty u stěn bloku':'Vliv odpuzování dvojic částic';
+ el('main').innerHTML=el('.id').outerHTML+
+  '<h1>'+label+'</h1><p>Průměrná síla vody za 2,083 ms při běžné gravitaci. Bílá čára označuje klidový vztlak '+fmt(ref)+' N.</p>'+
   '<div class="pair">'+cards+'</div><h2>Průměrná absolutní odchylka od klidového vztlaku</h2>'+
   '<div class="errors"><span>Zapnuto &nbsp; '+fmt(errors[0])+' N</span><span>Vypnuto &nbsp; '+fmt(errors[1])+' N</span></div>'+
-  '<p>Čtyři výchozí stavy · pevný blok · nulová počáteční rychlost vody · výpočet na CPU mimo Unreal Engine</p>'
+  '<p>'+(pairing?'Odpuzování dvojic zapnuto · ':'')+'Čtyři výchozí stavy · pevný blok · nulová počáteční rychlost vody · výpočet na CPU mimo Unreal Engine</p>'
 }"""
 style = """
 .film .pair{margin:46px 0 42px;gap:40px}
@@ -45,15 +45,7 @@ style = """
 """
 
 
-def capture(page,folder):
-    page.set_content((build/'Dvojice.html').read_text(encoding='utf-8'))
-    page.evaluate("document.body.classList.add('film')")
-    durations = []
-    def shot(args,seconds,caption):
-        page.evaluate("([args,msg])=>{choose(...args);el('#caption').textContent=msg}",[args,caption])
-        assert page.evaluate('el("#caption").getBoundingClientRect().bottom<=1060')
-        page.screenshot(path=folder/f'{len(durations)}.png')
-        durations.append(seconds)
+def pairing_scenes(page,shot):
     for radius in (48,38):
         for direction in ('down','up'):
             for stage in range(5):
@@ -62,21 +54,33 @@ def capture(page,folder):
                            'Porovnej obě síly s bílou čárou klidového vztlaku vlevo dole.')
                 shot([radius,direction,1,stage,1],(1,1,1,1,3)[stage],message)
         shot([radius,'up',0,4,0],3,'Kontrolní pokus bez gravitace vody. Vypínáme ji jen na poslední krok.')
+
+
+def capture(page,folder,build,name,scenes):
+    page.set_content((build/f'{name}.html').read_text(encoding='utf-8'))
+    page.evaluate("document.body.classList.add('film')")
+    durations = []
+    def shot(args,seconds,caption):
+        page.evaluate("([args,msg])=>{choose(...args);el('#caption').textContent=msg}",[args,caption])
+        assert page.evaluate('el("#caption").getBoundingClientRect().bottom<=1060')
+        page.screenshot(path=folder/f'{len(durations)}.png')
+        durations.append(seconds)
+    scenes(page,shot)
     page.add_style_tag(content=style)
     page.evaluate(summary)
     assert page.evaluate('el("main>p:last-child").getBoundingClientRect().bottom<=1060')
-    page.screenshot(path=build/'Dvojice.jpg',quality=96)
+    page.screenshot(path=build/f'{name}.jpg',quality=96)
     page.screenshot(path=folder/f'{len(durations)}.png')
     return durations+[8]
 
 
-def main():
+def render_movie(build,name,scenes):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
             page = browser.new_page(viewport=dict(width=1920,height=1080),offline=True)
-            durations = capture(page,folder)
+            durations = capture(page,folder,build,name,scenes)
             browser.close()
         with (folder/'shots.txt').open('w',encoding='ascii') as f:
             for n,seconds in enumerate(durations):
@@ -85,8 +89,9 @@ def main():
         subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-i','shots.txt',
                         '-vf','fps=30,format=yuv420p','-t',str(sum(durations)),
                         '-c:v','libx264','-threads','2','-preset','veryfast','-crf','16',
-                        '-movflags','+faststart',build/'Dvojice.mp4'],cwd=folder,check=True)
+                        '-movflags','+faststart',build/f'{name}.mp4'],cwd=folder,check=True)
 
 
 if __name__=='__main__':
-    main()
+    from series import build
+    render_movie(build,'Dvojice',pairing_scenes)
