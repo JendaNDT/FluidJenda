@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Vychýlení a návrat bloku na PC
+
+1. Stáhni [Vychyleni.html](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.mp4) a [graf](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.jpg).
+2. Stiskni **Z** pro celý pohyb a **mezerník** pro přehrání. Oranžový blok se nejdřív zvedne, modrý klesne. Zelená kontrola zůstane na místě.
+3. Dalším stiskem **Z** přibliž dobu po návratu. **1**, **2** a **3** přepínají mezi výchylkami 0,5, 1 a 2,5 mm. Šipky **↑** a **↓** přepnou původní příjezd, **R** odstup částic.
+4. V tabulce porovnej první a poslední interval. Každý sloupec se změnou vychází ze stejné nehybné kontroly. [Výsledky v51](docs/protokoly/Vychyleni-v51.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Vliv přípravy vody na vztlak na PC
 
 1. Stáhni [Priprava.html](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.mp4) a [graf](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.jpg).

@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v51 · Vychýlení a návrat bloku
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.mp4) · [Výsledky a omezení](docs/protokoly/Vychyleni-v51.md) · [Vydání v51](https://github.com/JendaNDT/FluidJenda/releases/tag/v51)
+
+Ponořený blok jsme posunuli o 2,5 mm nahoru nebo dolů a vrátili ho na stejné místo. Po pěti sekundách se síly mezi opačnými pohyby lišily v průměru o 0,565 N. Přibližně 93 % rozdílu připadalo na spodní stěnu. V přehrávači přepínej výchylky klávesami **1**, **2** a **3**. Zelená čára ukazuje sílu na blok bez pohybu.
+
 ## v50 · Vliv přípravy vody na vztlak
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v50/Priprava.mp4) · [Výsledky a omezení](docs/protokoly/Priprava-v50.md) · [Vydání v50](https://github.com/JendaNDT/FluidJenda/releases/tag/v50)

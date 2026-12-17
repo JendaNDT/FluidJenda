@@ -670,3 +670,13 @@ endif()
 
 add_executable(ExcursionProbe EXCLUDE_FROM_ALL Lab/Excursion/Probe.cpp)
 target_link_libraries(ExcursionProbe PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET ExcursionProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Excursion.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Excursion/test_excursion.py"
+                $<TARGET_FILE:GapProbe> $<TARGET_FILE:ExcursionProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/vychyleni/traces.csv")
+        add_test(NAME FluidJenda.Excursion.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Excursion/series.py" --audit)
+    endif()
+endif()

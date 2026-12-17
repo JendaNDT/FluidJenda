@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Vychýlení a návrat bloku v51](protokoly/Vychyleni-v51.md)** · E05 porovnává šest pohybů a nehybnou kontrolu ze čtyř stavů vody. Při 2,5 mm zůstává mezi opačnými pohyby po pěti sekundách průměrný rozdíl 0,565 N. Spodní stěna přispívá 0,523 N. V dalším pokusu zachovat výchylku 2,5 mm a porovnat dobu jedné cesty 0,15, 0,30 a 0,60 s. Pro každou dobu použít nehybnou kontrolu ve stejném čase a znovu rozložit síly po pěti sekundách držení.
+
 **[Vliv přípravy vody na vztlak v50](protokoly/Priprava-v50.md)** · E05 porovnává dvanáct běhů se stálým příspěvkem od naplnění. Při 60 % kleslo kolísání z 3,880 na 0,003 N, ale rozdíl příjezdů činil 3,931 N. Při odstupu 3,8 mm bylo přesnější nastavení 50 %, při 4,8 mm vyšlo lépe 60 %. Výchozí hodnotu 50 % ponecháváme. V dalším pokusu ze shodných kopií stavu vychýlit blok o 0,5, 1 a 2,5 mm na obě strany, vrátit ho a síly porovnat s nehybnou kontrolou při stejném čase držení.
 
 **[Kalibrace příspěvku stěn v49](protokoly/Kalibrace-v49.md)** · E05 porovnává 40, 50 a 60 % po dobu 100 ms. Při 50 % byla průměrná absolutní odchylka nejmenší (1,975 N), ale rozdíl mezi příjezdy zůstal 3,949 N. Všechny počáteční stavy vznikly při 50 %. Dalším krokem je zopakovat každou variantu s vlastním nastavením už při plnění, příjezdu a držení bloku. Zachovat gravitaci, odpuzování dvojic i stejné měření po dobu 100 ms.
