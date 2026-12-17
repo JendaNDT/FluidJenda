@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v49 · Kalibrace příspěvku stěn
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.mp4) · [Výsledky a omezení](docs/protokoly/Kalibrace-v49.md) · [Vydání v49](https://github.com/JendaNDT/FluidJenda/releases/tag/v49)
+
+Jak se během prvních 100 ms mění síla vody na ponořený blok? Při 50 % příspěvku stěn k výpočtu hustoty síla nejméně kolísala. Přesto se po příjezdu shora a zdola lišila v průměru o 3,949 N. Všechny výchozí stavy vznikly při 50 %, takže u 40 a 60 % měříme i reakci na změnu nastavení. V přehrávači stiskni **D** pro porovnání příjezdů.
+
 ## v48 · Stěny bloku a hustota vody
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.mp4) · [Výsledky a omezení](docs/protokoly/Steny-v48.md) · [Vydání v48](https://github.com/JendaNDT/FluidJenda/releases/tag/v48)

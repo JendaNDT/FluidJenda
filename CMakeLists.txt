@@ -644,3 +644,16 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Wall/series.py" --audit)
     endif()
 endif()
+
+add_executable(CalibrationProbe EXCLUDE_FROM_ALL Lab/Calibration/Probe.cpp)
+target_link_libraries(CalibrationProbe PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET CalibrationProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Calibration.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Calibration/test_calibration.py"
+                $<TARGET_FILE:GapProbe> $<TARGET_FILE:GravityProbe> $<TARGET_FILE:CalibrationProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/kalibrace/traces.csv")
+        add_test(NAME FluidJenda.Calibration.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Calibration/series.py" --audit)
+    endif()
+endif()

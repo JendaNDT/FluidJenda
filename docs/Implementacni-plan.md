@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Kalibrace příspěvku stěn v49](protokoly/Kalibrace-v49.md)** · E05 porovnává 40, 50 a 60 % po dobu 100 ms. Při 50 % byla průměrná absolutní odchylka nejmenší (1,975 N), ale rozdíl mezi příjezdy zůstal 3,949 N. Všechny počáteční stavy vznikly při 50 %. Dalším krokem je zopakovat každou variantu s vlastním nastavením už při plnění, příjezdu a držení bloku. Zachovat gravitaci, odpuzování dvojic i stejné měření po dobu 100 ms.
+
 **[Stěny bloku a hustota vody v48](protokoly/Steny-v48.md)** · E05 porovnává čtyři stavy při zachovaných kolizích. Po vypnutí příspěvku stěn bloku k výpočtu hustoty klesla při běžné gravitaci a zapnutém odpuzování dvojic průměrná síla vody z 18,589 na 8,304 N. Klidový vztlak by byl 19,865 N. Příspěvek stěn proto ponecháváme zapnutý. Dále sledovat prvních 100 ms při 40, 50 a 60 % příspěvku stěn a porovnat sílu, její kolísání a citlivost na příjezd.
 
 **[Vliv odpuzování dvojic částic v47](protokoly/Dvojice-v47.md)** · E05 porovnává čtyři stavy v46 s odpuzováním i bez něj. Vypnutí odpuzování na jediný krok zmenšilo rozdíl mezi příjezdy při běžné gravitaci o 6,7 až 7,1 %. Průměrná absolutní odchylka od klidového vztlaku ale vzrostla z 1,975 na 2,304 N. Výchozí nastavení ponecháváme. Dále ověřit, jak se změní reakce spodní stěny po vypnutí příspěvku bloku k výpočtu hustoty při zachované kolizi.

@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Kalibrace příspěvku stěn na PC
+
+1. Stáhni [Kalibrace.html](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.mp4) a [graf](https://github.com/JendaNDT/FluidJenda/releases/download/v49/Kalibrace.jpg).
+2. **Mezerníkem** spusť přehrávání. Bílá přerušovaná čára značí teoretický vztlak v klidné vodě. Barevné čáry ukazují, jak se mění síla při 40, 50 a 60 % příspěvku stěn k výpočtu hustoty.
+3. **D** zobrazí velikost rozdílu mezi příjezdy shora a zdola. **R** přepne odstup částic od bloku. Šipky **←** a **→** posunou čas o jeden krok.
+4. V tabulce vyber **50–100 ms**. Při 60 % se průměrná síla blíží teoretickému vztlaku, ale stále výrazně kolísá. [Výsledky v49](docs/protokoly/Kalibrace-v49.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Stěny bloku a hustota vody na PC
 
 1. Stáhni [Steny.html](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.mp4) a [graf sil](https://github.com/JendaNDT/FluidJenda/releases/download/v48/Steny.jpg).
