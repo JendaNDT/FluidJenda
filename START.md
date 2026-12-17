@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Vliv směru příjezdu na PC
+
+1. Stáhni [Prijezd.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.html). Otevři soubor dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline i bez Unreal Enginu a Visual Studia. K dispozici je také [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.mp4) a [přehled všech posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.jpg).
+2. Vyber **Bez vychýlení**, ponech odstup **3,8 mm** a stiskni **mezerník**. Příjezd shora ukazuje levý řez a plná zelená křivka, příjezd zdola pravý řez a přerušovaná oranžová křivka. Oba záznamy mají čas 0 s při uvolnění.
+3. Přepínej mezi **Nahoru a zpět** a **Dolů a zpět**. Klávesou **R** odečteš pro každý příjezd zvlášť pohyb bloku bez vychýlení. Kliknutím do grafu nebo tažením myší vybereš čas. **←** a **→** procházejí snímky. **U** skočí k uvolnění.
+4. Klávesy **1** až **4** přepínají celý záznam, vychýlení, držení a volný pohyb. Stiskni **5** pro detail první sekundy s desetinovou rychlostí. Pod grafem můžeš samostatně projít všech osm kroků prvního volného snímku. [Výsledky a omezení v44](docs/protokoly/Prijezd-v44.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Návrat do stejné hloubky na PC
 
 1. Stáhni [Navrat.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.html). Ve složce Stažené soubory ho otevři dvojklikem v Edge nebo Chromu. Přehrávač má všechna data uvnitř a funguje offline. K dispozici je i [42sekundové video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.mp4) a [přehled výsledků](https://github.com/JendaNDT/FluidJenda/releases/download/v43/Navrat.jpg).

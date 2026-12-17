@@ -592,3 +592,12 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Return/series.py" --audit)
     endif()
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/navrat/overview.csv")
+    add_test(NAME FluidJenda.Arrival.Alignment
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Arrival/test_arrival.py")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/prijezd/paired.csv")
+        add_test(NAME FluidJenda.Arrival.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Arrival/series.py" --audit)
+    endif()
+endif()

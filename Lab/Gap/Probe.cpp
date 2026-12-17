@@ -195,7 +195,7 @@ int main(int argc,char** argv) {
         if (trial=="return") {
             int radius=0;
             const bool quick=mode=="lattice";
-            if (argc!=6 || value!="30" || (!quick && mode!="down") ||
+            if (argc!=6 || value!="30" || (!quick && !stage) ||
                 !number(argv[2],radius) || (radius!=38 && radius!=48)) return 2;
             ReleaseState held;
             const std::string base=argv[1];
@@ -215,7 +215,7 @@ int main(int argc,char** argv) {
                 if (quick) { motion.leg=2; motion.wait=1; }
                 const int stop=held.frame+motion.releaseDelay()+(quick?1:600);
                 const std::string name=sign==0?"still":sign>0?"rise":"dip";
-                const int result=scan(base+"-"+name+".csv",radius,stop,4,false,9,3,600,
+                const int result=scan(base+"-"+name+".csv",radius,stop,quick?4:stage,false,9,3,600,
                                       &held,2025,&motion);
                 if (result) return result;
             }

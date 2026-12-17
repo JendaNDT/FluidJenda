@@ -18,7 +18,6 @@ runs = build/'series'
 archive = repo/'docs/protokoly/navrat'
 directions = {'still':0,'rise':1,'dip':-1}
 radii = gap.radii
-start = sink.release('down')
 hz, leg, hold, free = 60, 9, 300, 600
 back = 2*leg
 release = back+hold
@@ -43,13 +42,13 @@ def prescribed(index, sign, duration=leg, origin=47.5):
             sign*2.5*(-speed if returning else speed))
 
 
-def validate(rows, radius, path, *, quick=False):
-    base, turn, stop, height = (0,2,5,50.) if quick else (start,leg,release,47.5)
+def validate(rows, radius, path, *, quick=False, approach='down'):
+    base, turn, stop, height = (0,2,5,50.) if quick else (sink.release(approach),leg,release,47.5)
     velocity = 0.
     depth.initial.check_spacing(rows,9,first_frame=base+1)
     for i,row in enumerate(rows,1):
         assert all(math.isfinite(x) for x in row.values())
-        assert row['frame']==base+i and row['stage']==(0 if quick else 4)
+        assert row['frame']==base+i and row['stage']==(0 if quick else sink.hold.stages[approach])
         gap.check_frame(row,3)
         sink.hold.check_layer(row,radius)
         depth.check_cover(row,30)
@@ -67,12 +66,13 @@ def read(path):
         return [{k:float(v) for k,v in row.items()} for row in csv.DictReader(f)]
 
 
-def replay(folder, radius, old_steps, steps):
+def replay(folder, radius, old_steps, steps, approach, archived):
     """Check that the branch point replays the neutral v42 release exactly."""
-    control = sink.inspect(sink.archive,'down',radius)
-    original = mass.inspect(mass.archive,'down',radius,grams,control)
-    if folder!=archive:
-        with (sink.archive/sink.filename('down',radius)).open(encoding='ascii') as f:
+    start = sink.release(approach)
+    control = sink.inspect(sink.archive,approach,radius)
+    original = mass.inspect(mass.archive,approach,radius,grams,control)
+    if not archived:
+        with (sink.archive/sink.filename(approach,radius)).open(encoding='ascii') as f:
             columns = csv.DictReader(f).fieldnames
         mass.check_prefix(folder/f'{radius}.csv',control,0,start+1,columns)
         mass.check_prefix(folder/filename(radius,'check'),original,1,1,columns)
@@ -83,10 +83,10 @@ def replay(folder, radius, old_steps, steps):
     return control[start]
 
 
-def impulses(folder):
+def impulses(folder, archived):
     file = folder/'steps.csv'
     keys = [(r,p) for r in radii for p in ('check',*directions)]
-    if folder!=archive:
+    if not archived:
         with file.open('w',encoding='ascii',newline='') as f:
             writer = csv.writer(f,lineterminator='\n')
             writer.writerow(['radius_mm','path',*mass.steps_header])
@@ -156,25 +156,36 @@ def windows(data):
     return sink.table(header,output)
 
 
-def audit(folder):
+def audit(folder, *, approach='down', archived=None):
+    if archived is None:
+        archived = folder==archive
     data = {}
-    steps,old_steps = impulses(folder),mass.load_impulses(mass.archive)
+    steps,old_steps = impulses(folder,archived),mass.load_impulses(mass.archive)
     for r in radii:
-        common = replay(folder,r,old_steps['down',r,grams],steps[r,'check'])
+        common = replay(folder,r,old_steps[approach,r,grams],steps[r,'check'],approach,archived)
         for p in directions:
             rows = read(folder/filename(r,p))
             assert len(rows)==end
-            validate(rows,r,p)
+            validate(rows,r,p,approach=approach)
             mass.check_steps(steps[r,p],grams,rows[release])
             data[r,p] = [common,*rows]
     for name,text in [('overview',overview(data,steps)),('windows',windows(data))]:
         file = folder/(name+'.csv')
-        if folder==archive:
+        if archived:
             assert file.read_text(encoding='ascii')==text, file
         else:
             file.write_text(text,encoding='ascii')
     print(f'{len(data)} paths, {len(data)*end} new frames, {len(steps)*8} impulses')
     return data,steps
+
+
+def simulate(folder, approach):
+    exe = gap.compile_probe()
+    folder.mkdir(parents=True,exist_ok=True)
+    def run(r):
+        subprocess.run([exe,folder/str(r),str(r),approach,'return','30'],check=True)
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(run,radii))
 
 
 def main():
@@ -184,12 +195,7 @@ def main():
     group.add_argument('--audit',action='store_true')
     args = parser.parse_args()
     if not (args.check or args.audit):
-        exe = gap.compile_probe()
-        runs.mkdir(parents=True,exist_ok=True)
-        def run(r):
-            subprocess.run([exe,runs/str(r),str(r),'down','return','30'],check=True)
-        with ThreadPoolExecutor(2) as pool:
-            list(pool.map(run,radii))
+        simulate(runs,'down')
     audit(archive if args.audit else runs)
 
 

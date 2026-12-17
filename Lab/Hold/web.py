@@ -67,7 +67,9 @@ def crop(raw):
 def render_player(template, output, data):
     """Inline the shared controls, graph and styling for offline playback."""
     html = template.read_text(encoding='utf-8')
-    for name in ('style.css', 'controls.js', 'format.js', 'graph.js'):
+    for name in ('style.css', 'controls.js', 'format.js', 'graph.js', 'timeline.js', 'bindings.js'):
+        if '/*'+name+'*/' not in html:
+            continue
         content = Path(__file__).with_name('player').joinpath(name).read_text(encoding='utf-8')
         html = html.replace('/*'+name+'*/', content)
     output.write_text(html.replace('/*DATA*/', json.dumps(data, separators=(',', ':'))), encoding='utf-8')

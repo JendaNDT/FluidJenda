@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vliv směru příjezdu · FluidJenda 44</title>
+<style>
+/*style.css*/
+main{width:min(96%,1300px);margin:18px auto 36px}
+header{margin-bottom:14px}
+h1{font-size:clamp(23px,3vw,34px)}
+h2{font-size:18px;margin:0 0 8px;letter-spacing:-.02em}
+.layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+.layout>section{padding:16px;border:1px solid #274656;background:#0a202c;border-radius:18px}
+button,select{min-height:40px;padding-inline:8px;font-size:14px}
+button:hover,select:hover{border-color:#83cfff}
+:focus-visible{outline:2px solid #ffcb82;outline-offset:3px}
+#radius{width:min(43%,440px)}
+#radius span{width:auto;margin-right:8px}
+#path,#phase,#mode{display:flex;gap:6px}
+#path,#mode{margin-bottom:12px}
+#phase{margin-top:12px}#phase button{padding-inline:1px}
+#phase button[aria-pressed=true]{color:white;background:#22546b;border-color:#65accd}
+#scene{border-radius:14px}
+#chart{height:clamp(210px,19vw,252px);margin-top:5px}
+#time{font-size:18px}
+#play{flex:1.55}
+#ref{width:100%;margin-top:7px}
+#ref[aria-pressed=true]{background:#184738;border-color:#7fecc4;color:#7fecc4}
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:#b4cfdb;margin:12px 0}
+kbd{font:600 12px system-ui;color:#f0fbff;background:#153342;border:1px solid #33586a;border-radius:5px;padding:1px 5px}
+.grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);align-items:center;text-align:right;font-size:15px;gap:5px;margin:8px 0}
+.grid span{text-align:left;color:#c5dbe2}
+.grid b:nth-child(2){color:#7fecc4}
+.grid b:nth-child(3){color:#ffcb82}
+.grid b:nth-child(4){color:#c6e8ff}
+#history .grid{padding:4px 10px;margin:4px 0}
+button.grid{width:100%;background:#102d3d;border:1px solid transparent}
+button.grid:hover,button.grid[aria-pressed=true]{border-color:#80d6ff;background:#194052}
+#history button:nth-child(5){margin-top:12px}
+p{margin:8px 0}
+#hint{min-height:43px}
+#subtime{color:#ffcb82}
+#metrics{border:0;margin:10px 0 0}
+#metrics .grid{margin-block:9px}
+@media(min-width:781px) and (max-width:1023px){
+ button,select,.grid,.switch{font-size:12px;padding-inline:3px}
+ .actions,#phase,#path,#mode,.switch{gap:4px}
+ #radius span{margin:0}
+ .layout{gap:8px}.layout>section{padding:10px}
+}
+@media(max-height:820px) and (min-width:781px){
+ main{margin-top:8px}h1{font-size:26px;margin:0}header{margin-bottom:6px}
+ .layout{margin-top:8px;gap:12px}.layout>section{padding:12px}
+ button,select{min-height:36px}
+ #chart{height:200px}
+}
+@media(max-width:780px){
+ header{display:block}#radius{width:100%}button,select,.grid{font-size:12px}
+ .layout>section{padding:10px}.actions{gap:3px}button,select{padding-inline:4px}
+}
+</style>
+<main>
+<header>
+<div><small>FLUIDJENDA　/　44　　 VZTLAK</small><h1>Vliv směru příjezdu</h1></div>
+<div class="switch" id="radius" role="group" aria-label="Odstup středu částic od bloku"><span>Odstup od bloku</span><button>4,8 mm</button><button>3,8 mm</button></div>
+</header>
+<div class="layout">
+<section>
+<div id="path" role="group" aria-label="Vychýlení po příjezdu"><button>Bez vychýlení</button><button>Nahoru a zpět</button><button>Dolů a zpět</button></div>
+<canvas id="scene" width="1200" height="600" aria-label="Částice pod blokem při příjezdu shora a zdola"></canvas>
+<div id="phase" role="group" aria-label="Část pokusu"><button>Celý pokus</button><button>Vychýlení</button><button>Držení</button><button>Volný pohyb</button><button>První sekunda</button></div>
+<div class="row"><b id="time"></b><span id="event"></span></div>
+<input id="scrub" type="range" min="0" max="918" value="918" aria-label="Čas od uvolnění">
+<div class="actions"><button id="play">Přehrát</button><button id="start">Začátek</button><button id="jump">0 s</button><button id="end">10 s</button>
+<select id="speed" aria-label="Rychlost přehrávání"><option value=".1">⅒×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</section>
+<section>
+<nav id="mode" aria-label="Měření"><button>Posun</button><button>Rychlost</button><button>Síla</button><button>Proudění</button></nav>
+<div class="row"><b id="measure"></b><span>Čas od uvolnění (s)</span></div>
+<canvas id="chart" aria-label="Průběhy pro oba směry příjezdu. Kliknutím vyber čas."></canvas>
+<div id="metrics"></div>
+<button id="ref" aria-pressed="false">Odečíst vlastní kontrolu každého směru</button>
+<p id="hint"></p>
+<details><summary>Jak číst měření</summary>
+<p>Blok váží 2,025 kg a vytlačí 2,025 l vody. Vlevo vidíš výsledek po příjezdu shora (v43), vpravo po příjezdu zdola (v44). Při příjezdu zdola proběhlo o 3,6 s více simulace. Záznamy začínají po pěti sekundách držení v mezeře 47,5 mm nade dnem.</p>
+<p>Nad řezy vyber, co se stane dál. Buď blok zůstane na místě, nebo ho během 0,15 s posuneme o 2,5 mm a stejně rychle vrátíme. Po dalších pěti sekundách držení ho v čase 0 s uvolníme. Kladné hodnoty posunu znamenají pohyb vzhůru.</p>
+<p>Přerušovaná čára označuje spodní stěnu bloku při uvolnění. Oba řezy vždy ukazují skutečné polohy v simulaci. Rozdíl v pravém sloupci tabulek počítáme jako příjezd zdola minus příjezd shora. Přepínač pod grafem od každého průběhu odečte pokus bez vychýlení se stejným příjezdem a odstupem. U samotných kontrol tak vyjde nula.</p>
+<p>Sílu a proudění při vychýlení uvádíme po snímcích. Při držení a po uvolnění používáme průměr za uplynulých 0,2 s v dané fázi. Síla nezahrnuje uchycení. Výpočet běžel na CPU mimo Unreal Engine.</p>
+</details>
+</section>
+</div>
+<div class="keys" aria-label="Klávesové zkratky">
+<span><kbd>Mezerník</kbd> přehrát / pauza</span>
+<span><kbd>←</kbd> <kbd>→</kbd> snímek</span>
+<span><kbd>Shift</kbd> + šipka o sekundu</span>
+<span><kbd>Home</kbd> <kbd>End</kbd> okraje úseku</span>
+<span><kbd>1</kbd> až <kbd>5</kbd> část pokusu</span>
+<span><kbd>U</kbd> uvolnění</span>
+<span><kbd>R</kbd> odečíst kontroly</span>
+</div>
+<div class="layout">
+<section><h2>Posun po 10 sekundách (mm)</h2>
+<p>Kliknutím na řádek vybereš odstup a vychýlení. Tabulka vždy uvádí původní posuny.</p>
+<div id="history"></div></section>
+<section><h2>Prvních 16,67 ms po uvolnění</h2>
+<p id="caption"></p>
+<div class="row"><label for="sub">Krok výpočtu</label><b id="subtime"></b></div>
+<input id="sub" type="range" min="1" max="8" value="1">
+<div id="steps"></div>
+<p>Od impulsu vody odečítáme impuls tíhy. Rychlost ukazuje stav na konci kroku. Hodnoty zůstávají bez odečtení kontrol.</p></section>
+</div></main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const el=id=>document.getElementById(id),scene=el('scene'),c=scene.getContext('2d');
+const tones=['#7fecc4','#ffcb82'],white='#f0fbff',grey='#b4cfdb',bg='#102d3d';
+const fmt=(n,d=0)=>(Math.abs(n)<.5*10**(-d)?0:n).toFixed(d).replace('.',',').replace('-','−');
+const sign=(n,d=3)=>(n>=.5*10**(-d)?'+':'')+fmt(n,d);
+const directions=['down','up'],names=['Příjezd shora','Příjezd zdola'];
+const paths=['still','rise','dip'],routes=['Bez vychýlení','Nahoru a zpět','Dolů a zpět'];
+const weight=2.025*9.81,hz=60,turn=9,back=18,release=318,limit=918;
+const views=[[0,limit],[0,back],[back,release],[release,limit],[release,release+hz]];
+const series=(r,p,j)=>data[directions[j]][r][paths[p]].rows;
+const buttons=sel=>[...document.querySelectorAll(sel+' button')];
+const clock=i=>fmt((i-release)/hz,2)+' s';
+const eventLabel=i=>i===0?'Po příjezdu':i<back?'Příprava':i<release?'Držení':i===release?'Uvolnění':i===limit?'Konec pokusu':'Volný pohyb';
+let frame=limit,radius=38,path=2,tab=0,view=3,relative=false,playing=false,raf,started,from;
+function text(ctx,s,x,y,size,color=white,align='left'){
+ ctx.font='600 '+size+'px system-ui';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(s,x,y)
+}
+function draw(i,r,p){
+ c.setTransform(2,0,0,2,0,0);c.fillStyle=bg;c.fillRect(0,0,600,300);
+ directions.forEach((g,j)=>{
+  const v=series(r,p,j)[i],tone=tones[j],x=10+j*296,center=x+142;
+  text(c,names[j],center,32,21,tone,'center');
+  const raw=atob(v.section),word=k=>raw.charCodeAt(k)+256*raw.charCodeAt(k+1);
+  const s=3.55,floor=244,edge=floor-(47.5+v.shift_mm)*s;
+  c.save();c.beginPath();c.roundRect(x,47,284,198,10);c.clip();
+  c.fillStyle='#061d2a';c.fillRect(x,47,284,198);
+  for(let k=0;k<raw.length;k+=4){
+   const a=center+(word(k)*.1-35)*s,b=floor-word(k+2)*.1*s;
+   c.fillStyle='#60b4dc';c.beginPath();c.arc(a,b,9,0,Math.PI*2);c.fill()
+  }
+  c.fillStyle=tone+'36';c.fillRect(x,47,284,edge-47);
+  c.fillStyle=tone;c.fillRect(x,edge-4,284,4);
+  c.fillStyle=white;for(let a=x+2;a<x+284;a+=13)c.fillRect(a,floor-47.5*s-1,7,1.5);
+  c.restore();
+  text(c,sign(v.shift_mm)+' mm',center,281,24,white,'center')
+ })
+}
+const titles=['Posun (mm)','Blok (mm/s)','Voda po odečtení tíhy (N)','Proudění (mm/s)'];
+const labels=[
+ 'Nad nulou je blok výš než při uvolnění. Obě dráhy začínají volný pohyb ve stejné výšce.',
+ 'Kladná rychlost znamená pohyb vzhůru. Před uvolněním dráhu řídíme.',
+ 'Kladná hodnota znamená, že voda působí větší silou, než je tíha bloku.',
+ 'Kvadratický průměr rychlostí částic pod blokem zahrnuje pohyb ve všech směrech.'
+];
+const read=(v,m)=>[v.shift_mm,v.velocity_mm_s,v.water_N-weight,v.layer_mm_s][m];
+const measure=(r,p,j,k,m,diff)=>read(series(r,p,j)[k],m)-(diff?read(series(r,0,j)[k],m):0);
+const bounds=new Map();
+function domain(r,p,m,range,diff){
+ const id=[r,p,m,range,diff].join('/');
+ if(!bounds.has(id)){
+  const [lo,hi]=views[range];
+  let low=0,high=0;
+  for(let j=0;j<2;j++)for(let k=lo;k<=hi;k++){
+   const v=measure(r,p,j,k,m,diff);low=Math.min(low,v);high=Math.max(high,v)
+  }
+  const span=high-low;
+  const unit=Math.max(.0001,10**Math.floor(Math.log10(Math.max(.0001,span)))/5);
+  bounds.set(id,span?[Math.floor(low/unit-.4)*unit,Math.ceil(high/unit+.4)*unit]:[-1,1])
+ }
+ return bounds.get(id)
+}
+function graph(ctx,w,h,r,p,i,mode,range,diff=false){
+ const [lo,hi]=views[range],[low,high]=domain(r,p,mode,range,diff);
+ const x=k=>56+(w-72)*(k-lo)/(hi-lo),y=v=>h-32-(v-low)/(high-low)*(h-48);
+ function line(a,b,u,v,tone){
+  ctx.strokeStyle=tone;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);ctx.stroke()
+ }
+ ctx.save();ctx.font='13px system-ui';ctx.textAlign='right';
+ for(const v of [low,low/2,0,high/2,high]){
+  if(v!==0 && Math.abs(y(v)-y(0))<17)continue;
+  if((v===low/2||v===high/2)&&Math.abs(y(v)-y(0))<25)continue;
+  const places=high-low<.02?4:high-low<.2?3:high-low<5?2:1;
+  ctx.fillStyle=grey;ctx.fillText(fmt(v,places),51,y(v)+4,49);
+  line(x(lo),y(v),x(hi),y(v),'#33586a')
+ }
+ ctx.setLineDash([4,3]);line(x(lo),y(0),x(hi),y(0),grey);ctx.setLineDash([]);
+ if(lo<release && hi>release)line(x(release),8,x(release),h-28,'#83cfff');
+ line(x(i),8,x(i),h-28,'#b4cfdb95');
+ directions.forEach((g,j)=>{
+  const tone=tones[j];
+  ctx.setLineDash(j?[7,4]:[]);
+  ctx.strokeStyle=tone;ctx.lineWidth=2.3;ctx.beginPath();
+  for(let k=lo;k<=hi;k++)ctx.lineTo(x(k),y(measure(r,p,j,k,mode,diff)));
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=tone;ctx.beginPath();ctx.arc(x(i),y(measure(r,p,j,i,mode,diff)),6-2*j,0,Math.PI*2);ctx.fill()
+ });
+ ctx.textAlign='center';
+ for(const k of [[18,198,318,498,738,918],[0,6,12,18],[18,78,138,198,258,318],[318,438,558,678,798,918],[318,330,342,354,366,378]][range]){
+  ctx.fillStyle=grey;ctx.fillText(fmt((k-release)/hz,range===1||range===4?1:0),x(k),h-8)
+ }
+ ctx.restore()
+}
+const cells=(title,vals)=>'<span>'+title+'</span>'+vals.map(v=>'<b>'+v+'</b>').join('');
+const head='<div class="grid">'+cells('Příjezd',['Shora','Zdola','Rozdíl'])+'</div>';
+function values(fn,d=3){
+ const a=fn(0),b=fn(1);
+ return [a,b,b-a].map(v=>sign(v,d))
+}
+const row=(title,fn,d)=>'<div class="grid">'+cells(title,values(fn,d))+'</div>';
+function details(){
+ const n=Number(el('sub').value),at=j=>data[directions[j]][radius][paths[path]].steps[n-1];
+ el('caption').textContent=routes[path]+'  ·  odstup '+fmt(radius/10,1)+' mm';
+ el('subtime').textContent=n+' / 8　'+fmt(n*1000/480,2)+' ms';
+ el('steps').innerHTML=head+row('Voda (mN·s)',j=>1000*at(j).water_Ns)+
+  row('Tíha (mN·s)',j=>1000*weight*at(j).dt_s)+
+  row('Celkem',j=>1000*(at(j).water_Ns-weight*at(j).dt_s))+
+  row('Blok (mm/s)',j=>at(j).velocity_mm_s)
+}
+function historyTable(){
+ const box=el('history');box.innerHTML=head;
+ for(const r of [48,38])paths.forEach((_,p)=>{
+  const b=document.createElement('button');b.className='grid';
+  b.innerHTML=cells(fmt(r/10,1)+' · '+['Kontrola','Nahoru','Dolů'][p],values(j=>series(r,p,j)[limit].shift_mm));
+  b.onclick=()=>{radius=r;path=p;tab=0;relative=false;view=3;el('speed').value='1';seek(limit);window.scrollTo(0,0)};
+  box.append(b)
+ })
+}
+function mark(sel,idx){
+ buttons(sel).forEach((b,j)=>b.setAttribute('aria-pressed',j===idx))
+}
+function render(){
+ draw(frame,radius,path);
+ const cv=el('chart'),ctx=cv.getContext('2d'),width=cv.clientWidth,height=cv.clientHeight;
+ if(cv.width!==width*2||cv.height!==height*2){cv.width=width*2;cv.height=height*2}
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,width,height);
+ graph(ctx,width,height,radius,path,frame,tab,view,relative);
+ const field=(title,fn,d=3)=>row(title,j=>fn(series(radius,path,j)[frame])-(relative?fn(series(radius,0,j)[frame]):0),d);
+ const extra=[
+  [['Pod blokem (ml)','below_ml',0]],
+  [['Posun (mm)','shift_mm']],
+  [['Zdola (N)','bottom_N'],['Shora (N)','top_N'],['Kontakt (N)','contact_N'],['Hustota (N)','density_N']],
+  [['Pod blokem (ml)','below_ml',0]]
+ ][tab];
+ el('metrics').innerHTML=head+field(['Posun (mm)','Blok (mm/s)','Celkem (N)','Voda (mm/s)'][tab],v=>read(v,tab),tab===2?4:3)+
+  extra.map(([title,k,d])=>field(title,v=>v[k],d)).join('');
+ el('measure').textContent=relative?['Rozdíl poloh (mm)','Rozdíl rychlostí (mm/s)','Rozdíl sil (N)','Rozdíl proudění (mm/s)'][tab]:titles[tab];
+ el('hint').textContent=relative?(path===0?'Od každé kontroly odečítáš ji samotnou. Vyber některé vychýlení nad řezy.':'Každá křivka ukazuje změnu proti vlastní kontrole. Vpravo je změna po příjezdu zdola minus změna po příjezdu shora.'):labels[tab];
+ if(relative&&view===4&&path===2&&tab===0){
+  el('hint').textContent='Oranžová křivka protíná nulu, když se blok po příjezdu zdola dostane nad svou kontrolu. Oba přitom zůstávají pod výchozí polohou.'
+ }
+ el('ref').setAttribute('aria-pressed',relative);el('ref').textContent=relative?'Zobrazit původní hodnoty':'Odečíst vlastní kontrolu každého směru';
+ el('time').textContent=clock(frame);el('event').textContent=eventLabel(frame);
+ const slider=el('scrub');slider.min=views[view][0];slider.max=views[view][1];slider.value=frame;
+ mark('#phase',view);mark('#radius',Number(radius===38));mark('#mode',tab);mark('#path',path);
+ mark('#history',path+(radius===38?3:0));details()
+}
+/*timeline.js*/
+group('#path',j=>path=j);
+function firstSecond(){
+ choosePhase(4);el('speed').value='.1'
+}
+buttons('#phase')[4].onclick=firstSecond;
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,#sub,summary')||e.target.isContentEditable)return;
+ if(e.code==='Digit5'||e.key==='5'){firstSecond();e.preventDefault()}
+});
+/*bindings.js*/historyTable();render()
+</script></html>

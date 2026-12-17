@@ -1,34 +1,8 @@
 """Cross-check every embedded slice and exercise the desktop controls offline."""
-import base64
 import shutil
-import struct
 from playwright.sync_api import sync_playwright
-from series import archive, audit, back, build, directions, end, filename, gap, radii, release, runs, weight
-
-
-def number(text):
-    return float(text.split()[0].replace('−','-').replace(',','.'))
-
-
-def check_trace(page,r,p,rows,steps):
-    trace = page.evaluate('([r,p])=>data[r][p]',[r,p])
-    assert trace['steps']==steps
-    raw = (runs/f'{r}.csv.bin').read_bytes().split(b'\xff\xff')[-2:-1]
-    raw += (runs/(filename(r,p)+'.bin')).read_bytes().split(b'\xff\xff')[:-1]
-    assert len(raw)==len(trace['rows'])==len(rows)==end+1
-    for i,shown in enumerate(trace['rows']):
-        for k in ('shift_mm','velocity_mm_s','below_ml'):
-            assert shown[k]==rows[i][k]
-        group = [rows[i]]
-        if i>back:
-            boundary = release if i>release else back
-            group = rows[boundary+1:i+1][-12:]
-        for k in ('bottom_N','top_N','water_N','layer_mm_s','contact_N','density_N'):
-            gap.near(shown[k],sum(a[k] for a in group)/len(group),1e-7)
-        coords = base64.b64decode(shown['section'],validate=True)
-        points = [(a+1300,b) for a,b in struct.iter_unpack('<HH',coords)]
-        assert points and points == [(x,z) for x,z in struct.iter_unpack('<HH',raw[i])
-                                     if abs(x-1650)<=350 and z<=800]
+from series import archive, audit, build, directions, end, gap, radii, runs, weight
+from Lab.Return.trace_check import check_trace, number
 
 
 def check_controls(page,r):
@@ -137,7 +111,8 @@ if __name__=='__main__':
             page.locator('#radius button').nth(index).click()
             assert page.evaluate('([i,r])=>frame===i && radius===r',[before,r])
             for p in directions:
-                check_trace(page,r,p,data[r,p],steps[r,p])
+                trace = page.evaluate('([r,p])=>data[r][p]',[r,p])
+                check_trace(trace,r,p,data[r,p],steps[r,p],runs)
             slider = page.locator('#sub')
             slider.press('Home')
             for n in range(8):

@@ -33,7 +33,7 @@ class PathTest(unittest.TestCase):
 def fresh(exe):
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)/'trial'
-        for args in (['48','up','return','30'],['39','down','return','30'],
+        for args in (['48','side','return','30'],['39','down','return','30'],
                      ['48','down','return','0'],['48','down','return'],
                      ['38','lattice','return','30','1']):
             assert subprocess.run([exe,base,*args]).returncode==2

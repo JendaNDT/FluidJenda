@@ -257,69 +257,9 @@ function render(){
  el('contrast').textContent='Rozdíl proti kontrole při odstupu '+fmt(radius/10,1)+' mm činí '+delta(1)+' po vychýlení nahoru a '+delta(2)+' po vychýlení dolů.';
  details()
 }
-function pause(){playing=false;cancelAnimationFrame(raf);el('play').textContent='Přehrát'}
-function tick(t){
- const end=views[view][1];
- const next=Math.min(end,from+Math.floor(Math.max(0,t-started)*hz*.001*Number(el('speed').value)));
- if(frame!==next){frame=next;render()}
- if(frame===end)pause();else raf=requestAnimationFrame(tick)
-}
-function seek(i){
- pause();frame=i;
- const [lo,hi]=views[view];if(i<lo||i>hi){view=0;el('speed').value='1'}
- render()
-}
-function group(sel,set){
- buttons(sel).forEach((b,j)=>b.onclick=()=>{set(j);render()})
-}
-group('#radius',j=>radius=j?38:48);
-group('nav',j=>tab=j);
-function choosePhase(j){
- view=j;el('speed').value=j===1?'.1':'1';seek(views[j][0])
-}
-buttons('#phase').forEach((b,j)=>b.onclick=()=>choosePhase(j));
-el('compare').onclick=()=>{
+/*timeline.js*/el('compare').onclick=()=>{
  tab=0;relative=true;view=3;el('speed').value='1';seek(limit);
  el('radius').scrollIntoView({block:'start'})
 };
-el('ref').onclick=()=>{relative=!relative;render()};
-el('speed').onchange=()=>{from=frame;started=performance.now()};
-el('scrub').oninput=e=>seek(+e.target.value);
-el('sub').oninput=details;
-el('start').onclick=()=>choosePhase(0);
-el('jump').onclick=()=>seek(release);
-el('end').onclick=()=>seek(limit);
-el('play').onclick=()=>{
- if(playing)return pause();
- if(frame===views[view][1])seek(views[view][0]);
- from=frame;started=performance.now();playing=true;el('play').textContent='Pauza';raf=requestAnimationFrame(tick)
-};
-function cursor(e){
- const b=el('chart').getBoundingClientRect(),[lo,hi]=views[view];
- seek(lo+Math.round((hi-lo)*Math.max(0,Math.min(1,(e.clientX-b.left-56)/(b.width-72)))))
-}
-el('chart').onpointerdown=e=>{el('chart').setPointerCapture(e.pointerId);cursor(e)};
-el('chart').onpointermove=e=>{if(el('chart').hasPointerCapture(e.pointerId))cursor(e)};
-document.addEventListener('click',e=>{
- if(e.detail && e.target.closest('button'))e.target.closest('button').blur()
-});
-window.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,#sub,summary')||e.target.isContentEditable)return;
- const [lo,hi]=views[view],key=e.key.toLowerCase();
- if(key==='arrowleft'||key==='arrowright'){
-  const delta=(key==='arrowright'?1:-1)*(e.shiftKey?hz:1);
-  seek(Math.min(hi,Math.max(lo,frame+delta)))
- }else if(key==='home'||key==='end')seek(key==='home'?lo:hi);
- else if(key===' '){
-  if(e.target.matches('button:focus-visible')&&e.target.id!=='play')return;
-  if(!e.repeat)el('play').click()
- }else if(key==='u')seek(release);
- else if(key==='r'){if(!e.repeat)el('ref').click()}
- else if(/^Digit[1-4]$/.test(e.code))choosePhase(Number(e.code.slice(-1))-1);
- else if(/^[1-4]$/.test(key))choosePhase(Number(key)-1);
- else return;
- e.preventDefault()
-});
-window.addEventListener('resize',render);
-historyTable();render()
+/*bindings.js*/historyTable();render()
 </script></html>
