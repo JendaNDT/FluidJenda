@@ -11,6 +11,7 @@ constexpr double mass=2.356; // kg, v34 shell + 756 ml sealed inside
 struct Block final : ParticleBoundary {
     OpenVessel lower;
     double mid=0;
+    int supportPercent=50;
     bool place(double gap,double massKg=mass) {
         mid=gap+.045;
         return lower.Set({.12,.01,.015,.08,massKg},{.165,.135,gap+.09},0,
@@ -29,7 +30,12 @@ struct Block final : ParticleBoundary {
     WallSample SupportAt(Point3 p,double d) const override {
         const bool flip=p.z>mid;
         if (flip) p.z=2*mid-p.z;
+        if (!supportPercent) return {};
         auto sample=lower.SupportAt(p,d);
+        // HalfKernel already applies 50% to the exterior wall integral.
+        const double ratio=supportPercent/50.;
+        sample.density*=ratio;
+        sample.push=sample.push*ratio;
         if (flip) sample.push.z=-sample.push.z;
         return sample;
     }

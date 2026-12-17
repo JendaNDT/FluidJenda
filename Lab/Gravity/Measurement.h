@@ -36,19 +36,11 @@ struct Face {
 // by ParticleLiquid. Fold the rounded edges into the outermost 10 mm cells.
 struct Recorder final : ParticleBoundary {
     Block block;
-    int supportPercent=50;
     mutable int calls=0;
     mutable std::array<Face,2> faces{};
     mutable std::array<Face,2> prediction{};
     WallSample SupportAt(Point3 p,double d) const override {
-        // Block uses HalfKernel. Scale both terms relative to its 50%,
-        // leaving projection and the tank's mirror walls unchanged.
-        if (!supportPercent) return {};
-        auto sample=block.SupportAt(p,d);
-        const double ratio=supportPercent/50.;
-        sample.density*=ratio;
-        sample.push=sample.push*ratio;
-        return sample;
+        return block.SupportAt(p,d);
     }
     bool Project(Point3& p,double r) const override {
         const auto before=p;

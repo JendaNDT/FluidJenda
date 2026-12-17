@@ -44,7 +44,7 @@ struct ReleaseState {
 
 int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false,int range=0,
          int layers=0,int freeFrames=120,ReleaseState* held=nullptr,int grams=0,
-         const ReturnLab::Excursion* excursion=nullptr,int extraHold=0) {
+         const ReturnLab::Excursion* excursion=nullptr,int extraHold=0,int supportPercent=50) {
     // Floor at z=0. Translate the solid and waterline together, filling
     // the space below with complete 10 mm layers of water.
     const double lift=layers*.01;
@@ -55,6 +55,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
     if ((radius!=48 && radius!=38) || frames<1 || frames>release+freeFrames) return 2;
     ParticleLiquid water;
     Block box;
+    box.supportPercent=supportPercent;
     RangeLab::Spacing spacing;
     // A mass trial copies the complete state at release, including the clock.
     // The block has zero velocity at this instant in all three branches.
@@ -184,7 +185,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
 int main(int argc,char** argv) {
     const std::string trial=argc>=5?argv[4]:"";
     if (trial=="depth" || trial=="initial" || trial=="sink" ||
-        trial=="mass" || trial=="return" || trial=="velocity" || trial=="gravity") {
+        trial=="mass" || trial=="return" || trial=="velocity" || trial=="gravity" || trial=="prepared") {
         if (argc!=6 && argc!=7) return 2;
         const std::string mode=argv[3],value=argv[5];
         const int stage=mode=="down"?4:mode=="up"?10:0;
@@ -193,10 +194,13 @@ int main(int argc,char** argv) {
             const auto result=std::from_chars(text.data(),end,n);
             return result.ec==std::errc{} && result.ptr==end;
         };
-        if (trial=="velocity" || trial=="gravity") {
+        if (trial=="velocity" || trial=="gravity" || trial=="prepared") {
             int radius=0;
             const bool quick=mode=="lattice";
-            if (argc!=6 || value!="30" || (!quick && !stage) ||
+            int support=50;
+            if (trial=="prepared" && (argc!=7 || !number(argv[6],support) ||
+                (support!=40 && support!=50 && support!=60))) return 2;
+            if (argc!=(trial=="prepared"?7:6) || value!="30" || (!quick && !stage) ||
                 !number(argv[2],radius) || (radius!=38 && radius!=48)) return 2;
             const std::string base=argv[1];
             // Match the still branch of v43/v44, including its second hold.
@@ -205,8 +209,8 @@ int main(int argc,char** argv) {
             const int marker=quick?4:stage;
             // v46 takes the existing lossless checkpoint at the v45 release.
             // Its reference step keeps the block fixed and the velocities intact.
-            if (trial=="gravity")
-                return scan(base+".csv",radius,start,marker,true,9,3,600,nullptr,0,nullptr,extra);
+            if (trial=="gravity" || trial=="prepared")
+                return scan(base+".csv",radius,start,marker,true,9,3,600,nullptr,0,nullptr,extra,support);
             ReleaseState original;
             const int result=scan(base+".csv",radius,start,marker,false,9,3,600,
                                   &original,0,nullptr,extra);

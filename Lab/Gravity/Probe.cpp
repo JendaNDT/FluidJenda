@@ -46,7 +46,7 @@ int run(const char* path,const std::string& base,bool quick,bool noPairs,bool wa
             settings.iterations=pass;
             ParticleLiquid water;
             Recorder recorder;
-            recorder.supportPercent=wallDensity?50:0;
+            recorder.block.supportPercent=wallDensity?50:0;
             if (!recorder.block.place(state.gap,2.025) || !water.Reset(settings,state.samples))
                 return 6;
             water.ZeroVelocities();
