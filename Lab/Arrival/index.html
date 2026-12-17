@@ -5,59 +5,7 @@
 <title>Vliv směru příjezdu · FluidJenda 44</title>
 <style>
 /*style.css*/
-main{width:min(96%,1300px);margin:18px auto 36px}
-header{margin-bottom:14px}
-h1{font-size:clamp(23px,3vw,34px)}
-h2{font-size:18px;margin:0 0 8px;letter-spacing:-.02em}
-.layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
-.layout>section{padding:16px;border:1px solid #274656;background:#0a202c;border-radius:18px}
-button,select{min-height:40px;padding-inline:8px;font-size:14px}
-button:hover,select:hover{border-color:#83cfff}
-:focus-visible{outline:2px solid #ffcb82;outline-offset:3px}
-#radius{width:min(43%,440px)}
-#radius span{width:auto;margin-right:8px}
-#path,#phase,#mode{display:flex;gap:6px}
-#path,#mode{margin-bottom:12px}
-#phase{margin-top:12px}#phase button{padding-inline:1px}
-#phase button[aria-pressed=true]{color:white;background:#22546b;border-color:#65accd}
-#scene{border-radius:14px}
-#chart{height:clamp(210px,19vw,252px);margin-top:5px}
-#time{font-size:18px}
-#play{flex:1.55}
-#ref{width:100%;margin-top:7px}
-#ref[aria-pressed=true]{background:#184738;border-color:#7fecc4;color:#7fecc4}
-.keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:#b4cfdb;margin:12px 0}
-kbd{font:600 12px system-ui;color:#f0fbff;background:#153342;border:1px solid #33586a;border-radius:5px;padding:1px 5px}
-.grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);align-items:center;text-align:right;font-size:15px;gap:5px;margin:8px 0}
-.grid span{text-align:left;color:#c5dbe2}
-.grid b:nth-child(2){color:#7fecc4}
-.grid b:nth-child(3){color:#ffcb82}
-.grid b:nth-child(4){color:#c6e8ff}
-#history .grid{padding:4px 10px;margin:4px 0}
-button.grid{width:100%;background:#102d3d;border:1px solid transparent}
-button.grid:hover,button.grid[aria-pressed=true]{border-color:#80d6ff;background:#194052}
-#history button:nth-child(5){margin-top:12px}
-p{margin:8px 0}
-#hint{min-height:43px}
-#subtime{color:#ffcb82}
-#metrics{border:0;margin:10px 0 0}
-#metrics .grid{margin-block:9px}
-@media(min-width:781px) and (max-width:1023px){
- button,select,.grid,.switch{font-size:12px;padding-inline:3px}
- .actions,#phase,#path,#mode,.switch{gap:4px}
- #radius span{margin:0}
- .layout{gap:8px}.layout>section{padding:10px}
-}
-@media(max-height:820px) and (min-width:781px){
- main{margin-top:8px}h1{font-size:26px;margin:0}header{margin-bottom:6px}
- .layout{margin-top:8px;gap:12px}.layout>section{padding:12px}
- button,select{min-height:36px}
- #chart{height:200px}
-}
-@media(max-width:780px){
- header{display:block}#radius{width:100%}button,select,.grid{font-size:12px}
- .layout>section{padding:10px}.actions{gap:3px}button,select{padding-inline:4px}
-}
+/*pair.css*/
 </style>
 <main>
 <header>
@@ -125,29 +73,7 @@ const buttons=sel=>[...document.querySelectorAll(sel+' button')];
 const clock=i=>fmt((i-release)/hz,2)+' s';
 const eventLabel=i=>i===0?'Po příjezdu':i<back?'Příprava':i<release?'Držení':i===release?'Uvolnění':i===limit?'Konec pokusu':'Volný pohyb';
 let frame=limit,radius=38,path=2,tab=0,view=3,relative=false,playing=false,raf,started,from;
-function text(ctx,s,x,y,size,color=white,align='left'){
- ctx.font='600 '+size+'px system-ui';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(s,x,y)
-}
-function draw(i,r,p){
- c.setTransform(2,0,0,2,0,0);c.fillStyle=bg;c.fillRect(0,0,600,300);
- directions.forEach((g,j)=>{
-  const v=series(r,p,j)[i],tone=tones[j],x=10+j*296,center=x+142;
-  text(c,names[j],center,32,21,tone,'center');
-  const raw=atob(v.section),word=k=>raw.charCodeAt(k)+256*raw.charCodeAt(k+1);
-  const s=3.55,floor=244,edge=floor-(47.5+v.shift_mm)*s;
-  c.save();c.beginPath();c.roundRect(x,47,284,198,10);c.clip();
-  c.fillStyle='#061d2a';c.fillRect(x,47,284,198);
-  for(let k=0;k<raw.length;k+=4){
-   const a=center+(word(k)*.1-35)*s,b=floor-word(k+2)*.1*s;
-   c.fillStyle='#60b4dc';c.beginPath();c.arc(a,b,9,0,Math.PI*2);c.fill()
-  }
-  c.fillStyle=tone+'36';c.fillRect(x,47,284,edge-47);
-  c.fillStyle=tone;c.fillRect(x,edge-4,284,4);
-  c.fillStyle=white;for(let a=x+2;a<x+284;a+=13)c.fillRect(a,floor-47.5*s-1,7,1.5);
-  c.restore();
-  text(c,sign(v.shift_mm)+' mm',center,281,24,white,'center')
- })
-}
+/*slices.js*/
 const titles=['Posun (mm)','Blok (mm/s)','Voda po odečtení tíhy (N)','Proudění (mm/s)'];
 const labels=[
  'Nad nulou je blok výš než při uvolnění. Obě dráhy začínají volný pohyb ve stejné výšce.',
@@ -157,52 +83,8 @@ const labels=[
 ];
 const read=(v,m)=>[v.shift_mm,v.velocity_mm_s,v.water_N-weight,v.layer_mm_s][m];
 const measure=(r,p,j,k,m,diff)=>read(series(r,p,j)[k],m)-(diff?read(series(r,0,j)[k],m):0);
-const bounds=new Map();
-function domain(r,p,m,range,diff){
- const id=[r,p,m,range,diff].join('/');
- if(!bounds.has(id)){
-  const [lo,hi]=views[range];
-  let low=0,high=0;
-  for(let j=0;j<2;j++)for(let k=lo;k<=hi;k++){
-   const v=measure(r,p,j,k,m,diff);low=Math.min(low,v);high=Math.max(high,v)
-  }
-  const span=high-low;
-  const unit=Math.max(.0001,10**Math.floor(Math.log10(Math.max(.0001,span)))/5);
-  bounds.set(id,span?[Math.floor(low/unit-.4)*unit,Math.ceil(high/unit+.4)*unit]:[-1,1])
- }
- return bounds.get(id)
-}
-function graph(ctx,w,h,r,p,i,mode,range,diff=false){
- const [lo,hi]=views[range],[low,high]=domain(r,p,mode,range,diff);
- const x=k=>56+(w-72)*(k-lo)/(hi-lo),y=v=>h-32-(v-low)/(high-low)*(h-48);
- function line(a,b,u,v,tone){
-  ctx.strokeStyle=tone;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);ctx.stroke()
- }
- ctx.save();ctx.font='13px system-ui';ctx.textAlign='right';
- for(const v of [low,low/2,0,high/2,high]){
-  if(v!==0 && Math.abs(y(v)-y(0))<17)continue;
-  if((v===low/2||v===high/2)&&Math.abs(y(v)-y(0))<25)continue;
-  const places=high-low<.02?4:high-low<.2?3:high-low<5?2:1;
-  ctx.fillStyle=grey;ctx.fillText(fmt(v,places),51,y(v)+4,49);
-  line(x(lo),y(v),x(hi),y(v),'#33586a')
- }
- ctx.setLineDash([4,3]);line(x(lo),y(0),x(hi),y(0),grey);ctx.setLineDash([]);
- if(lo<release && hi>release)line(x(release),8,x(release),h-28,'#83cfff');
- line(x(i),8,x(i),h-28,'#b4cfdb95');
- directions.forEach((g,j)=>{
-  const tone=tones[j];
-  ctx.setLineDash(j?[7,4]:[]);
-  ctx.strokeStyle=tone;ctx.lineWidth=2.3;ctx.beginPath();
-  for(let k=lo;k<=hi;k++)ctx.lineTo(x(k),y(measure(r,p,j,k,mode,diff)));
-  ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=tone;ctx.beginPath();ctx.arc(x(i),y(measure(r,p,j,i,mode,diff)),6-2*j,0,Math.PI*2);ctx.fill()
- });
- ctx.textAlign='center';
- for(const k of [[18,198,318,498,738,918],[0,6,12,18],[18,78,138,198,258,318],[318,438,558,678,798,918],[318,330,342,354,366,378]][range]){
-  ctx.fillStyle=grey;ctx.fillText(fmt((k-release)/hz,range===1||range===4?1:0),x(k),h-8)
- }
- ctx.restore()
-}
+const ticks=[[18,198,318,498,738,918],[0,6,12,18],[18,78,138,198,258,318],[318,438,558,678,798,918],[318,330,342,354,366,378]],digits=[0,1,0,0,1];
+/*paired-graph.js*/
 const cells=(title,vals)=>'<span>'+title+'</span>'+vals.map(v=>'<b>'+v+'</b>').join('');
 const head='<div class="grid">'+cells('Příjezd',['Shora','Zdola','Rozdíl'])+'</div>';
 function values(fn,d=3){

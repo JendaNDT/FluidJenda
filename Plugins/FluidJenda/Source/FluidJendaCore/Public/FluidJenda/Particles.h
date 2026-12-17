@@ -72,6 +72,11 @@ public:
         cfg.separation=rule;
         return true;
     }
+    // Explicit intervention for paired experiments. Preserve positions,
+    // ordering, time, settings and the previous step's impulse diagnostics.
+    void ZeroVelocities() {
+        for (auto& sample : state) sample.velocity = {};
+    }
     double Spacing() const { return cfg.spacing; }
     Point3 Gravity() const { return cfg.gravity; }
     Point3 Lower() const { return cfg.lower; }

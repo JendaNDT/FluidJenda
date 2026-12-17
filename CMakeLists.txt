@@ -294,7 +294,7 @@ if(BUILD_TESTING)
     add_executable(ParticleTests Tests/Core/ParticleTests.cpp)
     target_include_directories(ParticleTests PRIVATE Lab/Particles)
     target_link_libraries(ParticleTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS Fall Momentum Separation Reject Layers Jug Partial Pour)
+    foreach(suite IN ITEMS Fall Momentum Separation Reject Layers Jug Partial Pour ZeroVelocities)
         add_test(NAME FluidJenda.Particles.${suite} COMMAND ParticleTests ${suite})
     endforeach()
 endif()
@@ -599,5 +599,15 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURC
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/prijezd/paired.csv")
         add_test(NAME FluidJenda.Arrival.Archive
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Arrival/series.py" --audit)
+    endif()
+endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Velocity.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Velocity/test_velocity.py"
+                $<TARGET_FILE:GapProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/rychlosti/overview.csv")
+        add_test(NAME FluidJenda.Velocity.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Velocity/series.py" --audit)
     endif()
 endif()

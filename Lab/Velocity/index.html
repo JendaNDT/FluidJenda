@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vliv počáteční rychlosti · FluidJenda 45</title>
+<style>
+/*style.css*/
+/*pair.css*/
+#history button:nth-child(4){margin-top:12px}
+#history button:nth-child(5){margin-top:4px}
+#spread{line-height:1.55}
+#spread b{color:#c6e8ff}
+@media(min-width:781px) and (max-width:1100px){#metrics .grid{font-size:12px}}
+</style>
+<main>
+<header>
+<div><small>FLUIDJENDA　/　45　　 VZTLAK</small><h1>Vliv počáteční rychlosti</h1></div>
+<div class="switch" id="radius" role="group" aria-label="Odstup středu částic od bloku"><span>Odstup od bloku</span><button>4,8 mm</button><button>3,8 mm</button></div>
+</header>
+<div class="layout">
+<section>
+<div id="path" role="group" aria-label="Směr příjezdu před držením"><button>Příjezd shora</button><button>Příjezd zdola</button></div>
+<canvas id="scene" width="1200" height="600" aria-label="Stejný blok ve vodě s původními rychlostmi a s jednorázově vynulovanými rychlostmi částic"></canvas>
+<div id="phase" role="group" aria-label="Část záznamu"><button>Celých 10 s</button><button>První sekunda</button><button>První 2 s</button><button>Poslední 2 s</button></div>
+<div class="row"><b id="time"></b><span id="event"></span></div>
+<input id="scrub" type="range" min="0" max="600" value="600" aria-label="Čas od uvolnění">
+<div class="actions"><button id="play">Přehrát</button><button id="start">Začátek</button><button id="jump">0 s</button><button id="end">10 s</button>
+<select id="speed" aria-label="Rychlost přehrávání"><option value=".1">⅒×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</section>
+<section>
+<nav id="mode" aria-label="Měření"><button>Posun</button><button>Rychlost</button><button>Síla</button><button>Proudění</button></nav>
+<div class="row"><b id="measure"></b><span>Čas od uvolnění (s)</span></div>
+<canvas id="chart" aria-label="Průběhy pro obě kopie vody. Kliknutím vyber čas."></canvas>
+<div id="metrics"></div>
+<button id="ref" aria-pressed="false">Zvětšit rozdíl mezi kopiemi</button>
+<p id="hint"></p>
+<details><summary>Jak číst měření</summary>
+<p>Blok váží 2,025 kg a vytlačí 2,025 l vody. Po příjezdu shora nebo zdola ho držíme ve výšce 47,5 mm nade dnem po dobu 10,3 s. Těsně před uvolněním vytvoříme kopii celého stavu. Jen v ní vynulujeme všechny tři složky rychlosti každé částice. Polohy zůstanou stejné. Voda se může hned znovu rozproudit.</p>
+<p>Plná zelená čára označuje původní běh, přerušovaná oranžová kopii po zásahu. Přerušovaná vodorovná čára v řezech je spodní stěna bloku při uvolnění. Oba řezy vždy ukazují původní měřítko. Rozdíl počítáme jako hodnotu po vynulování minus původní hodnotu. Jeden milimetr má 1 000 mikrometrů (µm).</p>
+<p>V čase 0 s je síla průměr z posledního snímku držení před zásahem. Další síly průměrují osm kroků během jednoho snímku. Proudění ukazuje okamžitý kvadratický průměr rychlostí. Vypočteno na CPU mimo Unreal Engine.</p></details>
+</section>
+</div>
+<div class="keys" aria-label="Klávesové zkratky">
+<span><kbd>Mezerník</kbd> přehrát / pauza</span>
+<span><kbd>←</kbd> <kbd>→</kbd> snímek</span>
+<span><kbd>Shift</kbd> + šipka o sekundu</span>
+<span><kbd>Home</kbd> <kbd>End</kbd> okraje úseku</span>
+<span><kbd>1</kbd> až <kbd>4</kbd> část pokusu</span>
+<span><kbd>U</kbd> uvolnění</span>
+<span><kbd>R</kbd> zvětšit rozdíl</span>
+</div>
+<div class="layout">
+<section><h2>Posun po 10 sekundách (mm)</h2>
+<p>Kliknutím na řádek vybereš odstup a směr příjezdu. Kladné hodnoty označují pohyb vzhůru.</p>
+<div id="history"></div>
+<p id="spread"></p></section>
+<section><h2>Prvních 16,67 ms po uvolnění</h2>
+<p id="caption"></p>
+<div class="row"><label for="sub">Krok výpočtu</label><b id="subtime"></b></div>
+<input id="sub" type="range" min="1" max="8" value="1">
+<div id="steps"></div>
+<p>Od impulsu vody odečítáme impuls tíhy. Rychlost ukazuje stav na konci kroku. Rozdíl se počítá před zaokrouhlením.</p></section>
+</div></main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const el=id=>document.getElementById(id),scene=el('scene'),c=scene.getContext('2d');
+const tones=['#7fecc4','#ffcb82'],white='#f0fbff',grey='#b4cfdb',bg='#102d3d';
+const fmt=(n,d=0)=>(Math.abs(n)<.5*10**(-d)?0:n).toFixed(d).replace('.',',').replace('-','−');
+const sign=(n,d=3)=>(n>=.5*10**(-d)?'+':'')+fmt(n,d);
+const directions=['keep','zero'],names=['Původní rychlosti','Po vynulování'];
+const paths=['down','up'],routes=['Příjezd shora','Příjezd zdola'];
+const weight=2.025*9.81,hz=60,release=0,limit=600;
+const views=[[0,limit],[0,60],[0,120],[480,600]];
+const series=(r,p,j)=>data[directions[j]][r][paths[p]].rows;
+const buttons=sel=>[...document.querySelectorAll(sel+' button')];
+const clock=i=>fmt(i/hz,3)+' s';
+const eventLabel=i=>i===0?'Uvolnění':i===1?'První snímek':i===limit?'Konec pokusu':'Volný pohyb';
+let frame=limit,radius=38,path=1,tab=0,view=0,relative=false,playing=false,raf,started,from;
+/*slices.js*/
+const titles=['Posun (mm)','Blok (mm/s)','Voda po odečtení tíhy (N)','Proudění (mm/s)'];
+const zoomTitles=['Rozdíl poloh (µm)','Rozdíl rychlostí (mm/s)','Rozdíl sil (N)','Rozdíl proudění (mm/s)'];
+const labels=[
+ 'V obou pokusech je výchozí poloha stejná. Když se křivky překrývají, stiskni R.',
+ 'Kladná rychlost znamená pohyb bloku vzhůru. Oba bloky uvolňujeme z klidu.',
+ 'Kladná hodnota znamená převahu vody nad tíhou. V čase 0 s ukazujeme poslední snímek před zásahem.',
+ 'Rychlost částic v celé nádrži. Vynulování působí jen v čase 0 s. V dalším kroku se voda opět pohybuje.'
+];
+const read=(v,m)=>[v.shift_mm,v.velocity_mm_s,v.water_N-weight,v.rms_mm_s][m];
+function measure(r,p,j,k,m,diff){
+ const v=read(series(r,p,j)[k],m);
+ return diff?(v-read(series(r,p,0)[k],m))*(m===0?1000:1):v
+}
+const ticks=[[0,120,240,360,480,600],[0,12,24,36,48,60],[0,30,60,90,120],[480,510,540,570,600]],digits=[0,1,1,1];
+/*paired-graph.js*/
+const cells=(title,vals)=>'<span>'+title+'</span>'+vals.map(v=>'<b>'+v+'</b>').join('');
+const head='<div class="grid">'+cells('Měření',['Původní','Vynulováno','Rozdíl'])+'</div>';
+function values(fn,d=4){
+ const a=fn(0),b=fn(1);
+ return [a,b,b-a].map(v=>sign(v,d))
+}
+const row=(title,fn,d)=>'<div class="grid">'+cells(title,values(fn,d))+'</div>';
+function details(){
+ const n=Number(el('sub').value),at=j=>data[directions[j]][radius][paths[path]].steps[n-1];
+ el('caption').textContent=routes[path]+'  ·  odstup '+fmt(radius/10,1)+' mm';
+ el('subtime').textContent=n+' / 8　'+fmt(n*1000/480,2)+' ms';
+ el('steps').innerHTML=head+row('Voda (mN·s)',j=>1000*at(j).water_Ns)+
+  row('Tíha (mN·s)',j=>1000*weight*at(j).dt_s)+
+  row('Celkem',j=>1000*(at(j).water_Ns-weight*at(j).dt_s))+
+  row('Blok (mm/s)',j=>at(j).velocity_mm_s)
+}
+function historyTable(){
+ const box=el('history');box.innerHTML=head;
+ for(const r of [48,38])paths.forEach((_,p)=>{
+  const b=document.createElement('button');b.className='grid';
+  b.innerHTML=cells(fmt(r/10,1)+' · '+['Shora','Zdola'][p],values(j=>series(r,p,j)[limit].shift_mm));
+  b.onclick=()=>{radius=r;path=p;tab=0;relative=false;view=0;el('speed').value='1';seek(limit);window.scrollTo(0,0)};
+  box.append(b)
+ })
+}
+function mark(sel,idx){
+ buttons(sel).forEach((b,j)=>b.setAttribute('aria-pressed',j===idx))
+}
+function render(){
+ draw(frame,radius,path);
+ const cv=el('chart'),ctx=cv.getContext('2d'),width=cv.clientWidth,height=cv.clientHeight;
+ if(cv.width!==width*2||cv.height!==height*2){cv.width=width*2;cv.height=height*2}
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,width,height);
+ graph(ctx,width,height,radius,path,frame,tab,view,relative);
+ const extra=[
+  [['Blok (mm/s)','velocity_mm_s']],
+  [['Posun (mm)','shift_mm']],
+  [['Zdola (N)','bottom_N'],['Shora (N)','top_N'],['Kontakt (N)','contact_N'],['Hustota (N)','density_N']],
+  [['Pod blokem','layer_mm_s']]
+ ][tab];
+ const at=j=>series(radius,path,j)[frame];
+ el('metrics').innerHTML=head+row(['Posun (mm)','Blok (mm/s)','Celkem (N)','Voda (mm/s)'][tab],j=>read(at(j),tab))+
+  extra.map(([title,k])=>row(title,j=>at(j)[k])).join('');
+ el('measure').textContent=relative?zoomTitles[tab]:titles[tab];
+ const delta=measure(radius,path,1,frame,tab,true);
+ el('hint').textContent=relative?'Rozdíl v čase '+clock(frame)+' je '+sign(delta,4)+' '+['µm','mm/s','N','mm/s'][tab]+'. Zelená čára je nula. Tabulka i řezy zůstávají v původním měřítku.':labels[tab];
+ el('ref').setAttribute('aria-pressed',relative);el('ref').textContent=relative?'Zobrazit oba průběhy':'Zvětšit rozdíl mezi kopiemi';
+ el('time').textContent=clock(frame);el('event').textContent=eventLabel(frame);
+ const slider=el('scrub');slider.min=views[view][0];slider.max=views[view][1];slider.value=frame;
+ mark('#phase',view);mark('#radius',Number(radius===38));mark('#mode',tab);mark('#path',path);
+ mark('#history',path+(radius===38?2:0));details();
+ const spread=j=>series(radius,1,j)[limit].shift_mm-series(radius,0,j)[limit].shift_mm;
+ el('spread').innerHTML='Při odstupu '+fmt(radius/10,1)+' mm byl rozdíl mezi příjezdy (zdola minus shora) původně <b>'+sign(spread(0),4)+' mm</b> a po vynulování <b>'+sign(spread(1),4)+' mm</b>.'
+}
+/*timeline.js*/
+group('#path',j=>path=j);
+/*bindings.js*/
+historyTable();render()
+</script></html>

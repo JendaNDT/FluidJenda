@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v45 · Vliv počáteční rychlosti vody
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.mp4) · [Výsledky a omezení](docs/protokoly/Rychlosti-v45.md) · [Vydání v45](https://github.com/JendaNDT/FluidJenda/releases/tag/v45)
+
+Samotná rychlost vody při uvolnění bloku nevysvětluje rozdíl mezi příjezdy shora a zdola. Po deseti sekundách se jejich konečné polohy i po zásahu lišily o 3,144 mm při odstupu 4,8 mm a o 3,445 mm při odstupu 3,8 mm. V přehrávači stiskni **R** pro detail rozdílu poloh v mikrometrech.
+
 ## v44 · Vliv směru příjezdu
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.mp4) · [Výsledky a omezení](docs/protokoly/Prijezd-v44.md) · [Vydání v44](https://github.com/JendaNDT/FluidJenda/releases/tag/v44)

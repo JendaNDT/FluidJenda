@@ -34,6 +34,41 @@ void fall()
     near(sim.Particles()[0].position.z,sim.ContactRadius(),1.e-11);
     near(sim.Particles()[0].velocity.z,0,1.e-10);
 }
+void zeroVelocities()
+{
+    struct Plane final : ParticleBoundary {
+        bool Project(Point3& p,double) const override {
+            p.z=std::max(.4,p.z);
+            return true;
+        }
+    } plane;
+    ParticleLiquid reference;
+    reference.ZeroVelocities();
+    require(reference.Particles().empty(),"empty domain");
+    require(reference.Reset({},{{{.3,.3,.4},{.1,.2,0}},{{.7,.7,.8},{.3,-.2,.1}}}),
+            "two independent particles");
+    require(reference.Step(.002,&plane),"prepare state");
+    const auto old=reference.Particles();
+    const auto impulse=reference.BoundaryImpulse();
+    require(impulse.SquaredLength()>0,"nonzero previous reaction");
+    auto stopped=reference;
+    stopped.ZeroVelocities();
+    stopped.ZeroVelocities();
+    require(stopped.Time()==reference.Time() && stopped.Volume()==reference.Volume() &&
+            stopped.Particles().size()==old.size(),"clock, volume, count");
+    near((stopped.BoundaryImpulse()-impulse).SquaredLength(),0,0);
+    for (std::size_t i=0;i<old.size();++i) {
+        near((stopped.Particles()[i].position-old[i].position).SquaredLength(),0,0);
+        near(stopped.Particles()[i].velocity.SquaredLength(),0,0);
+        near((reference.Particles()[i].velocity-old[i].velocity).SquaredLength(),0,0);
+    }
+    require(stopped.Step(.002,&plane),"resume");
+    const auto& free=stopped.Particles()[1];
+    near(free.position.x,old[1].position.x,0);
+    near(free.position.y,old[1].position.y,0);
+    near(free.velocity.z,-9.81*.002,1.e-10);
+    near(free.position.z,old[1].position.z-9.81*.002*.002,1.e-12);
+}
 void exchange()
 {
     ParticleLiquid sim;
@@ -163,6 +198,7 @@ int main(int argc,char** argv)
     if (argc!=2) return 1;
     const std::string_view test=argv[1];
     if (test=="Fall") fall();
+    else if (test=="ZeroVelocities") zeroVelocities();
     else if (test=="Momentum") exchange();
     else if (test=="Separation") separation();
     else if (test=="Reject") invalid();

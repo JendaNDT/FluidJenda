@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Vliv počáteční rychlosti vody na PC
+
+1. Stáhni [Rychlosti.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline i bez Unreal Enginu a Visual Studia. K dispozici je také [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.mp4) a [přehled posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.jpg).
+2. Zvol **Proudění**, stiskni **U** a procházej snímky šipkou doprava. Původní voda se pohybuje. V kopii jsme její pohyb při uvolnění zastavili a od dalšího kroku se může opět rozproudit. V obou případech zůstává stejná výchozí poloha všech částic.
+3. Vyber **Posun** a klávesou **R** zvětši rozdíl v grafu. Oranžová čára teď ukazuje změnu polohy bloku v mikrometrech. Stiskni **2** a **mezerník** pro zpomalenou první sekundu, **1** vrátí celých deset sekund.
+4. Přepínej mezi příjezdy shora a zdola a oběma odstupy. Pod grafem můžeš samostatně projít prvních osm impulsů. [Výsledky a omezení v45](docs/protokoly/Rychlosti-v45.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Vliv směru příjezdu na PC
 
 1. Stáhni [Prijezd.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.html). Otevři soubor dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline i bez Unreal Enginu a Visual Studia. K dispozici je také [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.mp4) a [přehled všech posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v44/Prijezd.jpg).

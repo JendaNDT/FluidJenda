@@ -1,0 +1,53 @@
+main{width:min(96%,1300px);margin:18px auto 36px}
+header{margin-bottom:14px}
+h1{font-size:clamp(23px,3vw,34px)}
+h2{font-size:18px;margin:0 0 8px;letter-spacing:-.02em}
+.layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+.layout>section{padding:16px;border:1px solid #274656;background:#0a202c;border-radius:18px}
+button,select{min-height:40px;padding-inline:8px;font-size:14px}
+button:hover,select:hover{border-color:#83cfff}
+:focus-visible{outline:2px solid #ffcb82;outline-offset:3px}
+#radius{width:min(43%,440px)}
+#radius span{width:auto;margin-right:8px}
+#path,#phase,#mode{display:flex;gap:6px}
+#path,#mode{margin-bottom:12px}
+#phase{margin-top:12px}#phase button{padding-inline:1px}
+#phase button[aria-pressed=true]{color:white;background:#22546b;border-color:#65accd}
+#scene{border-radius:14px}
+#chart{height:clamp(210px,19vw,252px);margin-top:5px}
+#time{font-size:18px}
+#play{flex:1.55}
+#ref{width:100%;margin-top:7px}
+#ref[aria-pressed=true]{background:#184738;border-color:#7fecc4;color:#7fecc4}
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:#b4cfdb;margin:12px 0}
+kbd{font:600 12px system-ui;color:#f0fbff;background:#153342;border:1px solid #33586a;border-radius:5px;padding:1px 5px}
+.grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);align-items:center;text-align:right;font-size:15px;gap:5px;margin:8px 0}
+.grid span{text-align:left;color:#c5dbe2}
+.grid b:nth-child(2){color:#7fecc4}
+.grid b:nth-child(3){color:#ffcb82}
+.grid b:nth-child(4){color:#c6e8ff}
+#history .grid{padding:4px 10px;margin:4px 0}
+button.grid{width:100%;background:#102d3d;border:1px solid transparent}
+button.grid:hover,button.grid[aria-pressed=true]{border-color:#80d6ff;background:#194052}
+#history button:nth-child(5){margin-top:12px}
+p{margin:8px 0}
+#hint{min-height:43px}
+#subtime{color:#ffcb82}
+#metrics{border:0;margin:10px 0 0}
+#metrics .grid{margin-block:9px}
+@media(min-width:781px) and (max-width:1023px){
+ button,select,.grid,.switch{font-size:12px;padding-inline:3px}
+ .actions,#phase,#path,#mode,.switch{gap:4px}
+ #radius span{margin:0}
+ .layout{gap:8px}.layout>section{padding:10px}
+}
+@media(max-height:820px) and (min-width:781px){
+ main{margin-top:8px}h1{font-size:26px;margin:0}header{margin-bottom:6px}
+ .layout{margin-top:8px;gap:12px}.layout>section{padding:12px}
+ button,select{min-height:36px}
+ #chart{height:200px}
+}
+@media(max-width:780px){
+ header{display:block}#radius{width:100%}button,select,.grid{font-size:12px}
+ .layout>section{padding:10px}.actions{gap:3px}button,select{padding-inline:4px}
+}

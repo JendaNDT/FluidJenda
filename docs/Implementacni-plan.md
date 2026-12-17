@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Vliv počáteční rychlosti vody v45](protokoly/Rychlosti-v45.md)** · E05 porovnává čtyři dvojice se stejnými polohami částic. Samotná rychlost vody při uvolnění bloku nevysvětluje rozdíl mezi příjezdy shora a zdola. Po deseti sekundách se jejich konečné polohy i po zásahu lišily o 3,144 mm při odstupu 4,8 mm a o 3,445 mm při odstupu 3,8 mm. Dalším krokem je po vynulování rychlostí udržet blok jeden krok pevně a rozložit síly na obě stěny v pokusu s gravitací vody a bez ní.
+
 **[Vliv směru příjezdu v44](protokoly/Prijezd-v44.md)** · E05 porovnává šest dvojic po příjezdu shora a zdola. Při odstupu částic 3,8 mm se blok bez dalšího vychýlení po příjezdu shora za deset sekund zvedl o 0,306 mm. Po příjezdu zdola o 3,125 mm klesl. Konečné polohy se lišily o 3,431 mm. Výchozí nastavení jádra se nezměnilo. Další krok je v kopii každého kontrolního stavu těsně před uvolněním vynulovat rychlosti částic a při zachování jejich poloh sledovat rozdíl v prvních impulsech a následném pohybu.
 
 **[Návrat do stejné hloubky v43](protokoly/Navrat-v43.md)** · E05 porovnává dvě opačná vychýlení a kontrolu bez pohybu po společném příjezdu shora. Po vychýlení nahoru a návratu vystoupal blok za deset sekund o 0,535 mm. Po vychýlení dolů a návratu o 0,166 mm klesl. Obojí platí pro odstup částic 3,8 mm. Výchozí fyzika zůstává stejná. Další krok je zopakovat stejnou trojici po společném příjezdu zdola a porovnat rozdíly proti kontrole s v43.
