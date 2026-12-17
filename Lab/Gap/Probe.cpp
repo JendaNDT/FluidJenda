@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <utility>
 
 namespace {
 using namespace Basin;
@@ -32,18 +33,31 @@ bool tank(ParticleLiquid& water,int radius,int range,int layers) {
     return water.Reset(s,std::move(samples));
 }
 
+// Only the liquid, block position and frame are needed to resume a held
+// block at rest. The liquid owns its clock and all its particle buffers.
+struct ReleaseState {
+    ParticleLiquid water;
+    double gap=0;
+    int frame=0;
+};
+
 int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snapshot=false,int range=0,
-         int layers=0,int freeFrames=120) {
+         int layers=0,int freeFrames=120,ReleaseState* held=nullptr,int grams=0) {
     // Floor at z=0. Translate the solid and waterline together, filling
     // the space below with complete 10 mm layers of water.
     const double lift=layers*.01;
     const int arrival=holdStage*pitch+travel;
-    const int release=holdStage?arrival+300:last;
+    if (grams && (!held || grams<0)) return 2;
+    const int release=grams?held->frame:(holdStage?arrival+300:last);
     if ((radius!=48 && radius!=38) || frames<1 || frames>release+freeFrames) return 2;
     ParticleLiquid water;
     Block box;
     RangeLab::Spacing spacing;
-    if (!tank(water,radius,range,layers)) return 3;
+    // A mass trial copies the complete state at release, including the clock.
+    // The block has zero velocity at this instant in all three branches.
+    if (grams) water=held->water;
+    else if (!tank(water,radius,range,layers)) return 3;
+    const double massKg=grams?grams/1000.:mass;
     std::ofstream out(path),view(path+".bin",std::ios::binary);
     out<<"frame,stage,gap_mm,velocity_mm_s,bottom_N,top_N,bottom_density_N,top_density_N,"
           "water_N,below_ml,central_ml,above_ml,far_ml,rms_mm_s,total_ml,retries";
@@ -52,8 +66,14 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
     if (range)
         out<<",range_mm,steps,min_mm,gap_min_mm,peak_pairs_8,peak_gap_pairs_8,peak_pairs_6,peak_pairs_1";
     out<<'\n'<<std::setprecision(12);
-    double gap=target(0)+lift,v=0;
-    for (int f=0;f<=frames;++f) {
+    double gap=grams?held->gap:target(0)+lift,v=0;
+    std::ofstream impulses;
+    if (grams) {
+        impulses.open(path+".steps");
+        impulses<<"step,dt_s,gap_mm,bottom_Ns,top_Ns,water_Ns,velocity_mm_s\n"
+                <<std::setprecision(std::numeric_limits<double>::max_digits10);
+    }
+    for (int f=grams?release+1:0;f<=frames;++f) {
         const int stage=holdStage && f>=arrival?holdStage:(f?(f-1)/pitch:0);
         double force=0,up=0,density=0,upDensity=0;
         int retries=0,steps=0;
@@ -65,7 +85,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
             double dt=std::min(1./480,f/60.-water.Time()),z;
             for (;;) {
                 z=f>release?gap+v*dt:height((water.Time()+dt)*60,stage)+lift;
-                if (z<.0096 || z>=.05+lift || !box.place(z)) return 4;
+                if (z<.0096 || z>=.05+lift || !box.place(z,massKg)) return 4;
                 if (std::abs(z-gap)<=water.ContactRadius() && water.Step(dt,&box)) break;
                 if ((dt*=.5)<1.e-6) return 5;
                 ++retries;
@@ -82,7 +102,10 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
                 pairs1=std::max(pairs1,spacing.pairs1);
             }
             const double impulse=water.BoundaryImpulse().z;
-            if (f>release) v+=impulse/mass-9.81*dt;
+            if (f>release) v+=impulse/massKg-9.81*dt;
+            if (grams && f==release+1)
+                impulses<<steps<<','<<dt<<','<<1000*gap<<','<<water.UpwardImpulse()<<','
+                        <<water.UpwardImpulse()-impulse<<','<<impulse<<','<<1000*v<<'\n';
             force+=impulse;
             up+=water.UpwardImpulse();
             density+=water.BoundaryDensityImpulse().z;
@@ -130,6 +153,10 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
         }
     }
     out.close();view.close();
+    if (grams) {
+        impulses.close();
+        if (!impulses) return 12;
+    } else if (held) *held={std::move(water),gap,frames};
     if (snapshot) {
         // Lossless decimal checkpoint and one uninterrupted reference step
         // with the block still held. Neither changes the original v36 trace.
@@ -150,7 +177,7 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
 }
 int main(int argc,char** argv) {
     const std::string trial=argc>=5?argv[4]:"";
-    if (trial=="depth" || trial=="initial" || trial=="sink") {
+    if (trial=="depth" || trial=="initial" || trial=="sink" || trial=="mass") {
         if (argc!=6 && argc!=7) return 2;
         const std::string mode=argv[3],value=argv[5];
         const int stage=mode=="down"?4:mode=="up"?10:0;
@@ -159,6 +186,31 @@ int main(int argc,char** argv) {
             const auto result=std::from_chars(text.data(),end,n);
             return result.ec==std::errc{} && result.ptr==end;
         };
+        if (trial=="mass") {
+            int radius=0,n=600;
+            if (value!="30" || !number(argv[2],radius) || (radius!=38 && radius!=48) ||
+                (argc==7 && !number(argv[6],n)) || n<1 || n>600) return 2;
+            ReleaseState held;
+            const std::string base=argv[1];
+            if (stage) {
+                const int release=stage*pitch+travel+300;
+                const int result=scan(base+".csv",radius,release,stage,false,9,3,600,&held);
+                if (result) return result;
+            } else {
+                // Short integration test from the initial lattice only.
+                if (mode!="lattice" || n!=1) return 2;
+                if (!tank(held.water,radius,9,3)) return 3;
+                held.gap=target(0)+.03;
+            }
+            // v41 supplies the remaining frames for the 2356 g control.
+            for (int grams:{2356,1694,2025}) {
+                const int stop=held.frame+(grams==2356?1:n);
+                const int result=scan(base+"-"+std::to_string(grams)+".csv",radius,stop,
+                            stage,false,9,3,600,&held,grams);
+                if (result) return result;
+            }
+            return 0;
+        }
         const int freeFrames=trial=="sink"?600:120;
         int radius=0,frames=stage*pitch+travel+300+freeFrames;
         if (!stage || !number(argv[2],radius) || (argc==7 && !number(argv[6],frames))) return 2;

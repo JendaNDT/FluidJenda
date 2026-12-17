@@ -11,9 +11,9 @@ constexpr double mass=2.356; // kg, v34 shell + 756 ml sealed inside
 struct Block final : ParticleBoundary {
     OpenVessel lower;
     double mid=0;
-    bool place(double gap) {
+    bool place(double gap,double massKg=mass) {
         mid=gap+.045;
-        return lower.Set({.12,.01,.015,.08,mass},{.165,.135,gap+.09},0,
+        return lower.Set({.12,.01,.015,.08,massKg},{.165,.135,gap+.09},0,
                          OpenVessel::Rim::Sphere,OpenVessel::Exterior::HalfKernel);
     }
     bool Project(Point3& p,double r) const override {

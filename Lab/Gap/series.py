@@ -30,7 +30,7 @@ def target(stage):
     return 20 if not stage else 10+2.5*abs(stage-7)
 
 
-def read(path, frames, *, stop_stage=None, release_frame=release, layers=0):
+def read(path, frames, *, stop_stage=None, release_frame=release, layers=0, mass_kg=mass):
     """Check both the original sweep and an optional extended stop."""
     with path.open(encoding='ascii') as f:
         rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
@@ -51,7 +51,7 @@ def read(path, frames, *, stop_stage=None, release_frame=release, layers=0):
             near(z-lift, target(stage)+(target(max(0, stage-1))-target(stage))*(1-t*t*(3-2*t)))
         else:
             # Dynamics from the independently integrated net water impulse.
-            v += (r['water_N']-weight)*1000/(mass*60)
+            v += (r['water_N']-mass_kg*9.81)*1000/(mass_kg*60)
         near(r['velocity_mm_s'], v)
         near(r['total_ml'], 10449+33*27*layers)
         assert 9.6 <= z < 50+lift and 0 < r['central_ml'] <= r['below_ml']

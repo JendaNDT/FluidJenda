@@ -568,3 +568,15 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         endif()
     endif()
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Mass.Balance
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Mass/test_mass.py")
+    add_test(NAME FluidJenda.Mass.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Mass/test_mass.py"
+                --fresh $<TARGET_FILE:GapProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/hmotnost/overview.csv")
+        add_test(NAME FluidJenda.Mass.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Mass/series.py" --audit)
+    endif()
+endif()

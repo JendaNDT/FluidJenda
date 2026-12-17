@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v42 · Tři hmotnosti pod vodou
+
+[Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.html) · [Výsledky a omezení](docs/protokoly/Hmotnost-v42.md) · [Vydání v42](https://github.com/JendaNDT/FluidJenda/releases/tag/v42)
+
+Při odstupu 3,8 mm lehký blok po příjezdu shora vystoupal za deset sekund o 8,13 mm. Po příjezdu zdola skončil o 0,24 mm pod výchozí polohou. Předchozí pohyb tedy ovlivnil i směr výsledného posunu. V přehrávači lze porovnat všechny tři bloky ve stejném čase a projít prvních osm kroků výpočtu.
+
 ## v41 · Deset sekund pod hladinou
 
 [Video pro telefon](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.mp4) · [Interaktivní měření](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.html) · [Výsledky a omezení](docs/protokoly/Klesani-v41.md) · [Vydání v41](https://github.com/JendaNDT/FluidJenda/releases/tag/v41)

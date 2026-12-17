@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Tři hmotnosti pod vodou
+
+1. Na telefonu si pusť [video v42](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.mp4) nebo otevři [přehled všech 12 výsledků](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.jpg). Pro ovládání záznamu si stáhni [Hmotnost.html](https://github.com/JendaNDT/FluidJenda/releases/download/v42/Hmotnost.html) a otevři ho v prohlížeči.
+2. V přehrávači uvidíš polohu po deseti sekundách. Klepni na **Přehrát**. Každý sloupec ukazuje samostatný pokus. Prostřední blok váží stejně jako voda, kterou vytlačil. Čárkovaná linka označuje výchozí polohu spodní stěny.
+3. Zvol **2 s** a přepínej mezi **Shora** a **Zdola**. Sleduj prostřední blok. Potom změň odstup středu částic od bloku ze **4,8 mm** na **3,8 mm**. Vybraný čas se zachová.
+4. Klepni na **Síla** a vyber **0–1 s**. V části **Prvních 16,67 ms** si můžeš samostatně projít osm kroků, ze kterých vznikl první snímek. [Výsledky a omezení v42](docs/protokoly/Hmotnost-v42.md)
+
 ## Deset sekund pod hladinou
 
 1. Na telefonu si pusť [video v41](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.mp4) nebo otevři [přehled posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.jpg). Pro ovládání měření si stáhni [Klesani.html](https://github.com/JendaNDT/FluidJenda/releases/download/v41/Klesani.html) a otevři ho v prohlížeči.

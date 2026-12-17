@@ -28,9 +28,9 @@ def source(folder, d, r, lift):
     return initial.archive/initial.filename(d, r, 9)
 
 
-def inspect(path, d, r, lift, frames=None):
+def inspect(path, d, r, lift, frames=None, *, mass_kg=gap.mass):
     assert lift in depths
-    rows = hold.inspect(path, d, r, frames, layers=lift//10)
+    rows = hold.inspect(path, d, r, frames, layers=lift//10, mass_kg=mass_kg)
     initial.check_spacing(rows, 9)
     for row in rows:
         # Volume-derived surface elevation (mm). The side band is an

@@ -25,11 +25,12 @@ def arrival(direction):
     return stages[direction]*gap.pitch+9
 
 
-def inspect(path, direction, radius, frames=None, compare=False, *, layers=0):
+def inspect(path, direction, radius, frames=None, compare=False, *, layers=0, mass_kg=gap.mass):
     first = arrival(direction)
     if frames is None:
         frames = first+end
-    rows = gap.read(path, frames, stop_stage=stages[direction], release_frame=first+release, layers=layers)
+    rows = gap.read(path, frames, stop_stage=stages[direction], release_frame=first+release,
+                    layers=layers, mass_kg=mass_kg)
     for i, r in enumerate(rows):
         if first <= i <= first+release:
             gap.near(r['gap_mm'], 17.5+10*layers)
