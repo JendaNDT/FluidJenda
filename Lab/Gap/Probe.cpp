@@ -183,7 +183,8 @@ int scan(const std::string& path,int radius,int frames,int holdStage=0,bool snap
 }
 int main(int argc,char** argv) {
     const std::string trial=argc>=5?argv[4]:"";
-    if (trial=="depth" || trial=="initial" || trial=="sink" || trial=="mass" || trial=="return" || trial=="velocity") {
+    if (trial=="depth" || trial=="initial" || trial=="sink" ||
+        trial=="mass" || trial=="return" || trial=="velocity" || trial=="gravity") {
         if (argc!=6 && argc!=7) return 2;
         const std::string mode=argv[3],value=argv[5];
         const int stage=mode=="down"?4:mode=="up"?10:0;
@@ -192,7 +193,7 @@ int main(int argc,char** argv) {
             const auto result=std::from_chars(text.data(),end,n);
             return result.ec==std::errc{} && result.ptr==end;
         };
-        if (trial=="velocity") {
+        if (trial=="velocity" || trial=="gravity") {
             int radius=0;
             const bool quick=mode=="lattice";
             if (argc!=6 || value!="30" || (!quick && !stage) ||
@@ -202,6 +203,10 @@ int main(int argc,char** argv) {
             const int extra=ReturnLab::Excursion{0}.releaseDelay();
             const int start=quick?1:stage*pitch+travel+300+extra;
             const int marker=quick?4:stage;
+            // v46 takes the existing lossless checkpoint at the v45 release.
+            // Its reference step keeps the block fixed and the velocities intact.
+            if (trial=="gravity")
+                return scan(base+".csv",radius,start,marker,true,9,3,600,nullptr,0,nullptr,extra);
             ReleaseState original;
             const int result=scan(base+".csv",radius,start,marker,false,9,3,600,
                                   &original,0,nullptr,extra);

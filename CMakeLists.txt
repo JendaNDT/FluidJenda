@@ -611,3 +611,16 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Velocity/series.py" --audit)
     endif()
 endif()
+
+add_executable(GravityProbe EXCLUDE_FROM_ALL Lab/Gravity/Probe.cpp)
+target_link_libraries(GravityProbe PRIVATE FluidJendaCore)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    set_property(TARGET GravityProbe PROPERTY EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME FluidJenda.Gravity.Fresh
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Gravity/test_gravity.py"
+                $<TARGET_FILE:GapProbe> $<TARGET_FILE:GravityProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/gravitace/impulses.csv")
+        add_test(NAME FluidJenda.Gravity.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Gravity/series.py" --audit)
+    endif()
+endif()

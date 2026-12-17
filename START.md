@@ -1,5 +1,12 @@
 # FluidJenda · První spuštění
 
+## Síly na ponořený blok na PC
+
+1. Stáhni [Gravitace.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je také [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.mp4) a [přehled impulsů](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.jpg).
+2. Vyber **Rozdíl**, stiskni **0** a potom **mezerník**. Přehrávač ukáže, jak se liší reakce vody po příjezdu zdola a shora během čtyř korekcí v jediném kroku. Vpravo jsme na tento krok vypnuli gravitaci.
+3. Najeď myší na mapu spodní stěny. Modrá označuje slabší kontakt po příjezdu zdola, oranžová silnější. Pod mapami najdeš hodnotu zvoleného políčka pro oba pokusy.
+4. Klávesou **R** přepni odstup částic. Tlačítko **Síla** po čtvrté korekci zobrazí průměrnou sílu vody v newtonech. [Výsledky v46](docs/protokoly/Gravitace-v46.md) · [Příprava Windows pro Unreal Engine](#nový-počítač-s-windows-a-ue-5)
+
 ## Vliv počáteční rychlosti vody na PC
 
 1. Stáhni [Rychlosti.html pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač pracuje offline i bez Unreal Enginu a Visual Studia. K dispozici je také [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.mp4) a [přehled posunů](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.jpg).

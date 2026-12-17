@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v46 · Síly na ponořený blok
+
+[Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v46/Gravitace.mp4) · [Výsledky a omezení](docs/protokoly/Gravitace-v46.md) · [Vydání v46](https://github.com/JendaNDT/FluidJenda/releases/tag/v46)
+
+Po příjezdu zdola působila voda na blok slaběji směrem vzhůru. Při odstupu 4,8 mm byl rozdíl impulsů 8,184 mN·s s gravitací a 6,736 mN·s bez ní. Při odstupu 3,8 mm jsme naměřili 8,276 a 7,111 mN·s. Největší rozdíl je v přímém kontaktu vody se spodní stěnou. Blok jsme drželi pevně, vynulovali rychlosti částic a změnili gravitaci pouze na poslední krok dlouhý 2,083 ms. V přehrávači stiskni **D** pro mapu rozdílů mezi příjezdy.
+
 ## v45 · Vliv počáteční rychlosti vody
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v45/Rychlosti.mp4) · [Výsledky a omezení](docs/protokoly/Rychlosti-v45.md) · [Vydání v45](https://github.com/JendaNDT/FluidJenda/releases/tag/v45)

@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Síly na ponořený blok v46](protokoly/Gravitace-v46.md)** · E05 měří jeden krok s pevně drženým blokem a nulovými počátečními rychlostmi vody. Po příjezdu zdola působila voda na blok slaběji směrem vzhůru. Při odstupu 4,8 mm byl rozdíl impulsů 8,184 mN·s s gravitací a 6,736 mN·s bez ní. Při odstupu 3,8 mm jsme naměřili 8,276 a 7,111 mN·s. Největší rozdíl je v přímém kontaktu vody se spodní stěnou. Dále zopakovat stejný krok s vypnutým odpuzováním blízkých dvojic částic a sledovat, jak se změní spodní kontakt.
+
 **[Vliv počáteční rychlosti vody v45](protokoly/Rychlosti-v45.md)** · E05 porovnává čtyři dvojice se stejnými polohami částic. Samotná rychlost vody při uvolnění bloku nevysvětluje rozdíl mezi příjezdy shora a zdola. Po deseti sekundách se jejich konečné polohy i po zásahu lišily o 3,144 mm při odstupu 4,8 mm a o 3,445 mm při odstupu 3,8 mm. Dalším krokem je po vynulování rychlostí udržet blok jeden krok pevně a rozložit síly na obě stěny v pokusu s gravitací vody a bez ní.
 
 **[Vliv směru příjezdu v44](protokoly/Prijezd-v44.md)** · E05 porovnává šest dvojic po příjezdu shora a zdola. Při odstupu částic 3,8 mm se blok bez dalšího vychýlení po příjezdu shora za deset sekund zvedl o 0,306 mm. Po příjezdu zdola o 3,125 mm klesl. Konečné polohy se lišily o 3,431 mm. Výchozí nastavení jádra se nezměnilo. Další krok je v kopii každého kontrolního stavu těsně před uvolněním vynulovat rychlosti částic a při zachování jejich poloh sledovat rozdíl v prvních impulsech a následném pohybu.
