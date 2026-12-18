@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidJenda · Kapky a smáčivost</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff4f4;color:#112f40;font:16px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1140px,94%);margin:auto;padding:21px 0}
+header,.row,.controls,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #c5d5d9;padding-bottom:12px;font-size:13px;font-weight:650;letter-spacing:1.2px;text-transform:uppercase}
+header b{font-size:21px;letter-spacing:-.7px;text-transform:none;display:flex;align-items:center;gap:9px}
+h1{font-size:clamp(30px,3vw,42px);line-height:1.12;letter-spacing:-1.6px;margin:17px 0}
+p{margin:0;color:#435e69}
+nav{gap:4px;padding:4px;background:#dfe8e9;border-radius:10px}
+button,input,select{cursor:pointer;accent-color:#078579;font:inherit}
+button,select{border:0;border-radius:7px;padding:9px 16px;color:#183541;background:transparent;font-size:15px;font-weight:600}
+nav button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #15333d1c}
+button:hover{filter:brightness(.93);text-decoration:underline}
+:focus-visible{outline:3px solid #d88d35;outline-offset:3px}
+#toggle{background:#d4e0e1;display:flex;gap:10px;align-items:center}
+#toggle:before{content:"";background:#8197a1;border-radius:20px;width:32px;height:18px}
+#toggle:after{content:"";position:absolute;background:white;width:12px;height:12px;border-radius:50%;margin-left:3px}
+#toggle[aria-pressed=true]{color:white;background:#12675e}
+#toggle[aria-pressed=true]:before{background:#6ce4d1}
+#toggle[aria-pressed=true]:after{background:#0d4945;margin-left:17px}
+#info{font-size:16px;margin:12px 0}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#cards.pair{grid-template-columns:1fr 1fr}
+article,.box{background:#fff;border-radius:14px;box-shadow:0 2px 6px #1838430c;padding:15px 18px}
+h2{font-size:20px;margin:0;letter-spacing:-.4px}
+.tag{color:#315461;font-size:14px;font-weight:600}
+canvas{display:block;width:100%;height:clamp(155px,22vh,245px);margin:10px 0;background:#f0f7fa;border-radius:9px}
+strong{font-size:24px;letter-spacing:-.6px;color:#006e8b}
+.detail,footer{margin-top:5px;font-size:14px;color:#435e69}
+section{margin:14px 0 12px;background:#102e3a;color:#fff;padding:14px 20px;border-radius:14px}
+h3{margin:0;font-size:16px}
+#plot{width:100%;display:block;cursor:crosshair;touch-action:pan-y;user-select:none}
+#plot text{fill:#c5d5da;font:14px "Segoe UI",Arial,sans-serif}
+.hint{color:#c6d9df;font-size:13px}
+#play{background:#63e1d1;min-width:110px}
+input{flex:1;min-width:20px}
+.controls input{accent-color:#63e1d1}
+select,#reset{background:#244858;color:white}
+output{min-width:90px;font-size:15px;font-weight:600}
+footer b{color:#183745}
+[hidden]{display:none!important}
+#lab{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+#lab canvas{height:320px}
+label{display:block;font-weight:600;margin:18px 0}
+label output{float:right;text-align:right;color:#006e8b}
+label input{display:block;width:100%;margin:12px 0}
+#numbers{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+#numbers strong{display:block;font-size:21px}
+#defaults{background:#dceeee}
+@media(min-width:881px) and (max-height:840px){main{padding-top:8px}header{padding-bottom:5px}h1{font-size:31px;margin:10px 0}article{padding:10px 14px}canvas{height:clamp(128px,18.5vh,160px);margin:5px 0}#info{margin:8px 0}section{margin:10px 0;padding:10px 18px}button,select{padding:7px 13px}.detail,footer{font-size:13px}}
+@media(max-width:940px){.row,nav,.controls{flex-wrap:wrap;gap:5px}nav button{padding:8px}main{width:96%}article{padding:9px}#cards{gap:6px}.hint{display:none}header{font-size:10px}h2,strong{font-size:17px}.detail,.tag{font-size:12px}#plot text{font-size:19px}}
+@media(max-width:650px){#cards,#cards.pair,#lab{grid-template-columns:1fr}#lab canvas{height:220px}}
+</style>
+<main>
+<header><b><svg width="35" height="27" viewBox="0 0 35 27" aria-hidden="true"><path d="M1 7Q9 0 17 7T34 7M1 15Q9 8 17 15T34 15M1 23Q9 16 17 23T34 23" fill="none" stroke="#07867c" stroke-width="3"/></svg>FluidJenda</b>Laboratoř kapalin &nbsp; / &nbsp; v55</header>
+<h1>Kapky a povrchové napětí</h1>
+<div class="row"><nav aria-label="Pokus"><button data-page="wet">Smáčivost</button><button data-page="merge">Spojení kapek</button><button data-page="ideal">Ideální kapka</button></nav>
+<button id="toggle" aria-pressed="true">Napětí zapnuté</button></div>
+<p id="info"></p>
+<div id="record">
+<div id="cards"></div>
+<section>
+<div class="row"><h3 id="axis"></h3><span class="hint">Kliknutím do grafu vybereš okamžik</span></div>
+<svg id="plot" viewBox="0 0 1040 137" role="img"></svg>
+<div class="controls"><button id="play">Přehrát</button><button id="reset">Na začátek</button>
+<input aria-label="Čas záznamu" id="frame" type="range" min="0" max="80" value="0">
+<output id="time" for="frame"></output>
+<select aria-label="Rychlost přehrávání" id="speed"><option value="5">5 sn./s</option><option value="15" selected>15 sn./s</option><option value="30">30 sn./s</option></select>
+</div>
+</section>
+</div>
+<div id="lab" hidden>
+<div class="box"><h2>Rovnovážný tvar bez gravitace</h2><canvas id="ideal" aria-label="Ideální kulová úseč"></canvas><div id="numbers"></div></div>
+<div class="box"><h2>Parametry kapky</h2>
+<label>Kontaktní úhel <output id="outA"></output><input id="A" type="range" min="20" max="160" value="75"></label>
+<label>Objem <output id="outV"></output><input id="V" type="range" min="0.05" max="2" step="0.01" value="0.54"></label>
+<label>Povrchové napětí <output id="outS"></output><input id="S" type="range" min="10" max="100" value="72"></label>
+<button id="defaults">Výchozí hodnoty</button></div>
+</div>
+<footer><p id="note"></p><p id="scope"></p></footer>
+</main>
+<script>
+'use strict';
+const data=__DATA__,raw=atob('__SAMPLES__');
+const el=id=>document.getElementById(id),plot=el('plot'),slider=el('frame'),button=el('play');
+const fmt=(n,d=1)=>n.toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const colors=['#62d7fc','#fdbe61','#bba8ff'],inks=['#00789d','#ad5d00','#7453ae'];
+let page='wet',mode=1,playing=false,start,offset,request;
+const values=i=>data[page==='wet'?2*i+mode:6+i];
+function context(c){
+  const w=c.clientWidth,h=c.clientHeight;
+  if(c.width!==2*w||c.height!==2*h){c.width=2*w;c.height=2*h}
+  const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);
+  return [g,w,h];
+}
+function plane(g,w,h,y){
+  g.fillStyle='#ccdde3';g.fillRect(0,y,w,h-y);
+  g.fillStyle='#618692';g.fillRect(0,y,w,1.5);
+}
+function bar(g,x,y,w,text){
+  g.fillStyle='#375e71';g.fillRect(x,y,w,1.5);
+  for(const a of [x,x+w])g.fillRect(a,y-2,1.3,5);
+  g.font='11px Segoe UI, sans-serif';g.fillText(text,x+w+6,y+4);
+}
+function shape(g,x,base,a,h){
+  const theta=2*Math.atan2(h,a),r=(a*a+h*h)/(2*h);
+  g.beginPath();g.arc(x,base-h+r,r,-Math.PI/2-theta,-Math.PI/2+theta);
+}
+const read=j=>(raw.charCodeAt(j)+256*raw.charCodeAt(j+1)+65536*raw.charCodeAt(j+2)-250000)*.125/10000;
+function draw(i,row){
+  const [g,w,h]=context(el('tank'+i));
+  const [begin,n,,a,b]=row,wet=page==='wet',k=wet?Math.min((w-18)/2.24,(h-35)/1.07):Math.min((w-20)/2.4,(h-16)/1.55);
+  const x=w/2,y=wet?h-22:h/2;
+  if(wet) plane(g,w,h,y);
+  const list=[];
+  for(let j=begin;j<begin+n*9;j+=9)list.push([read(j),read(j+3),read(j+6)]);
+  list.sort((p,q)=>p[1]-q[1]);
+  const r=.061*k;
+  for (const [px,py,pz] of list){
+    const u=x+px*k,v=y-(pz-(wet?0:1.25))*k;
+    const c=g.createRadialGradient(u-.36*r,v-.48*r,0,u,v,r);
+    c.addColorStop(0,'#e1fcff');c.addColorStop(.24,'#80e4f6');c.addColorStop(.76,'#159fcb');c.addColorStop(1,'#00698e');
+    g.fillStyle=c;g.beginPath();g.arc(u,v,r,0,Math.PI*2);g.fill();
+  }
+  if(wet && mode){
+    shape(g,x,y,a*k,b*k);g.setLineDash([5,4]);g.strokeStyle='#163a4e';g.lineWidth=1.7;g.stroke();g.setLineDash([]);
+  }
+  bar(g,11,h-10,.25*k,'0,25 mm');
+}
+const x=t=>42+957*t/80,y=m=>108-94*m/(page==='wet'?1.9:2);
+function setup(t){
+  pause();
+  const wet=page==='wet',ideal=page==='ideal';
+  el('lab').hidden=!ideal;el('record').hidden=ideal;el('toggle').hidden=!wet;
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.page===page));
+  if(ideal){
+    el('info').textContent='Změň úhel, objem nebo napětí. Výpočet vychází z geometrie kulové úseče a Youngovy–Laplaceovy rovnice.';
+    el('note').textContent='Při pevném úhlu a objemu určuje povrchové napětí rozdíl tlaků. Tvar zůstává stejný. Měřítko se přizpůsobí velikosti kapky.';
+    el('scope').textContent='Tato záložka je analytická předloha pro malé kapky. V ostatních záložkách sleduješ záznamy částicového modelu.';reference();return;
+  }
+  el('toggle').setAttribute('aria-pressed',String(!!mode));el('toggle').textContent=mode?'Napětí zapnuté':'Napětí vypnuté';
+  el('info').textContent=wet?'Stejná kapka vody na třech modelových površích. Přerušovaný oblouk označuje ideální rovnovážný tvar při zapnutém napětí.':'Dvě kapky vody začínají v klidu těsně vedle sebe. Sleduj, jestli se mezi nimi vytvoří spojení.';
+  el('note').textContent=wet?'Úhel je odhad z výšky a poloměru stopy. Menší úhel znamená plošší kapku. Čísla u povrchů jsou zadané cíle, skutečný výsledek se může lišit.':'Skupina zahrnuje částice spojené přes sousedy do vzdálenosti 0,156 mm. Ve střední vrstvě se počítají částice do 0,0625 mm od osy.';
+  el('scope').textContent=wet?'Záznam 3D modelu bez gravitace. Každá kapka má 276 částic a objem 0,539 µl. Vypnutím napětí vypneš i přilnavost.':'Záznam bez gravitace a podložky v dosahu kapek. V obou pokusech je 272 částic o souhrnném objemu 0,53125 µl.';
+  el('axis').textContent=wet?'Průměr stopy na podložce (mm)':'Celková šířka obou kapek (mm)';
+  plot.setAttribute('aria-label',el('axis').textContent);
+  const names=wet?['Sklo','Kov','Vosk']:['Bez napětí','S napětím'];
+  el('cards').className=wet?'':'pair';
+  el('cards').innerHTML=names.map((name,i)=>`<article>
+  <div class="row"><h2><span style="color:${inks[i]}">●</span> ${name}</h2><span class="tag">${wet?'Cíl '+values(i)[0][2]+'°':i?'72 mN/m':'0 mN/m'}</span></div>
+  <canvas id="tank${i}" aria-label="${name}"></canvas>
+  <div class="row"><span>${wet?'Odhad úhlu':'Počet skupin'}</span><strong id="delta${i}"></strong></div>
+  <div class="detail" id="detail${i}"></div></article>`).join('');
+  let g='';
+  for(let n=0;n<=4;n++){
+    const v=n*.45,tick=20*n;
+    g+=`<path d="M42 ${y(v)}H999" stroke="#365463"/><text x="34" y="${y(v)+4}" text-anchor="end">${fmt(v,2)}</text><text x="${x(tick)}" y="130" text-anchor="middle">${fmt(tick*.475)} ms</text>`;
+  }
+  names.forEach((_,i)=>{g+=`<polyline points="${values(i).map((r,j)=>x(j)+','+y(wet?2*r[5]:r[9])).join(' ')}" fill="none" stroke="${colors[i]}" stroke-width="3" stroke-linejoin="round"/>`});
+  plot.innerHTML=g+'<g id="cursor"></g>';show(t);pause();
+}
+function show(t){
+  slider.value=t;el('time').textContent=fmt(t*.475,3)+' ms';
+  let cursor=`<path d="M${x(t)} 8V112" stroke="#ebf6f7" stroke-dasharray="3,3"/>`;
+  const wet=page==='wet';
+  for(let i=0;i<(wet?3:2);i++){
+    const row=values(i)[t],m=wet?2*row[5]:row[9];draw(i,row);
+    el('delta'+i).textContent=wet?fmt(row[7])+'°':row[10];
+    el('detail'+i).textContent=wet?'Stopa '+fmt(m,2)+' mm  ·  Výška '+fmt(row[6],2)+' mm':'Šířka '+fmt(m,2)+' mm  ·  Částic uprostřed '+row[8];
+    cursor+=`<circle cx="${x(t)}" cy="${y(m)}" r="5" stroke="#102e3a" stroke-width="2" fill="${colors[i]}"/>`;
+  }
+  el('cursor').innerHTML=cursor;
+}
+function reference(){
+  const [g,w,h]=context(el('ideal')),A=+el('A').value,V=+el('V').value,S=+el('S').value;
+  const t=A*Math.PI/180,f=1-Math.cos(t),R=Math.cbrt(3*V/(Math.PI*f*f*(3-f))),a=R*Math.sin(t),b=R*f;
+  const k=Math.min((w-48)/(2*(A>90?R:a)),(h-66)/b),x=w/2,y=h-33;
+  el('outA').textContent=A+'°';el('outV').textContent=fmt(V,2)+' µl';el('outS').textContent=S+' mN/m';
+  const fill=g.createLinearGradient(0,y-b*k,0,y);fill.addColorStop(0,'#93e4ee');fill.addColorStop(1,'#1687bb');
+  shape(g,x,y,a*k,b*k);g.fillStyle=fill;g.fill();g.lineWidth=2;g.strokeStyle='#006785';g.stroke();
+  plane(g,w,h,y);bar(g,16,h-15,k*.25,'0,25 mm');
+  el('numbers').innerHTML=[['Průměr stopy',fmt(2*a,3)+' mm'],['Výška',fmt(b,3)+' mm'],['Přetlak',fmt(2*S/R)+' Pa']].map(([label,v])=>`<div>${label}<strong>${v}</strong></div>`).join('');
+}
+function pause(){playing=false;cancelAnimationFrame(request);button.textContent=+slider.value===80?'Znovu':'Přehrát'}
+function tick(now){
+  const t=Math.min(80,offset+Math.round(Math.max(0,now-start)*.001*Number(el('speed').value)));
+  show(t);if(t===80)pause();else request=requestAnimationFrame(tick);
+}
+function resume(){pause();offset=+slider.value%80;start=performance.now();playing=true;button.textContent='Pauza';request=requestAnimationFrame(tick)}
+button.onclick=()=>playing?pause():resume();
+el('reset').onclick=()=>{show(0);pause()};
+el('speed').onchange=()=>{if(playing)resume()};
+slider.oninput=()=>{show(+slider.value);pause()};
+plot.onclick=e=>{
+  const px=(e.clientX-plot.getBoundingClientRect().left)/plot.getBoundingClientRect().width*1040;
+  show(Math.max(0,Math.min(80,Math.round((px-42)*80/957))));pause();
+};
+el('toggle').onclick=()=>{mode=1-mode;setup(+slider.value)};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{page=b.dataset.page;setup(page==='wet'?80:0)};
+for(const id of ['A','V','S'])el(id).oninput=reference;
+el('defaults').onclick=()=>{for(const id of ['A','V','S'])el(id).value=el(id).defaultValue;reference()};
+window.onresize=()=>page==='ideal'?reference():show(+slider.value);
+setup(80);
+</script>
+</html>

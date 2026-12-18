@@ -16,7 +16,7 @@ subprocess.run([sys.executable,'-m','ziglang','c++','-target','wasm32-wasi',
     '-std=c++17','-O3','-s','-fno-exceptions','-fno-rtti','-mexec-model=reactor',
     '-DFLUIDJENDACORE_API=','-I',core/'Public',
     *['-Wl,--export='+n for n in ('prepare','scoop','advance','snapshot')],
-    lab/'Web.cpp',*[core/'Private'/name for name in ('Particles.cpp','Viscosity.cpp','Flow.cpp','SurfaceExchange.cpp')],
+    lab/'Web.cpp',*[core/'Private'/name for name in ('Particles.cpp','Viscosity.cpp','Capillarity.cpp','Flow.cpp','SurfaceExchange.cpp')],
     '-o',wasm],check=True)
 results = repo/'docs/protokoly/vymena'
 waves = {}

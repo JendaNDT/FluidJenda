@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Kapky v55](protokoly/Kapky-v55.md)** · Povrchové napětí spojuje blízké kapky a přilnavost mění jejich stopu na vodorovné podložce. Prošlo 170 testů mimo Unreal. Nejbližší krok je [ověřit sestavení Údolí a přenos parametrů v UE5](Start-UE5-v55.md). U kapek potom sjednotit tlumení v čase, ověřit ustálení a kalibrovat kontaktní úhel na změřeném profilu.
+
 **[Viskozita v54](protokoly/Viskozita-v54.md)** · Volitelný výpočet v částicích používá μ/ρ a přenáší tečnou hybnost na pohyblivé stěny. Ověřeno 165 testy mimo Unreal. Výtok otvorem vyžaduje kontrolu rozlišení a porovnání s fyzickým měřením. První prioritou je [sestavení Údolí v UE5](Start-UE5-v54.md) a kontrola předání materiálu z assetu. Potom změřit čas částicového kroku ve scéně s nádobou.
 
 **[Materiály kapalin v53](protokoly/Materialy-v53.md)** · Jádro používá hustotu materiálu pro síly, hmotnost a přenos hybnosti. V jedné oblasti je jedna kapalina. Samostatná sada má 159 úspěšných testů. Další krok je [ověření Údolí ve Windows s UE5](Start-UE5-v53.md) včetně materiálového assetu, přetlaku u dna, uložení a obnovy. Prototyp zatím nepočítá fyzikální viskozitu ani interakci různých kapalin.
@@ -161,7 +163,7 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 
 ### Materiály kapalin a další vývoj
 
-1. **Viskozita jedné kapaliny**. Ve v54 jsou hotové smykové působení, kontrola útlumu, reakce stěn a čtyři laboratorní scény. Zbývá profil rychlosti mezi deskami, oddělené ověření časového kroku a rozestupu částic při výtoku, měření na cílovém PC a porovnání se skutečnou kapalinou. Před modelováním kapek doplnit zkoušky povrchového napětí a kontaktního úhlu na známém materiálu.
+1. **Viskozita jedné kapaliny**. Ve v54 jsou hotové smykové působení, kontrola útlumu, reakce stěn a čtyři laboratorní scény. Zbývá profil rychlosti mezi deskami, oddělené ověření časového kroku a rozestupu částic při výtoku, měření na cílovém PC a porovnání se skutečnou kapalinou. Na zkoušky kapek ve v55 navázat měřením kontaktního úhlu na známém materiálu.
 2. **Voda a olej**. Začít v malé 3D oblasti. Odděleně sledovat hmotnost fází, společný tlak, přenos hybnosti a mezifázové napětí. Ověřit ustálení lehčího oleje nahoře, promíchání pohybem nádoby a opětovné oddělení. U tělesa sčítat vztlak podle objemu vytlačeného v každé fázi.
 3. **Voda a med**. Zavést hmotnostní zlomek rozpuštěné složky, transport proudem, difuzi a závislost hustoty i viskozity na koncentraci a teplotě. Kontrolovat hmotnost obou složek a meze koncentrace. Objem roztoku nemusí odpovídat součtu původních objemů.
 4. **Přenosy a uložení**. Před povolením výměny směsí změnit datový formát a ověřit obnovu složení, hmotnosti a hybnosti po uložení i přechodu mezi 3D oblastí a mřížkou. Zachovat načtení starého Údolí jako čisté vody.

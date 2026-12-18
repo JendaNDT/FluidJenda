@@ -38,6 +38,19 @@ public:
               meta=(EditCondition="Preset == EFluidJendaPreset::Custom", EditConditionHides, ClampMin="0"))
     double CustomViscosityPaS = .001;
 
+    /** Liquid/air tension in N/m. Zero disables capillary forces. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="FluidJenda|Capillarity", meta=(ClampMin="0"))
+    double SurfaceTensionNm = 0.;
+
+    /** Apply adhesion on the lower Z plane of the particle domain. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="FluidJenda|Capillarity")
+    bool bWetFloor = false;
+
+    /** Target angle through the liquid for this particular substrate. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="FluidJenda|Capillarity",
+              meta=(EditCondition="bWetFloor", ClampMin="0.1", ClampMax="179.9"))
+    double ContactAngleDeg = 90.;
+
     bool TryResolve(FluidJenda::FluidMaterial& Out) const;
 
     bool ConfigureParticles(FluidJenda::ParticleSettings& Settings) const;

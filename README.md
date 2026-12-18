@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v55 · Kapky a povrchové napětí
+
+[Stáhnout přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v55/Kapky.html) · [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v55/FluidJenda-UE5-v55.zip) · [První spuštění](docs/Start-UE5-v55.md) · [Výsledky](docs/protokoly/Kapky-v55.md) · [Vydání v55](https://github.com/JendaNDT/FluidJenda/releases/tag/v55)
+
+V částicovém jádře můžeš zapnout povrchové napětí a přilnavost k vodorovné podložce. Dvě blízké kapky se v pokusu spojily při zachování objemu 0,53125 µl. Na třech podložkách odpovídá pořadí rozlití očekávání, odhad úhlu se v základním běhu od cíle liší až o 29,8°. Prošlo všech 170 testů mimo Unreal.
+
 ## v54 · Viskozita vody, oleje a medu
 
 [Stáhnout offline přehrávač](https://github.com/JendaNDT/FluidJenda/releases/download/v54/Viskozita.html) · [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v54/FluidJenda-UE5-v54.zip) · [První spuštění](docs/Start-UE5-v54.md) · [Výsledky a omezení](docs/protokoly/Viskozita-v54.md) · [Vydání v54](https://github.com/JendaNDT/FluidJenda/releases/tag/v54)

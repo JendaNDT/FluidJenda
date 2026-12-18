@@ -15,7 +15,7 @@ subprocess.run([sys.executable,'-m','ziglang','c++','-target','wasm32-wasi',
     '-DFLUIDJENDACORE_API=','-I',core/'Public',
     *['-Wl,--export='+n for n in ('prepare','rows','startPour','nextPour')],
     lab/'Web.cpp',*[core/'Private'/name for name in
-    ('Particles.cpp','Viscosity.cpp','Flow.cpp','SurfaceExchange.cpp','Immersion.cpp')],'-o',wasm],check=True)
+    ('Particles.cpp','Viscosity.cpp','Capillarity.cpp','Flow.cpp','SurfaceExchange.cpp','Immersion.cpp')],'-o',wasm],check=True)
 source = (lab/'index.html').read_text(encoding='utf-8')
 (out/'Ponor.html').write_text(source.replace('__WASM__',base64.b64encode(wasm.read_bytes()).decode('ascii')),
                              encoding='utf-8')

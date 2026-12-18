@@ -1,5 +1,5 @@
 #pragma once
-#include "FluidJenda/FluidMaterial.h"
+#include "FluidJenda/Capillarity.h"
 #include <cstddef>
 #include <vector>
 
@@ -45,6 +45,7 @@ struct ParticleSettings {
     FluidMaterial material{};
     // Newtonian shear diffusion. Replaces XSPH when enabled, including at mu=0.
     bool physicalViscosity=false;
+    Capillarity capillarity{};
 };
 
 // Analytic contribution of immobile (during this solve) material to a
@@ -141,6 +142,7 @@ private:
     double upward=0, upwardDensity=0;
     std::vector<Point3> wallPush;
     std::vector<ViscousWall> shear;
+    bool CapillaryKick(double dt);
     bool Diffuse(double dt,const ParticleBoundary* wall,Point3& reaction,
                  Point3& moment,double& positive);
 };

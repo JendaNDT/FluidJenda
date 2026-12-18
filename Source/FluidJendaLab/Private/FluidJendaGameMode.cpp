@@ -52,6 +52,11 @@ struct FFluidJendaSession final : FFluidJendaSource
         FluidJenda::ParticleSettings Settings;
         if (!Asset->ConfigureParticles(Settings) || Settings.material!=Oil ||
             !Settings.physicalViscosity) return false;
+        Asset->SurfaceTensionNm = .032;
+        Asset->bWetFloor = true;
+        Asset->ContactAngleDeg = 65.;
+        if (!Asset->ConfigureParticles(Settings) || Settings.capillarity.tensionNm!=.032 ||
+            Settings.capillarity.contactAngleDeg!=65. || !Settings.capillarity.wetFloor) return false;
         Asset->Preset = EFluidJendaPreset::Custom;
         Asset->CustomDensityKgM3 = 0.;
         if (Asset->TryResolve(Oil) || Oil!=FluidJenda::FluidMaterial::Oil()) return false;

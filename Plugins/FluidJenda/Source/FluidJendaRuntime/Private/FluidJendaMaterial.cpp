@@ -15,7 +15,9 @@ bool UFluidJendaMaterial::TryResolve(FluidJenda::FluidMaterial& Out) const
 
 bool UFluidJendaMaterial::ConfigureParticles(FluidJenda::ParticleSettings& Settings) const
 {
-    if (!TryResolve(Settings.material)) return false;
+    const FluidJenda::Capillarity Surface{SurfaceTensionNm, bWetFloor, ContactAngleDeg};
+    if (!Surface.Valid() || !TryResolve(Settings.material)) return false;
+    Settings.capillarity = Surface;
     Settings.physicalViscosity = bPhysicalViscosity;
     return true;
 }

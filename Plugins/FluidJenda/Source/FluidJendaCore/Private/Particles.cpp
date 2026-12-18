@@ -59,7 +59,7 @@ bool ParticleLiquid::Inject(LiquidParticle particle,const ParticleBoundary* wall
 
 bool ParticleLiquid::Configure(const ParticleSettings& s,std::vector<LiquidParticle> particles)
 {
-    if (!finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||
+    if (!s.capillarity.Valid() || !finite3(s.lower) || !finite3(s.upper) || !finite3(s.gravity) ||
         !(s.spacing>=1.e-6 && s.spacing<=1.e3 && s.smoothing>=0 && s.smoothing<=1) ||
         !(s.smoothingHz>=0 && std::isfinite(s.smoothingHz)) ||
         !(s.contactRadius>0 && s.contactRadius<=.5) ||
@@ -212,6 +212,8 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
         return true;
     }
     const double d=cfg.spacing;
+    const bool capillary=cfg.capillarity.tensionNm>0;
+    if (capillary && !CapillaryKick(dt)) return false;
     if (boundary) wallPush.resize(state.size());
     Point3 reaction,moment,density;
     double positive=0, positiveDensity=0;
@@ -228,7 +230,9 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
         return true;
     };
     for (std::size_t i=0;i<state.size();++i) {
-        const auto move=(state[i].velocity+cfg.gravity*dt)*dt;
+        auto velocity=state[i].velocity+cfg.gravity*dt;
+        if (capillary) velocity=velocity+work[i].sum;
+        const auto move=velocity*dt;
         if (!(move.SquaredLength()<=.25*d*d)) return false;
         next[i].position=state[i].position+move;
         if (!project(next[i].position)) return false;

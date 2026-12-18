@@ -14,7 +14,7 @@ build.mkdir(exist_ok=True, parents=True)
 subprocess.run([sys.executable, '-m', 'ziglang', 'c++', '-target', 'wasm32-wasi',
                 '-std=c++17', '-O3', '-s', '-fno-exceptions', '-fno-rtti', '-mexec-model=reactor',
                 '-DFLUIDJENDACORE_API=', '-I', core/'Public', '-Wl,--export=start', '-Wl,--export=advance',
-                lab/'Web.cpp', *[core/'Private'/f for f in ('Particles.cpp','Viscosity.cpp', 'OpenVessel.cpp', 'HingedVessel.cpp')],
+                lab/'Web.cpp', *[core/'Private'/f for f in ('Particles.cpp','Viscosity.cpp','Capillarity.cpp', 'OpenVessel.cpp', 'HingedVessel.cpp')],
                 '-o', wasm], check=True)
 
 

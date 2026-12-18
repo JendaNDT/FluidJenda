@@ -1,5 +1,10 @@
 # FluidJenda · První spuštění
 
+## v55 · Kapky na PC
+
+- **Bez UE a Visual Studia** stáhni [Kapky.html](https://github.com/JendaNDT/FluidJenda/releases/download/v55/Kapky.html) a otevři v Edge nebo Chromu. Přepni podložku, porovnej běh se zapnutým a vypnutým napětím nebo přehraj spojení kapek. V záložce Ideální kapka můžeš měnit objem, úhel i napětí. [Výsledky pokusů](docs/protokoly/Kapky-v55.md)
+- **Po instalaci UE5 a Visual Studia** rozbal [projekt v55](https://github.com/JendaNDT/FluidJenda/releases/download/v55/FluidJenda-UE5-v55.zip) a spusť [zkoušku Údolí](docs/Start-UE5-v55.md). Předání parametrů kapek ověřuje automatická zkouška, samotné pokusy s kapkami najdeš v přiloženém HTML.
+
 ## v54 · Viskozita na PC
 
 - **Bez UE a Visual Studia** stáhni [Viskozita.html](https://github.com/JendaNDT/FluidJenda/releases/download/v54/Viskozita.html) a otevři v Edge nebo Chromu. Přehrávač začíná uprostřed přelévání. Klikni na **Na začátek** a **Přehrát**. Kdykoli přepni viskozitu nebo vyber jiný pokus. [Naměřené hodnoty](docs/protokoly/Viskozita-v54.md)

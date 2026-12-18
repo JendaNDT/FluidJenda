@@ -9,6 +9,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Flow.cpp
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
     ${plugin_source}/FluidJendaCore/Private/Viscosity.cpp
+    ${plugin_source}/FluidJendaCore/Private/Capillarity.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
@@ -308,6 +309,16 @@ endif()
 add_executable(CarryRuns EXCLUDE_FROM_ALL Lab/Hybrid/Run.cpp)
 target_link_libraries(CarryRuns PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
+    add_executable(CapillarityRun Lab/Capillarity/Run.cpp)
+    target_link_libraries(CapillarityRun PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Capillarity.Scenarios COMMAND CapillarityRun
+             "${CMAKE_CURRENT_BINARY_DIR}/capillarity")
+    add_executable(CapillarityTests Tests/Core/CapillarityTests.cpp)
+    target_link_libraries(CapillarityTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Laplace Pair Floor Guards)
+        add_test(NAME FluidJenda.Capillarity.${suite} COMMAND CapillarityTests ${suite})
+    endforeach()
+
     add_executable(ViscosityRun Lab/Viscosity/Run.cpp)
     target_link_libraries(ViscosityRun PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Viscosity.Scenarios COMMAND ViscosityRun
