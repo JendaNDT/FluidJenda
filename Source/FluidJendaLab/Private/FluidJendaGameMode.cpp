@@ -63,6 +63,14 @@ struct FFluidJendaSession final : FFluidJendaSource
 
         const FVector Gauge(1900,3200,0);
         const auto Initial = Water.SampleWater(Gauge,0,0,.1);
+        const auto Detailed = Water.SampleWaterDetailed(Gauge,0,0,.1,EFluidJendaSurface::Base);
+        const auto Samples = Water.SampleWaterBatch({Gauge,Gauge},0,0,.1,EFluidJendaSurface::Base);
+        if (Samples.Num()!=2 || Detailed.Status!=EFluidJendaStatus::Wet || !Detailed.bHasSurface ||
+            Detailed.bHasWaves || Detailed.DepthCm!=Initial.DepthCm ||
+            Detailed.BottomPressurePa!=Initial.BottomPressurePa || Detailed.DynamicViscosityPaS!=.001 ||
+            Samples[1].SurfaceZCm!=Detailed.SurfaceZCm || Detailed.Normal.Z!=1 ||
+            Water.SampleWaterDetailed(Gauge,0,0,.1,EFluidJendaSurface::WithWaves).Status!=
+                EFluidJendaStatus::Invalid) return false;
         if (Initial.Status!=EFluidJendaStatus::Wet || !FMath::IsNearlyEqual(Initial.DepthCm,240.,1.e-6) ||
             Initial.MaterialId!=1 || Initial.DensityKgM3!=1000. ||
             !FMath::IsNearlyEqual(Initial.BottomPressurePa,23544.,1.e-6) ||

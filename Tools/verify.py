@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--measurements', action='store_true', help='audit the full archive without simulating again')
     parser.add_argument('--web', action='store_true', help='requires ziglang, playwright and Chromium')
     parser.add_argument('--benchmark', action='store_true', help='measure the CPU kernel on this machine')
+    parser.add_argument('--profile-smoke', action='store_true', help='build the v60 tools and run short probes')
     parser.add_argument('--inventory', action='store_true', help='check the CI test manifest and write JUnit results')
     args = parser.parse_args()
     run('cmake', '-S', '.', '-B', OUT, '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=ON',
@@ -36,6 +37,13 @@ def main():
                          f'new {set(names)-set(expected)}. Check build/preflight/tests.txt.')
         ctest += ['--output-junit', OUT/'results.xml', '--no-tests=error']
     run(*ctest, '--output-on-failure')
+    if args.profile_smoke:
+        def tool(name):
+            run(*build, '--target', name)
+            exe = name+'.exe' if sys.platform == 'win32' else name
+            return next(path for path in (OUT/'Release'/exe, OUT/exe) if path.is_file())
+        run(tool('RegionLifecycle'), '1')
+        run(tool('CpuBaseline'), '--operations', OUT/'profile', '--quick')
     if args.measurements:
         for name, folder in (('Placement', 'vlna'), ('Uniform', 'vlna/uniform'),
                              ('Approach', 'pristup'), ('Fixed', 'pevny-krok')):

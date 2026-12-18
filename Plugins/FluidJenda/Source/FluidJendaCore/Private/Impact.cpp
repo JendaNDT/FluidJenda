@@ -34,6 +34,11 @@ Point3 crossImpact(Point3 a,Point3 b)
 }
 }
 
+PoolStatus SurfaceExchange::Classify(const Flow& grid,const SurfaceWaves& waves)
+{
+    return classifyPool(grid,waves);
+}
+
 bool SurfaceExchange::ReadPool(const Flow& g,const SurfaceWaves& waves,Point3 p,PoolReading& out) const
 {
     PoolReading r;

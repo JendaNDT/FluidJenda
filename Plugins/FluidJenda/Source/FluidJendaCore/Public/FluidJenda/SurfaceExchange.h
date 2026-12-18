@@ -56,6 +56,7 @@ public:
     // Neither failed validation nor an empty batch publishes a new report.
     bool LandWaves(Flow& grid,ParticleLiquid& liquid,const std::vector<std::size_t>& indices,
                    SurfaceWaves& waves,ImpactReport& report,double efficiency=.25) const;
+    static PoolStatus Classify(const Flow& grid,const SurfaceWaves& waves);
     bool ReadPool(const Flow& grid,const SurfaceWaves& waves,Point3 p,PoolReading& out) const;
     // Locate the open column under a point. Height is in particle coordinates.
     bool Column(const Flow& grid,Point3 p,std::size_t& index,double& surface) const;

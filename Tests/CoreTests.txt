@@ -128,6 +128,14 @@ FluidJenda.Range.Archive
 FluidJenda.Range.Fresh
 FluidJenda.Range.Spacing
 FluidJenda.Refinement
+FluidJenda.Region.Corrupt
+FluidJenda.Region.Detail
+FluidJenda.Region.Readings
+FluidJenda.Region.Render
+FluidJenda.Region.Replay
+FluidJenda.Region.Sources
+FluidJenda.Region.Transfer
+FluidJenda.Region.Wall
 FluidJenda.Reliability
 FluidJenda.Repulsion.Archive
 FluidJenda.Restart.Archive

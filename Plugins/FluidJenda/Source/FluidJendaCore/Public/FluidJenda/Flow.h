@@ -106,6 +106,7 @@ public:
     // Laboratory method B, only for the flat 1D channel without structures or sources.
     bool StepMuscl(double end);
 private:
+    friend class RegionCodec;
     const FluidMaterial material;
     struct Budget { double incoming=0, exit=0, flow=0; };
     enum class Trial { Ready, Retry, Invalid };

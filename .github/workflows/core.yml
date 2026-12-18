@@ -40,7 +40,7 @@ jobs:
           cmake --version
           ctest --version
       - name: Build and verify standalone core
-        run: python Tools/verify.py --inventory
+        run: python Tools/verify.py --inventory --profile-smoke
       - name: Collect diagnostics
         if: always()
         uses: actions/upload-artifact@v6
@@ -53,3 +53,5 @@ jobs:
             build/preflight/tests.txt
             build/preflight/Testing/Temporary/*.log
             build/preflight/results.xml
+            build/preflight/operations/*.csv
+            build/preflight/profile/profile.csv

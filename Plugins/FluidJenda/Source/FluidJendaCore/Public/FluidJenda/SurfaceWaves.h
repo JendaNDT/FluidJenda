@@ -38,6 +38,8 @@ public:
     // Undamped angular frequency (rad/s), wavelength 2*pi/k.
     static double Frequency(double k,const WavePool& pool);
 private:
+    friend class RegionCodec;
+    friend class Region;
     friend class BodyTank;
     struct Mode {
         double transfer=0, stiffness=0, damping=0;

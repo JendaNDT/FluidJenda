@@ -5,6 +5,9 @@ set(plugin_source Plugins/FluidJenda/Source)
 add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/KnownLevel.cpp
     ${plugin_source}/FluidJendaCore/Private/Observations.cpp
+    ${plugin_source}/FluidJendaCore/Private/WaterView.cpp
+    ${plugin_source}/FluidJendaCore/Private/Region.cpp
+    ${plugin_source}/FluidJendaCore/Private/RegionCodec.cpp
     ${plugin_source}/FluidJendaCore/Private/Drainage.cpp
     ${plugin_source}/FluidJendaCore/Private/Flow.cpp
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
@@ -260,7 +263,22 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
-    add_executable(CpuBaseline EXCLUDE_FROM_ALL Tests/Reference/CpuBaseline.cpp)
+    add_executable(RegionTests Tests/Core/RegionTests.cpp)
+    target_include_directories(RegionTests PRIVATE Lab/Operations)
+    target_link_libraries(RegionTests PRIVATE FluidJendaValley)
+    foreach(suite IN ITEMS Readings Wall Sources Detail Corrupt Transfer Render)
+        add_test(NAME FluidJenda.Region.${suite} COMMAND RegionTests ${suite})
+    endforeach()
+    add_executable(RegionReplay Lab/Operations/Replay.cpp)
+    target_link_libraries(RegionReplay PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Region.Replay COMMAND RegionReplay ${CMAKE_CURRENT_BINARY_DIR}/operations)
+    set_tests_properties(FluidJenda.Region.Replay PROPERTIES TIMEOUT 180)
+    add_executable(RegionLifecycle EXCLUDE_FROM_ALL Lab/Operations/Lifecycle.cpp)
+    target_link_libraries(RegionLifecycle PRIVATE FluidJendaValley)
+    add_executable(CpuBaseline EXCLUDE_FROM_ALL Tests/Reference/CpuBaseline.cpp Lab/Operations/Profile.cpp)
+    if(WIN32)
+        target_link_libraries(CpuBaseline PRIVATE psapi)
+    endif()
     target_link_libraries(CpuBaseline PRIVATE FluidJendaCore)
     add_executable(SedimentTests Tests/Core/SedimentTests.cpp)
     target_include_directories(SedimentTests PRIVATE Lab)

@@ -1,3 +1,4 @@
+#include <string_view>
 #include "FluidJenda/Flow.h"
 #include <algorithm>
 #include <chrono>
@@ -33,8 +34,10 @@ bool measure(int nx,int ny,bool methodB)
     return std::cout.good();
 }
 }
-int main()
+int profileOperations(int argc,char** argv);
+int main(int argc,char** argv)
 {
+    if (argc>1) return std::string_view(argv[1])=="--operations"?profileOperations(argc,argv):1;
     std::cout << "method,nx,ny,dx_m,steps,simulated_s,median_ms,p95_ms,max_ms,volume_error_m3\n";
     for (int n:{640,1280}) for (bool b:{false,true}) if (!measure(n,1,b)) return 1;
     return measure(256,128,false) && measure(512,512,false) && measure(1024,1024,false)?0:1;

@@ -55,3 +55,72 @@ FFluidJendaReading UFluidJendaSubsystem::SampleWater(FVector PositionCm, int32 L
     }
     return Result;
 }
+
+FFluidJendaDetailedReading UFluidJendaSubsystem::SampleWaterDetailed(
+    FVector PositionCm, int32 Layer, double QuerySeconds, double MaxAgeSeconds, EFluidJendaSurface Surface) const
+{
+    return SampleWaterBatch({PositionCm}, Layer, QuerySeconds, MaxAgeSeconds, Surface)[0];
+}
+
+TArray<FFluidJendaDetailedReading> UFluidJendaSubsystem::SampleWaterBatch(
+    const TArray<FVector>& PositionsCm, int32 Layer, double QuerySeconds, double MaxAgeSeconds,
+    EFluidJendaSurface Surface) const
+{
+    using namespace FluidJenda;
+    using namespace FluidJenda::Units;
+    TArray<FFluidJendaDetailedReading> Output;
+    Output.SetNum(PositionsCm.Num());
+    if (!IsInGameThread() || Layer<0 || OriginCm.ContainsNaN() ||
+        (Surface!=EFluidJendaSurface::Base && Surface!=EFluidJendaSurface::WithWaves)) return Output;
+    const auto Source = Active.Pin();
+    if (!Source) return Output;
+    const auto View = Source->View();
+    if (View.revision>static_cast<uint64>(MAX_int64)) return Output;
+    std::vector<WaterQuery> Queries;
+    Queries.reserve(PositionsCm.Num());
+    for (const FVector& Position : PositionsCm)
+    {
+        const FVector Local = Position-OriginCm;
+        Queries.push_back({CentimetersToMeters(Local.X), CentimetersToMeters(Local.Y),
+            static_cast<uint32>(Layer), Position.ContainsNaN() ? -1. : QuerySeconds, MaxAgeSeconds});
+    }
+    const auto Samples = ProbeWaterBatch(View, Queries, Surface==EFluidJendaSurface::Base ?
+        SurfaceKind::Base : SurfaceKind::WithWaves);
+    for (int32 Index=0; Index<Output.Num(); ++Index)
+    {
+        auto& Result = Output[Index];
+        const auto& S = Samples[Index];
+        switch (S.status)
+        {
+            case WaterStatus::Wet: Result.Status=EFluidJendaStatus::Wet; break;
+            case WaterStatus::Dry: Result.Status=EFluidJendaStatus::Dry; break;
+            case WaterStatus::Stale: Result.Status=EFluidJendaStatus::Stale; break;
+            case WaterStatus::Outside: Result.Status=EFluidJendaStatus::Outside; break;
+            case WaterStatus::Invalid: break;
+        }
+        Result.RegionId=S.region;
+        Result.LayerId=S.layer;
+        Result.Revision=static_cast<int64>(S.revision);
+        Result.SimulationSeconds=S.time;
+        Result.AgeSeconds=S.age;
+        Result.bHasColumn=S.hasColumn;
+        Result.bHasSurface=S.hasSurface;
+        Result.bHasWaves=S.hasWaves;
+        Result.bHasCurrent=S.hasCurrent;
+        if (!S.hasColumn) continue;
+        Result.BedZCm=OriginCm.Z+MetersToCentimeters(S.bed);
+        Result.MaterialId=S.materialId;
+        Result.DensityKgM3=S.density;
+        Result.DynamicViscosityPaS=S.viscosity;
+        Result.BottomPressurePa=S.bottomPressure;
+        if (!S.hasSurface) continue;
+        Result.BaseZCm=OriginCm.Z+MetersToCentimeters(S.base);
+        Result.DisplacementCm=MetersToCentimeters(S.elevation);
+        Result.SurfaceZCm=OriginCm.Z+MetersToCentimeters(S.height);
+        Result.DepthCm=MetersToCentimeters(S.depth);
+        Result.Normal=FVector(S.normal.x,S.normal.y,S.normal.z);
+        Result.CurrentCmPerSecond=FVector(MetersToCentimeters(S.current.x),MetersToCentimeters(S.current.y),0.);
+        Result.WaveSpeedZCmPerSecond=MetersToCentimeters(S.verticalSpeed);
+    }
+    return Output;
+}

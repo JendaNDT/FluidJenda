@@ -42,6 +42,7 @@ public:
     // feedback from the rise of the mean level. Also used for extraction tests.
     static bool SphereLevel(const TankSetup& s,double centre,double& level);
 private:
+    friend class RegionCodec;
     struct Port { double lift=0,surge=0,invMass=0; };
     TankSetup cfg;
     TankReading state;

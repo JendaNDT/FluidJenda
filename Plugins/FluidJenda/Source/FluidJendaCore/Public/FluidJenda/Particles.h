@@ -120,6 +120,8 @@ public:
     double ContactRadius() const { return cfg.contactRadius*cfg.spacing; }
     static constexpr double Support = 1.8; // in particle spacings
 private:
+    friend class RegionCodec;
+    friend class Region;
     friend class SurfaceExchange;
     friend class Immersion;
     bool Configure(const ParticleSettings& settings, std::vector<LiquidParticle> particles);
