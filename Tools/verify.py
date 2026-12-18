@@ -44,6 +44,7 @@ def main():
             return next(path for path in (OUT/'Release'/exe, OUT/exe) if path.is_file())
         run(tool('RegionLifecycle'), '1')
         run(tool('SpillwayLab'), OUT/'spillway')
+        run(tool('MixtureLab'), OUT/'mixtures', '--quick')
         run(tool('CpuBaseline'), '--operations', OUT/'profile', '--quick')
     if args.measurements:
         for name, folder in (('Placement', 'vlna'), ('Uniform', 'vlna/uniform'),

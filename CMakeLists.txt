@@ -7,6 +7,8 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Observations.cpp
     ${plugin_source}/FluidJendaCore/Private/WaterView.cpp
     ${plugin_source}/FluidJendaCore/Private/Aeration.cpp
+    ${plugin_source}/FluidJendaCore/Private/Mixture.cpp
+    ${plugin_source}/FluidJendaCore/Private/MixtureState.cpp
     ${plugin_source}/FluidJendaCore/Private/Whitewater.cpp
     ${plugin_source}/FluidJendaCore/Private/Region.cpp
     ${plugin_source}/FluidJendaCore/Private/RegionCodec.cpp
@@ -265,6 +267,13 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
+    add_executable(MixtureTests Tests/Core/MixtureTests.cpp)
+    target_link_libraries(MixtureTests PRIVATE FluidJendaValley)
+    foreach(suite Pairs Rest Exchange Walls Shake Buoyancy Thin Solution Diffusion Dissolution Layers Resume Corrupt Optics)
+        add_test(NAME FluidJenda.Mixture.${suite} COMMAND MixtureTests ${suite})
+    endforeach()
+    add_executable(MixtureLab EXCLUDE_FROM_ALL Lab/Mixtures/Run.cpp)
+    target_link_libraries(MixtureLab PRIVATE FluidJendaCore)
     add_executable(SpillwayLab EXCLUDE_FROM_ALL Lab/Spillway/Run.cpp)
     target_link_libraries(SpillwayLab PRIVATE FluidJendaCore)
     add_executable(AerationTests Tests/Core/AerationTests.cpp)
