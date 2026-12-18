@@ -1,6 +1,6 @@
 # FluidJenda · Implementační plán v58 až v64
 
-**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md), [obnova a výkon v60](protokoly/Provoz-v60.md) a [přepad v61](protokoly/Prepad-v61.md) mají výsledky ze samostatného jádra.** Přednost má [první sestavení UE5](Start-UE5-v61.md). Bez enginu může pokračovat [práce s více kapalinami](#v62). Cílem zůstává jeden přenositelný plugin pro různé hry.
+**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md), [obnova a výkon v60](protokoly/Provoz-v60.md), [přepad v61](protokoly/Prepad-v61.md) a [směsi v62](protokoly/Smesi-v62.md) mají výsledky ze samostatného jádra.** Přednost má [první sestavení UE5](Start-UE5-v62.md). Bez enginu lze ověřovat kalibraci směsí a připravovat [teplo](#v63). Cílem zůstává jeden přenositelný plugin pro různé hry.
 
 Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v58 až v64 označují navržené verze. E01 až E13 zůstávají etapami celého projektu. Otevřená políčka jsou plánovaná práce. Návrhy názvů nových typů, rozměrů pokusů a mezí níže slouží jako výchozí zadání. Změnu meze zdůvodnit v protokolu a uvést výsledek podle obou mezí.
 
@@ -16,7 +16,7 @@ Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v5
 | [v63](#v63) | Přenos tepla, led, tání, odpařování, pára a kondenzace | Hmotnosti složek v62, přenosy a ukládání v60. E07 a E10 | Střední |
 | [v64](#v64) | Zvuk podle dopadu, průtoku, povrchu a ponoření posluchače | Události od v58, dotazy v60, volitelné zdroje v61–63. E05 | Střední |
 
-**Co dělat hned.** Zopakovat měření v58 a v59 v UE5, připravit adaptér 59.5. Bez enginu zahájit 62.1. Navázat na dotazy a identifikaci událostí v60. Zvukovou stopu událostí lze ověřovat už od v58.
+**Co dělat hned.** Zopakovat měření v58 a v59 v UE5, připravit adaptér 59.5. Zkontrolovat nejistotu času oddělení v62 na další síti. Navázat na dotazy a identifikaci událostí v60. Zvukovou stopu událostí lze ověřovat už od v58.
 
 **Jakmile je k dispozici PC s UE5, má přednost [první sestavení](#ue).** Každou část evidovat samostatně jako ověřenou v jádře, v editoru a v zabalené hře. Dokud některé ověření chybí, uvést to u vydání.
 
@@ -140,12 +140,16 @@ Pro větší mapy platí také původní [T01–T22](Implementacni-plan.md#testy
 
 **Výsledek.** První pokus ukáže olej nad vodou po promíchání. Druhý ukáže postupné rozpouštění medu ve vodě. Každý musí projít samostatně, než se povolí další kombinace.
 
-- [ ] **62.1** Navázat na [FluidMaterial a FluidInteraction](../Plugins/FluidJenda/Source/FluidJendaCore/Public/FluidJenda/FluidMaterial.h) a [materiálový plán](Implementacni-plan.md#materiály-kapalin-a-další-vývoj). Uchovat výchozí zákaz přímého převodu odlišných materiálů. Přidat výslovně povolené páry, parametry rozhraní, hmotnost každé složky, referenční teplotu a zdroj dat. U neznámé dvojice vrátit důvod bez změny stavu.
-- [ ] **62.2** V malé 3D nádrži zavést pro vodu a olej dvě nesmísitelné fáze, společnou tlakovou korekci, rozdílnou hustotu a viskozitu, symetrické síly na rozhraní a samostatné mezifázové napětí. U stěn zohlednit smáčení. Sledovat tloušťku vrstvy, velikost kapek a falešné proudy na klidném rozhraní.
-- [ ] **62.3** U částečně ponořeného tělesa určit objem v každé fázi a ověřit součet vztlaku. Otestovat převrácené vrstvy, rozvíření pohybem nádoby a následné oddělení bez přidaného emulgátoru. Při příliš tenké vrstvě ohlásit nedostatečné rozlišení, neodstranit její hmotnost.
-- [ ] **62.4** Pro vodu s medem přenášet hmotnost vody a rozpuštěné složky. Zahrnout uvolňování z nerozpuštěné části, proudění a omezenou difuzi. Z koncentrace a teploty získat hustotu a viskozitu z tabulky s vyznačeným intervalem platnosti. Než bude v63, použít pevnou referenční teplotu. Zkoušet klid, zamíchání, čisté koncové stavy a nehomogenní směs.
-- [ ] **62.5** Rozšířit odečet, uložení a převod 2D–3D o složení a vrstvu. Před přechodem na jednodušší model prokázat zachování hmotností, hybnosti a pořadí vrstev. Jinak převod odmítnout a ponechat původní oblast aktivní. Při migraci z v57 ponechat čistou vodu. Starší čtečka musí odmítnout neznámou směs bez přepsání dat.
-- [ ] **62.6** Připravit vzhled vrstev a rozhraní v Blenderu a UE. Index lomu, absorpci, rozptyl a barvu vázat na materiál, koncentraci a délku dráhy paprsku. Při ponoření kamery zvolit správné prostředí. Porovnat referenční tyčku přes rozhraní, čirou vodu, olej a několik koncentrací medu.
+- [x] **62.1** Navázat na [FluidMaterial a FluidInteraction](../Plugins/FluidJenda/Source/FluidJendaCore/Public/FluidJenda/FluidMaterial.h) a [materiálový plán](Implementacni-plan.md#materiály-kapalin-a-další-vývoj). Uchovat výchozí zákaz přímého převodu odlišných materiálů. Přidat výslovně povolené páry, parametry rozhraní, hmotnost každé složky, referenční teplotu a zdroj dat. U neznámé dvojice vrátit důvod bez změny stavu.
+- [x] **62.2** V malé 3D nádrži zavést pro vodu a olej dvě nesmísitelné fáze, společnou tlakovou korekci, rozdílnou hustotu a viskozitu, symetrické síly na rozhraní a samostatné mezifázové napětí. U stěn zohlednit smáčení. Sledovat tloušťku vrstvy, velikost kapek a falešné proudy na klidném rozhraní.
+- [x] **62.3** U částečně ponořeného tělesa určit objem v každé fázi a ověřit součet vztlaku. Otestovat převrácené vrstvy, rozvíření pohybem nádoby a následné oddělení bez přidaného emulgátoru. Při příliš tenké vrstvě ohlásit nedostatečné rozlišení, neodstranit její hmotnost.
+- [x] **62.4** Pro vodu s medem přenášet hmotnost vody a rozpuštěné složky. Zahrnout uvolňování z nerozpuštěné části, proudění a omezenou difuzi. Z koncentrace a teploty získat hustotu a viskozitu z tabulky s vyznačeným intervalem platnosti. Než bude v63, použít pevnou referenční teplotu. Zkoušet klid, zamíchání, čisté koncové stavy a nehomogenní směs.
+- [x] **62.5** Rozšířit odečet, uložení a převod 2D–3D o složení a vrstvu. Před přechodem na jednodušší model prokázat zachování hmotností, hybnosti a pořadí vrstev. Jinak převod odmítnout a ponechat původní oblast aktivní. Při migraci z v57 ponechat čistou vodu. Starší čtečka musí odmítnout neznámou směs bez přepsání dat.
+- [x] **62.6 · Jádro a Blender** Připravit vzhled vrstev a rozhraní v Blenderu a předání parametrů pro UE. Index lomu, absorpci, rozptyl a barvu vázat na materiál, koncentraci a délku dráhy paprsku. Při ponoření kamery zvolit správné prostředí. Porovnat referenční tyčku přes rozhraní, čirou vodu, olej a několik koncentrací medu.
+- [ ] **62.6 · UE5** Sestavit [komponentu](Start-UE5-v62.md), připravit materiál, porovnat tyčku přes rozhraní a zkontrolovat dráhu světla při pohybu kamery.
+- [ ] **Kalibrace** Ověřit čas oddělení na další síti a proti měření, zkontrolovat zbytkové kapky po zatřesení a numerickou difuzi roztoku.
+
+[Výsledky v62](protokoly/Smesi-v62.md) · [Laboratoř](../Lab/Mixtures/README.md). Převod vrstev podporujeme jen při nulové hybnosti. Protokol rozlišuje mez hmotnosti, ustálení a rovnoměrnost směsi.
 
 **Převzetí v62.** V nádrži 10 × 10 cm použít 500 ml vody a 200 ml oleje. Teoretické výšky vrstev po oddělení jsou 5 a 2 cm. Měřit mimo meniskus s tolerancí jedné rozteče, tenčí vrstvu rozlišit nejméně osmi roztečemi. Na dvou sítích vykázat čas ustálení, zbytkovou rychlost a vzájemné pronikání fází. Těleso na rozhraní porovnat s `g Σ(ρᵢ Vᵢ)` do 5 % bez kapilárních sil. U 300 g vody a 100 g modelové rozpustné složky má homogenní směs hmotnostní zlomek 0,25. Ověřit rozsah 0–1, B1 pro obě složky, pokles rozptylu koncentrace a analytický difuzní pokus. U reálného medu započítat jeho počáteční obsah vody. Objem roztoku odvodit z hustoty. Doložit meze materiálových dat, migraci uložení a B4–B5 v `docs/protokoly/Smesi-v62.md`.
 

@@ -7,6 +7,7 @@
 #include "FluidJenda/Observations.h"
 #include "FluidJenda/Region.h"
 #include "FluidJenda/Whitewater.h"
+#include "FluidJendaMixtureComponent.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
@@ -124,6 +125,14 @@ struct FFluidJendaWaveProbe final : FFluidJendaSource
         const auto Frame = FluidJenda::Whitewater{}.Read(Area, 1);
         if (Frame.air.size()!=1 || Frame.cells.size()!=600 ||
             !FMath::IsNearlyEqual(Frame.cells[0].coverage, .5, 1.e-7)) return false;
+        auto* MixtureProbe = NewObject<UFluidJendaMixtureComponent>(&Water);
+        if (!MixtureProbe->ResetTank(EFluidJendaMixture::Layers) ||
+            !MixtureProbe->SampleCamera(FVector(5,5,6),5) || MixtureProbe->LayerId != 2 ||
+            !FMath::IsNearlyEqual(MixtureProbe->RefractiveIndex,1.467f,1.e-5f) ||
+            !MixtureProbe->SampleCamera(FVector(5,5,3),5) || MixtureProbe->LayerId != 1 ||
+            !MixtureProbe->SampleCamera(FVector(5,5,8),5) || MixtureProbe->bInsideLiquid ||
+            !MixtureProbe->ResetTank(EFluidJendaMixture::Honey) || !MixtureProbe->StepTank() ||
+            !MixtureProbe->SampleCamera(FVector(5,5,1),5) || MixtureProbe->LayerId != 3) return false;
         return Before.SurfaceZCm==After.SurfaceZCm && Before.Revision==After.Revision;
     }
 };

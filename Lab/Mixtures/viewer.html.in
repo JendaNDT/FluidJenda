@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidJenda · Směsi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091621;color:#ecf6fb;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1240px,96%);margin:18px auto}
+header,nav,.row,.controls{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}
+header{margin-bottom:20px}b{color:#7ee3dc}h1{font-size:28px;letter-spacing:-.8px;margin:3px 0}
+small,.eyebrow{font-size:12px;color:#95b7c9}.eyebrow{font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+button,select{font:inherit;background:#152b3c;color:inherit;padding:9px 16px;border:1px solid #335164;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:#70dacf}button[aria-pressed=true],#play{background:#80e6d5;color:#0a252b;font-weight:600}
+.panel{padding:18px 22px;background:#102231;border:1px solid #254052;border-radius:15px}
+.grid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px}
+#section{width:100%;height:auto;display:block;margin:10px auto 0}
+#history{width:100%;cursor:crosshair;margin-top:8px}#legend{display:flex;gap:22px;justify-content:center;color:#c3dbe5;font-size:14px}
+i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+#big{font-size:38px;color:#ffcc70;font-weight:600;letter-spacing:-1px}
+#metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0;border-top:1px solid #314555;padding-top:13px}
+strong{font-size:20px;display:block;font-weight:550}
+#note{background:#172f40;padding:12px 16px;border-radius:8px;color:#c9e2ef;font-size:14px}
+.controls{margin-top:16px}output{min-width:76px;text-align:right;font-size:19px}
+input{flex:1;accent-color:#80e6d5;cursor:pointer}#play{min-width:98px}
+footer{color:#98b6c8;margin:14px 2px;font-size:14px}
+#opt img{display:block;width:100%;border-radius:8px;margin:16px 0 0}
+.labels{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;margin:10px 0 25px}
+.labels strong{font-size:16px}.swatch{height:36px;border-radius:7px;margin:10px 6px}
+[hidden]{display:none!important}@media(max-width:980px){header{flex-wrap:wrap}.grid{grid-template-columns:1fr}.controls{flex-wrap:wrap}#section{max-width:580px}.labels strong{font-size:13px}}
+</style>
+<main>
+<header><div><div class="eyebrow"><b>FluidJenda</b>　/　Laboratoř 62　·　20 °C</div><h1>Jak se kapaliny oddělují a mísí</h1></div>
+<nav><button>Voda a olej</button><button>Voda a med</button><button>Optika</button></nav></header>
+<section id="lab">
+<div class="grid">
+<div class="panel"><div class="row"><label for="case" class="eyebrow">Řez XZ</label><select id="case"></select><small id="mesh"></small></div>
+<canvas id="section" width="1200" height="850" aria-label="Řez středem nádoby"></canvas>
+<div id="legend"></div></div>
+<div class="panel">
+<div class="row"><div id="measure"></div><small>Celá nádrž</small></div>
+<div id="big"></div>
+<canvas id="history" width="960" height="284" aria-label="Průběh za 60 sekund"></canvas>
+<div id="metrics"></div>
+<div id="note"></div>
+</div></div>
+<div class="panel controls"><button id="start">Od začátku</button><button id="play">Přehrát</button>
+<output></output><input id="seek" type="range" min="0" max="600" step="1" aria-label="Čas"><small>60 s</small>
+<select id="speed" aria-label="Rychlost"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="10">10×</option></select></div>
+<footer>Výpočet C++ · 10 snímků za sekundu · V řezu vyjadřuje barva složení jednotlivých buněk. Kliknutí do grafu nastaví čas ve všech pokusech.</footer>
+</section>
+<section class="panel" id="opt" hidden>
+<div class="row"><div><div class="eyebrow">Blender　/　Cycles</div><h1>Lom světla a útlum barev</h1></div><select id="distance" aria-label="Dráha světla"><option value="5">Dráha 5 cm</option><option value="10">Dráha 10 cm</option></select></div>
+<img alt="Šest referenčních bloků s pruhovanou tyčkou" src="data:image/png;base64,@IMAGE@">
+<div class="labels"></div>
+<p>Na snímku má každý blok výšku 7 cm. Třetí má dole 5 cm vody a nahoře 2 cm oleje. Sleduj posun pruhů na tyčce a čar na dně. Procenta označují hmotnostní podíl rozpuštěné složky.</p>
+<p>Barevné vzorky ukazují, kolik přímého bílého světla projde zvolenou délkou v daném prostředí. Ve vrstveném vzorku počítáme s poměrem drah 5 ku 2. Přepínač mění jen výpočet pod snímkem. Hodnota n je index lomu.</p>
+<footer>Modelové koeficienty při 20 °C · Referenční scéna bez skleněných stěn · Samostatný výpočet propustnosti nezahrnuje odrazy na rozhraní.</footer>
+</section>
+</main>
+<script>
+const [runs,optics]=@DATA@;
+const $=q=>document.querySelector(q), tabs=[...document.querySelectorAll('nav button')];
+const names=['Po promíchání','Jemnější síť','Poloviční krok','Obrácené vrstvy','Po zatřesení','Bez míchání','Míchání 12 s','Med s 18 % vody','Jemnější síť','Poloviční krok'];
+const fmt=(x,k=2)=>(+x).toFixed(k).replace('.',','),color=['#23b9cc','#ffc056','#f87261'];
+let run,raw,oil,index=0,t=9,playing=false,stamp,from;
+function stop(){playing=false;$('#play').textContent='Přehrát'}
+function mode(m){
+ stop();tabs.forEach((b,i)=>b.setAttribute('aria-pressed',m===i));
+ $('#lab').hidden=m===2;$('#opt').hidden=m!==2;
+ if(m===2){light();return}
+ $('#case').replaceChildren(...names.map((n,i)=>new Option(n,i)).slice(5*m,5*m+5));
+ choose(m?6:0);
+}
+function choose(i){
+ stop();index=i;run=runs[i];$('#case').value=i;oil=i<5;raw=atob(run.slice);
+ $('#mesh').textContent=run.n+'² × '+run.nz+' · '+run.hz+' Hz';
+ $('#measure').textContent=oil?'Olej pod výškou 50 mm':'Rozptyl koncentrace';
+ $('#legend').innerHTML=(oil?['Voda','Olej']:['Voda','Rozpuštěná složka','Zbytek na dně']).map((s,j)=>'<span><i style="background:'+color[j]+'"></i>'+s+'</span>').join('');
+ const settled=+run.settled_s;
+ $('#note').textContent=oil?((settled<0?'Do 60 s se vrstvy neustálily.':'Od '+fmt(settled,1)+' s splněny všechny tři meze.')+' Sledujeme nejvýše 2 ml oleje pod rozhraním, tok do 1 mm/s a výšku vody ve středu s tolerancí jedné buňky.'):
+ (i===7?'100 g medu s 18 g vody dává s 300 g vody cílových 20,5 %.':'300 g vody a 100 g suché složky dávají cílových 25 %.')+' '+(i===5?'Pouze difuze.':'Prvních 12 s střídáme směr proudění.')+' Menší rozptyl znamená rovnoměrnější směs.';
+ show(t)
+}
+function cut(){
+ const c=$('#section').getContext('2d'), n=+run.n,nz=+run.nz,dx=1040/n,dy=728/nz;
+ c.clearRect(0,0,1200,850);c.font='24px system-ui';c.fillStyle='#b8d5e4';
+ c.fillText(oil?'Výška od dna · mm':'Svislá osa podle pořadí vrstev, bez měřítka výšky',90,36);
+ for(let z=0;z<nz;z++)for(let x=0;x<n;x++){
+  const p=2*((t*nz+z)*n+x),a=raw.charCodeAt(p)/255,b=raw.charCodeAt(p+1)/255;
+  const blend=(v,w,u)=>(v+(w-v)*a)*(1-b)+u*b;
+  c.fillStyle='rgb('+[blend(35,255,248),blend(185,192,114),blend(204,86,97)].join(',')+')';
+  c.fillRect(90+dx*x,788-dy*(z+1),dx+.5,dy+.5);
+ }
+ c.fillStyle='#abc8d8';c.textAlign='right';
+ if(oil){
+  for(let h=0;h<=70;h+=10)c.fillText(h,72,796-h*10.4);
+  c.beginPath();c.strokeStyle='#122634';c.lineWidth=4;c.setLineDash([12,10]);c.moveTo(90,268);c.lineTo(1130,268);c.stroke();
+ }
+ c.setLineDash([]);c.textAlign='center';c.fillText('Šířka nádrže 100 mm',610,832);c.textAlign='left'
+}
+function plot(){
+ const c=$('#history').getContext('2d'),value=a=>oil?a.below_ml:a.variance,max=oil?200:.07;
+ c.clearRect(0,0,960,284);c.font='23px system-ui';
+ for(let i=0;i<3;i++){
+  const y=20+100*i;c.fillStyle='#a5c1d3';c.fillText(fmt(max*(1-i/2),oil?0:3),0,y+8);c.fillStyle='#315167';c.fillRect(90,y,834,2)
+ }
+ c.textAlign='center';c.fillStyle='#a5c1d3';
+ for(let j=0;j<=60;j+=10)c.fillText(j+' s',90+13.9*j,264);
+ c.beginPath();run.frames.forEach((a,i)=>c.lineTo(90+i*1.39,220-200*value(a)/max));
+ c.lineWidth=4;c.strokeStyle='#ffc056';c.stroke();c.fillStyle='#80e6d5';
+ const x=90+1.39*t;c.fillRect(x,20,2,200);c.beginPath();c.arc(x,220-200*value(run.frames[t])/max,9,0,Math.PI*2);c.fill();c.textAlign='left'
+}
+function show(frame){
+ t=Math.max(0,Math.min(600,Math.round(frame)));$('#seek').value=t;
+ $('output').textContent=fmt(t/10,1)+' s';cut();plot();
+ const a=run.frames[t];
+ $('#big').textContent=oil?fmt(a.below_ml)+' ml':fmt(a.variance,6);
+ const info=oil?[['Voda',fmt(a.water_kg*1000,1)+' g'],['Olej',fmt(a.other_kg*1000,1)+' g'],['Výška vody ve středu',fmt(a.center_mm)+' mm'],['Max. výměnný tok',fmt(a.flux_m_s*1000,3)+' mm/s'],['Počet oddělených oblastí',a.drops],['Největší průměr koule',fmt(a.largest_mm)+' mm']]:
+ [['Voda',fmt(a.water_kg*1000,1)+' g'],['Podíl v roztoku',fmt(a.mean*100)+' %'],['Rozpuštěno',fmt(a.other_kg*1000,3)+' g'],['Zbývá rozpustit',fmt(a.reserve_kg*1000,3)+' g'],['Objem roztoku',fmt(a.liquid_ml)+' ml'],['Celková hmotnost',fmt(1000*(a.water_kg+a.other_kg+a.reserve_kg),1)+' g']];
+ $('#metrics').innerHTML=info.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
+}
+function light(){
+ const n=['Voda','Olej','Vrstvy','Roztok 10 %','Roztok 25 %','Roztok 50 %'],d=+$('#distance').value/100;
+ $('.labels').innerHTML=n.map((title,i)=>{
+ const r=optics[i<2?i:i-1],pass='rgb'.split('').map(k=>{
+  const ext=o=>+o['abs_'+k]+ +o['scat_'+k];
+  return Math.exp(-d*(i===2?(5*ext(optics[0])+2*ext(optics[1]))/7:ext(r)))
+ });
+ const srgb=pass.map(x=>Math.round(255*(1.055*x**(1/2.4)-.055)));
+ return '<div><strong>'+title+'</strong>n = '+(i===2?'1,333 / 1,467':fmt(r.index,3))+'<div class="swatch" style="background:rgb('+srgb.join(',')+')"></div><small>RGB '+pass.map(x=>fmt(x*100,0)).join(' / ')+' %</small></div>'
+ }).join('')
+}
+function animate(now){if(!playing)return;show(from+(now-stamp)*.01*+$('#speed').value);if(t===600)stop();else requestAnimationFrame(animate)}
+function resetClock(){from=t;stamp=performance.now()}
+tabs.forEach((b,i)=>b.onclick=()=>mode(i));$('#distance').onchange=light;
+$('#case').onchange=e=>choose(+e.target.value);$('#speed').onchange=resetClock;
+$('#start').onclick=()=>{stop();show(0)};
+$('#play').onclick=()=>{if(playing)return stop();if(t===600)show(0);playing=true;$('#play').textContent='Pauza';resetClock();requestAnimationFrame(animate)};
+$('#seek').oninput=e=>{stop();show(+e.target.value)};
+$('#history').onclick=e=>{stop();show((960*e.offsetX/e.target.clientWidth-90)/1.39)};
+mode(0)
+</script>
+</html>

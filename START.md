@@ -1,5 +1,13 @@
 # FluidJenda · První spuštění
 
+## v62 · Voda s olejem a medem
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi-data.zip) · [Výsledky](docs/protokoly/Smesi-v62.md)
+
+Stáhni Smesi.html a otevři ho v aktuálním Edge nebo Chromu. Spusť přehrávání od začátku a sleduj, jak olej stoupá nad vodu. U medu porovnej ve stejném čase klid a míchání. Záložka **Optika** ukazuje pruhovanou tyčku v šesti prostředích. Přehrávač funguje offline a používá deset záznamů samostatného jádra.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v62/FluidJenda-UE5-v62.zip) · [Návod pro Windows](docs/Start-UE5-v62.md) · [Opakování testů](Lab/Mixtures/README.md). Směsi jsou laboratorní modely při 20 °C. Skutečné časy oddělení a rozpouštění vyžadují kalibraci. Materiál pro UE5 a ověření v editoru zbývá dokončit.
+
 ## v61 · Přepad do tůně
 
 **[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad-data.zip) · [Výsledky](docs/protokoly/Prepad-v61.md)
