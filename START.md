@@ -1,5 +1,13 @@
 # FluidJenda · První spuštění
 
+## v64 · Zvuk vody
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v64/Zvuk.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v64/Zvuk.mp4) · [Stereo WAV](https://github.com/JendaNDT/FluidJenda/releases/download/v64/Zvuk.wav) · [Data a podklady pro MetaSounds](https://github.com/JendaNDT/FluidJenda/releases/download/v64/Zvuk-data.zip) · [Výsledky](docs/protokoly/Zvuk-v64.md)
+
+Stáhni Zvuk.html, otevři ho v aktuálním Edge nebo Chromu a stiskni Přehrát. Zkus nejprve **Ponor** a potom **Déšť**. V prvním pokusu uslyšíš změnu barvy pod hladinou, v druhém uvidíš, kolik kapek sdílí jeden zvuk. Celkem sedm pokusů, 56 sekund, bez instalace a připojení k síti.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v64/FluidJenda-UE5-v64.zip) · [Návod pro Windows](docs/Start-UE5-v64.md) · [Opakování testů](Lab/Sound/README.md). V hostitelské hře je připravené ovládání J a H. Sestavení v UE5, poslech přes zařízení a volitelné grafy ještě čekají na ověření.
+
 ## v63 · Voda, led a pára
 
 **[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo-data.zip) · [Výsledky](docs/protokoly/Teplo-v63.md)

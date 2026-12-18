@@ -9,6 +9,8 @@
 #include "FluidJenda/Whitewater.h"
 #include "FluidJendaMixtureComponent.h"
 #include "FluidJendaThermalComponent.h"
+#include "FluidJendaSoundComponent.h"
+#include "SoundExperiments.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
@@ -23,6 +25,9 @@ struct FFluidJendaSession final : FFluidJendaSource
 {
     std::unique_ptr<Lab::Valley> Scene = std::make_unique<Lab::Valley>(2);
     Lab::ValleyClock Clock;
+    std::unique_ptr<SoundLab::Rig> Experiment;
+    double SoundPending = 0;
+    int32 NextExperiment = 0;
     int32 Profile = 0;
     FString Message;
     virtual const FluidJenda::Flow& Field() const override { return Scene->field; }
@@ -142,6 +147,12 @@ struct FFluidJendaWaveProbe final : FFluidJendaSource
         if (!HeatProbe->StepChamber(333550.,0.,false,false,false) ||
             !HeatProbe->LoadChamber(ThermalSave) ||
             !FMath::IsNearlyEqual(HeatProbe->OpenFraction,.5,1.e-7)) return false;
+        SoundLab::Rig SoundCase(SoundLab::Rain);
+        FluidJenda::WaterSound TestSound;
+        std::vector<std::int16_t> Block;
+        for (int32 Index=0; Index<=60; ++Index)
+            if (!TestSound.Submit(SoundCase.next()) || !TestSound.Render(Block)) return false;
+        if (TestSound.Report().started!=1 || Block.size()!=800) return false;
         return Before.SurfaceZCm==After.SurfaceZCm && Before.Revision==After.Revision;
     }
 };
@@ -152,6 +163,7 @@ AFluidJendaGameMode::AFluidJendaGameMode()
     PrimaryActorTick.bStartWithTickEnabled = true;
     DefaultPawnClass = nullptr;
     HUDClass = AFluidJendaHUD::StaticClass();
+    SoundDemo = CreateDefaultSubobject<UFluidJendaSoundComponent>(TEXT("SoundDemo"));
 }
 
 void AFluidJendaGameMode::BeginPlay()
@@ -189,6 +201,35 @@ void AFluidJendaGameMode::Tick(float DeltaSeconds)
     auto& S = *Session;
     auto* PC = GetWorld()->GetFirstPlayerController();
     const auto Key = [PC](const FKey& K) { return PC && PC->WasInputKeyJustPressed(K); };
+    // Separate listener demo. Never step or reset the valley as a side effect.
+    if (Key(EKeys::J))
+    {
+        SoundDemo->StopWaterSound();
+        S.Experiment = std::make_unique<SoundLab::Rig>(S.NextExperiment);
+        S.NextExperiment = (S.NextExperiment+1) % SoundLab::Count;
+        S.SoundPending = 0;
+    }
+    if (Key(EKeys::H))
+    {
+        SoundDemo->StopWaterSound();
+        S.Experiment.reset();
+    }
+    if (S.Experiment)
+    {
+        S.SoundPending += DeltaSeconds;
+        for (int32 Block=0; Block<16 && S.SoundPending>=1./120.; ++Block)
+        {
+            const bool bFinished = S.Experiment->step>=960;
+            if (bFinished || !SoundDemo->Submit(S.Experiment->next()))
+            {
+                if (!bFinished) S.Message = TEXT("Chyba zvukového pokusu");
+                SoundDemo->StopWaterSound();
+                S.Experiment.reset();
+                break;
+            }
+            S.SoundPending -= 1./120.;
+        }
+    }
     if (Key(EKeys::R)) {
         S.Scene = std::make_unique<Lab::Valley>(2);
         S.Clock = {};
@@ -259,4 +300,9 @@ void AFluidJendaHUD::DrawHUD()
         V.routes[S.Profile][1].closed?TEXT("uzavřena"):TEXT("volná"),V.drive.peak*100),Bottom,Ink);
     Label(TEXT("P   Výpust 20 s       C   Zavřít       B   Průrva       Mezerník   Pauza / běh       N   Krok"),Bottom+25,Mint);
     Label(TEXT("F   Brod      G   Objížďka      V   Vůz      K   Uložit      L   Načíst      R   Obnovit"),Bottom+50,Ink);
+    const TCHAR* Sounds[]={TEXT("Déšť"),TEXT("Chůze"),TEXT("Potok"),TEXT("Vodopád"),
+        TEXT("Přelévání"),TEXT("Ponor"),TEXT("Var")};
+    const FString SoundStatus = S.Experiment ?
+        FString::Printf(TEXT("%s   %.1f s"),Sounds[S.Experiment->mode],S.Experiment->step/120.) : FString();
+    Label(FString(TEXT("J   Další zvukový pokus       H   Zastavit zvuk       "))+SoundStatus,Bottom+75,Mint);
 }

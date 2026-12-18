@@ -5,6 +5,7 @@
 #include "FluidJendaGameMode.generated.h"
 
 struct FFluidJendaSession;
+class UFluidJendaSoundComponent;
 
 UCLASS()
 class AFluidJendaGameMode : public AGameModeBase
@@ -16,6 +17,9 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     TSharedPtr<FFluidJendaSession> Session;
+
+    UPROPERTY(VisibleAnywhere, Category="FluidJenda")
+    TObjectPtr<UFluidJendaSoundComponent> SoundDemo;
 };
 
 UCLASS()

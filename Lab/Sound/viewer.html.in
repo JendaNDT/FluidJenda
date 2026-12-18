@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zvuk vody · FluidJenda</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08141e;color:#eff8ff;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1210px,96%);margin:24px auto}
+.row,nav,.transport,header{display:flex;align-items:center;gap:12px}
+.row,header{justify-content:space-between}
+h1{font-size:30px;letter-spacing:-.7px;margin:2px 0}
+h2{font-size:26px;margin:6px 0;letter-spacing:-.4px}small,footer{font-size:13px;color:#a6bfd0}
+.tag{color:#7fe6ce;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:650}
+button{font:inherit;background:#162d40;color:inherit;padding:9px 14px;border:1px solid #335164;border-radius:8px;cursor:pointer}
+button:hover{border-color:#7fe6ce}button[aria-pressed=true],#play{background:#7fe6ce;color:#0a252b;font-weight:600}
+nav{margin:18px 0;gap:8px}nav button{flex:1;padding:10px 4px;white-space:nowrap}
+.panel{padding:18px 22px;background:#102434;border:1px solid #264253;border-radius:14px}
+.grid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px}
+#scene{width:100%;display:block;background:#0a1c2a;border-radius:10px}
+#facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin-top:8px;border-top:1px solid #345266;padding-top:12px}
+strong{font-size:21px;display:block;font-weight:550}
+#note{min-height:77px;color:#b9d1de;margin:8px 0 12px}
+#phase{font-size:18px;color:#ffc17b}
+#strip{margin:16px 0 12px}#wave{width:100%;display:block;cursor:pointer;margin-top:2px}
+#seek{width:100%;margin:0;display:block}input{accent-color:#7ee6d0;cursor:pointer}#volume{width:120px}
+.transport{margin-top:14px}#play{min-width:122px}
+#meter{display:flex;align-items:center;gap:3px}#meter span{width:5px;height:13px;border-radius:2px;background:#284557}
+output{min-width:104px;font-size:18px}.spacer{flex:1}
+#levels{display:flex;align-items:center;gap:12px;margin:12px 0 0}
+#clock{color:#ffc17b;font-weight:550}#speaker{color:#a6bfd0}
+[hidden]{display:none!important}
+@media(max-width:1020px){header,.transport,nav{flex-wrap:wrap}.grid{grid-template-columns:1fr}nav button{min-width:108px}#scene{max-width:640px;margin:auto}#note{min-height:auto}}
+</style>
+<main>
+<header><div><div class="tag">FluidJenda　/　Laboratoř 64</div><h1>Jak zní voda</h1></div><div><span class="tag">Stereo　·　48 kHz</span><br><small>7 pokusů　/　56 sekund</small></div></header>
+<nav><button>Déšť</button><button>Chůze</button><button>Potok</button><button>Vodopád</button><button>Přelévání</button><button>Ponor</button><button>Var</button></nav>
+<section class="grid">
+<div class="panel"><canvas id="scene" width="1160" height="570" aria-label="Schéma vybraného děje"></canvas>
+<div id="levels"><small>Špička</small><div id="meter"></div><small id="db"></small><span class="spacer"></span><small>Aktivní hlasy　<b id="active"></b> / 32</small></div>
+</div>
+<div class="panel"><div class="row"><span id="number" class="tag"></span><span id="clock"></span></div>
+<h2 id="title"></h2><div id="phase"></div><div id="note"></div><div id="facts"></div></div>
+</section>
+<section class="panel" id="strip"><div class="row"><span class="tag">Zvuková stopa</span><small>0　·　2　·　4　·　6　·　8 s</small></div>
+<canvas id="wave" width="2200" height="144" aria-label="Hlasitost v průběhu osmi sekund"></canvas>
+<input type="range" id="seek" min="0" max="8000" step="1" value="0" aria-label="Čas pokusu">
+<div class="transport"><button id="play">▶　Přehrát</button><button id="restart">Od začátku</button><output></output>
+<button id="loop" aria-pressed="false">Opakovat pokus</button><span class="spacer"></span><label for="volume" id="speaker">Hlasitost</label><input id="volume" type="range" min="0" max="100" value="65"></div>
+</section>
+<footer>Zvuk vzniká v C++ z fyzikálních událostí a řízených vstupů. Obrázky znázorňují děj. Kliknutím do zvukové stopy změníš čas.</footer>
+<audio id="sound" preload="auto" src="data:audio/wav;base64,@WAV@"></audio>
+</main>
+<script>
+const frames=@DATA@;
+const $=q=>document.querySelector(q),put=(k,v)=>$('#'+k).textContent=v,fmt=(n,d=2)=>n.toFixed(d).replace('.',',');
+const tabs=[...document.querySelectorAll('nav button')],audio=$('#sound'),c=$('#scene').getContext('2d');
+const titles=['Kapka a hustý déšť','Kroky v mělké vodě','Potok za hrázkou','Dvě výšky pádu','Voda, olej a med','Poslech pod hladinou','Bublání při varu'];
+const notes=[
+ 'Nejdřív uslyšíš jeden dopad. Od 2. do 5. sekundy přichází 1 000 kapek za sekundu. Blízké dopady vytvářejí společný hlas.',
+ 'Krok na suchu je v této vodní stopě tichý. Při stání v proudu nevzniká další náraz. Levá a pravá noha se ve stereu střídají.',
+ 'Zvuk sleduje průtok a změny rychlosti v měřeném místě. Po přehrazení potok dozní a po otevření se znovu rozezní.',
+ 'Při stejném průtoku změníme výšku pádu a množství vzduchu. Vyšší spád zvýší energii dopadu i hlasitost.',
+ 'Každé dvě sekundy začíná stejný pohyb s jinou kapalinou. Průtok je předepsaný. Barvu zvuku ovlivňuje materiál i naplnění nádoby.',
+ 'Posluchač se ponoří, chvíli zůstane u zvlněné hladiny a vynoří se. Sleduj útlum výšek. Malé vlny nezpůsobí opakované přepínání.',
+ 'Voda je na bodu varu. Zvyšujeme výkon z 10 na 48 W. Vznik páry řídí bublání. Po vypnutí ohřívače zvuk dozní.'
+];
+let mode=0,repeat=false,playing=false,local=0;
+const mint='#7fe6ce',gold='#ffc17b',blue='#23aac6',ink='#0a1c2a';
+for(let n=0;n<24;n++)$('#meter').append(document.createElement('span'));
+function path(points,color,width=2,fill=false){
+ c.beginPath();points.forEach(([x,y])=>c.lineTo(x,y));c.lineWidth=width;c.strokeStyle=color;c.fillStyle=color;
+ if(fill){c.closePath();c.fill()}else c.stroke()
+}
+function ring(x,y,r,color,w=2,ratio=1){c.beginPath();c.ellipse(x,y,Math.max(0,r),Math.max(0,r*ratio),0,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function text(x,y,s,color='#d1e6f4',size=14){c.fillStyle=color;c.font='500 '+size+'px system-ui';c.fillText(s,x,y)}
+function water(y,t,color=blue,amp=3){
+ const a=Array.from({length:117},(_,j)=>[j*5,y+amp*(Math.sin(j*.19+t*5)+.6*Math.sin(j*.37-t*3))]);
+ path([...a,[580,285],[0,285]],color,1,true);path(a,mint,2)
+}
+function diagram(t,i,a){
+ c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,580,285);
+ for(let j=20;j<580;j+=30)path([[j,0],[j,285]],'#122a39',1);
+ for(let j=15;j<285;j+=30)path([[0,j],[580,j]],'#122a39',1);
+ c.save();
+ if(mode===0){
+  for(let n=Math.max(i-42,0);n<=i;n++)for(const p of frames[0][n].dots||[]){
+   const d=(i-n)/42;c.globalAlpha=(1-d)*(n<240?1:.52);
+   ring(p[0]*545+18,p[1]*252+14,2+d*50,n<240?gold:mint,1.5,.65);
+   if(d<.15)dot(p[0]*545+18,p[1]*252+14,2,'#d7fafd')
+  }
+  c.globalAlpha=1;text(18,27,'Dopady shora',mint);
+  if(t<.5)text(188,151,'Přehrát od první kapky',gold,19)
+ }else if(mode===1){
+  path([[0,94],[184,94],[230,74],[390,87],[580,66],[580,211],[400,224],[169,192],[0,210]],'#106880',1,true);
+  for(let n=0;n<12;n++){
+   const h=n*.5,age=t-h;if(age<0)continue;
+   const x=n<6?38+56*n:n<10?333+(n%2)*18:399+57*(n-10),y=144+24*(n%2?1:-1);
+   c.globalAlpha=Math.max(.2,1-age*.6);c.fillStyle=age<.35?gold:'#8bb9c7';
+   c.beginPath();c.roundRect(x-13,y-8,31,16,7);c.fill();
+   if(h>=1&&h<6&&(h<3||h>=5)&&age<.5)ring(x,y,16+age*73,mint,2,.75)
+  }
+  c.globalAlpha=1;text(18,27,'Dráha chodidel',mint)
+ }else if(mode===2){
+  const y=x=>144+39*Math.sin(x/90);
+  for(let d=-52;d<=52;d+=2)path(Array.from({length:117},(_,j)=>[j*5,y(j*5)+d]),'#106880',3);
+  for(let n=0;n<54;n++){let x=(n*89+t*115)%584;if(a.flow_m3s)path([[x,y(x)+n*31%90-45],[x+14,y(x+14)+n*31%90-45]],mint,1.6)}
+  if(!a.flow_m3s)path([[280,72],[303,205]],gold,9);
+  text(18,27,'Průtok v korytě',mint)
+ }else if(mode===3){
+  const y=a.fall_m===3?39:158;
+  path([[0,y],[242,y],[242,285],[0,285]],'#365164',1,true);
+  if(a.flow_m3s){
+   path([[0,y-16],[246,y-16],[289,y],[337,229],[286,229],[243,y+3],[0,y+3]],blue,1,true);
+   for(let j=0;j<20;j++){const v=(j*.273+t*1.6)%1;dot(245+52*v+j%5*7,y+(235-y)*v*v,2,mint)}
+   path([[410,y],[410,226]],gold);text(430,(226+y)/2,fmt(a.fall_m,1)+' m',gold,18)
+  }
+  water(231,t,'#11738d',a.flow_m3s?5:1);
+  if(a.flow_m3s)for(let j=0;j<40;j++)dot(271+j*37%86,230-Math.abs(Math.sin(j+t*8))*a.air_fraction*37,2+j%3,'#cef4ff')
+ }else if(mode===4){
+  const colors=[blue,'#e5af53','#cc7126'];
+  ['Voda','Olej','Med'].forEach((s,j)=>{
+   const x=42+j*180,p=Math.max(0,Math.min(1,(t-j*2-.15)/1.45));
+   c.fillStyle=colors[j];c.fillRect(x+4,224-p*128,126,p*128);
+   path([[x,64],[x,228],[x+134,228],[x+134,64]],'#a7cddf',4);
+   if(a.flow_m3s&&j+1===a.material)path([[x+25,4],[x+65,26],[x+68,225-p*128]],colors[j],a.flow_m3s*42000);
+   text(x+43,259,s,colors[j],17)
+  })
+ }else if(mode===5){
+  water(124,t,'#125b78',6);const y=124+a.depth_m*540;
+  ring(290,y,29,gold,2);dot(290,y,7,gold);
+  for(let j=1;j<4;j++)ring(290,y,29+j*13,'rgba(255,193,123,'+(.55-j*.12)+')',1);
+  text(18,27,'Poloha posluchače',mint);text(355,y+5,fmt(100*a.depth_m,1)+' cm',gold,18)
+ }else{
+  water(90,t,'#0e647e',a.watts/15);
+  for(let j=0;j<Math.ceil(a.watts);j++){
+   const v=(j*.179+t*(.81+.03*(j%11)))%1;
+   ring(72+j*53%436+Math.sin(j+t*9)*5,239-v*146,2+v*6,mint,1.5)
+  }
+  path([[55,252],[525,252]],a.watts?gold:'#35566a',9);
+  text(18,27,'100 °C　·　101 325 Pa',mint)
+ }
+ c.restore()
+}
+function show(m,t){
+ mode=m;local=t;const i=Math.min(959,Math.max(0,Math.floor(t*120))),r=frames[m],a=r[i];
+ tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===m));put('number','Pokus 0'+(m+1)+'　/　07');put('title',titles[m]);put('note',notes[m]);
+ put('clock',fmt(t,2)+' s');put('active',a.active);put('db',a.peak?fmt(20*Math.log10(a.peak),1)+' dBFS':'−∞ dBFS');
+ $('#seek').value=Math.round(t*1000);$('output').textContent=fmt(m*8+t,1)+' / 56 s';
+ [...$('#meter').children].forEach((e,j)=>e.style.background=24+10*Math.log10(a.peak)>j?(j>21?gold:mint):'#284557');
+ diagram(t,i,a);
+ const phases=[t<2?'Jediná kapka':t<5?'Déšť　·　1 000 dopadů/s':'Doznění',t<1?'Suchý krok':t<3?'Chůze ve vodě':t<5?'Stání v proudu':t<6?'Odchod z vody':'Suchá zem',a.flow_m3s?'Volný průtok':'Přehrazeno',a.flow_m3s?'Pád z výšky '+fmt(a.fall_m,1)+' m':'Stavidlo zavřeno',t<6?['Voda','Olej','Med'][Math.floor(t/2)]:'Konec přelévání',a.submerged?'Pod hladinou':'Nad hladinou',a.watts?'Ohřev　·　'+a.watts+' W':'Ohřev vypnutý'];
+ put('phase',phases[m]);
+ const sum=k=>r.slice(0,i+1).reduce((s,v)=>s+v[k],0);
+ const facts=[
+ [['Dopady',sum('inputs')],['Sloučeno',sum('merged')],['Spuštěno',sum('starts')],['Přerušeno',sum('stolen')]],
+ [['Kontakty',sum('inputs')],['Šplouchnutí',sum('starts')],['Hloubka při kroku','4,5 cm'],['Rozestup kroků','0,5 s']],
+ [['Průtok',fmt(a.flow_m3s*1000,1)+' l/s'],['Rychlost',fmt(a.speed_mps)+' m/s'],['Hloubka','12 cm'],['Šířka','48 cm']],
+ [['Průtok',fmt(a.flow_m3s*1000,0)+' l/s'],['Výkon pádu',fmt(a.flow_m3s*a.fall_m*9810,0)+' W'],['Spád',fmt(a.fall_m,1)+' m'],['Podíl vzduchu',fmt(100*a.air_fraction,0)+' %']],
+ [['Průtok',fmt(a.flow_m3s*1e6,0)+' ml/s'],['Naplnění při toku',a.flow_m3s?fmt(100*a.fill,0)+' %':'–'],['Výška',fmt(a.fall_m*100,0)+' cm'],['Délka jednoho lití','1,45 s']],
+ [['Hloubka ucha',fmt(a.depth_m*100,1)+' cm'],['Přimíchání filtru',fmt(a.underwater*100,0)+' %'],['Mezní frekvence',a.cutoff_Hz?fmt(a.cutoff_Hz,0)+' Hz':'–'],['Pásmo přechodu','±1,5 cm']],
+ [['Příkon',fmt(a.watts,0)+' W'],['Vznik páry',fmt(a.watts/2.257,2)+' mg/s'],['Bod varu','100 °C'],['Skupenské teplo','2 257 kJ/kg']]
+ ];
+ $('#facts').innerHTML=facts[m].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+ const g=$('#wave').getContext('2d');g.clearRect(0,0,2200,144);
+ for(let j=0;j<480;j++){const h=1+69*Math.sqrt(Math.max(r[j*2].peak,r[j*2+1].peak));g.fillStyle=j*2<=i?mint:'#42627a';g.fillRect(j*2200/480,72-h,3,2*h)}
+ g.fillStyle=gold;g.fillRect(Math.min(2196,t*275),0,4,144)
+}
+function pause(){playing=false;audio.pause();put('play','▶　Přehrát')}
+function seek(m,t){audio.currentTime=m*8+t;show(m,t)}
+function update(){
+ if(!playing)return;
+ let t=audio.currentTime;
+ if(repeat&&t>=(mode+1)*8){seek(mode,0);t=mode*8}
+ if(t>=56){pause();show(6,8);return}
+ show(Math.floor(t/8),t%8);requestAnimationFrame(update)
+}
+async function start(){
+ if(playing)return;
+ if(audio.currentTime>=55.999)seek(repeat?mode:0,0);
+ playing=true;put('play','Ⅱ　Pauza');
+ try{await audio.play();requestAnimationFrame(update)}catch(e){pause();put('note','Přehrávání se nepodařilo. Otevři stažený soubor v aktuálním Edge nebo Chromu.')}
+}
+audio.onended=()=>{playing=false;if(repeat){seek(mode,0);start()}else{pause();show(6,8)}};
+audio.volume=.65;
+tabs.forEach((b,j)=>b.onclick=()=>seek(j,0));
+$('#play').onclick=()=>playing?pause():start();$('#restart').onclick=()=>seek(mode,0);
+$('#loop').onclick=()=>{$('#loop').setAttribute('aria-pressed',repeat=!repeat)};
+$('#volume').oninput=e=>audio.volume=e.target.value/100;
+$('#seek').oninput=e=>seek(mode,Math.min(7.999,+e.target.value/1000));
+$('#wave').onclick=e=>seek(mode,Math.min(7.999,8*e.offsetX/e.target.clientWidth));
+show(0,0)
+</script>
+</html>

@@ -1,6 +1,6 @@
 # FluidJenda · Implementační plán v58 až v64
 
-**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md), [obnova a výkon v60](protokoly/Provoz-v60.md), [přepad v61](protokoly/Prepad-v61.md), [směsi v62](protokoly/Smesi-v62.md) a [teplo v63](protokoly/Teplo-v63.md) mají výsledky ze samostatného jádra.** Přednost má [první sestavení UE5](Start-UE5-v63.md). Bez enginu lze ověřovat kalibraci směsí a připravovat [zvuk](#v64). Cílem zůstává jeden přenositelný plugin pro různé hry.
+**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md), [obnova a výkon v60](protokoly/Provoz-v60.md), [přepad v61](protokoly/Prepad-v61.md), [směsi v62](protokoly/Smesi-v62.md), [teplo v63](protokoly/Teplo-v63.md) a [zvuk v64](protokoly/Zvuk-v64.md) mají výsledky ze samostatného jádra.** Přednost má [první sestavení UE5](Start-UE5-v64.md). Bez enginu lze ověřovat kalibraci směsí a poslechnout [sedm pokusů](#v64). Cílem zůstává jeden přenositelný plugin pro různé hry.
 
 Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v58 až v64 označují navržené verze. E01 až E13 zůstávají etapami celého projektu. Otevřená políčka jsou plánovaná práce. Návrhy názvů nových typů, rozměrů pokusů a mezí níže slouží jako výchozí zadání. Změnu meze zdůvodnit v protokolu a uvést výsledek podle obou mezí.
 
@@ -16,7 +16,7 @@ Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v5
 | [v63](#v63) | Přenos tepla, led, tání, odpařování, pára a kondenzace | Hmotnosti složek v62, přenosy a ukládání v60. E07 a E10 | Střední |
 | [v64](#v64) | Zvuk podle dopadu, průtoku, povrchu a ponoření posluchače | Události od v58, dotazy v60, volitelné zdroje v61–63. E05 | Střední |
 
-**Co dělat hned.** Zopakovat měření v58 a v59 v UE5, připravit adaptér 59.5. Zkontrolovat nejistotu času oddělení v62 na další síti. Navázat na dotazy a identifikaci událostí v60. Zvukovou stopu událostí lze ověřovat už od v58.
+**Co dělat hned.** Sestavit projekt ve Windows, ověřit Údolí, zopakovat měření v58 a v59 v UE5 a připravit adaptér 59.5. Změřit zvukovou cestu v64. Zkontrolovat nejistotu času oddělení v62 na další síti.
 
 **Jakmile je k dispozici PC s UE5, má přednost [první sestavení](#ue).** Každou část evidovat samostatně jako ověřenou v jádře, v editoru a v zabalené hře. Dokud některé ověření chybí, uvést to u vydání.
 
@@ -177,10 +177,10 @@ Pro větší mapy platí také původní [T01–T22](Implementacni-plan.md#testy
 
 **Výsledek.** Z jednoho záznamu fyziky získáme opakovatelnou časovou osu zvuků. V UE posluchač přejde z břehu do proudu a pod hladinu. Spouštění zvuku lze vypnout bez zásahu do fyziky.
 
-- [ ] **64.1** Přidat v Runtime odběr potvrzených událostí a stavů z [jednotného kroku](#smlouva). Oddělit jednorázové nárazy od trvajících zdrojů. Třídit podle času, polohy, vrstvy a typu. Deduplikovat podle ID, spojit shluk kapek do lokálního zdroje, omezit počet hlasů podle významu a vzdálenosti.
-- [ ] **64.2** Připravit laboratorní záznamy všech dějů podle tabulky. Předávat fyzikální veličiny a jejich rozsah, převod na hlasitost, barvu a výšku zvuku ladit v datech. U trvajících zdrojů použít vyhlazení, oddělené meze zapnutí a vypnutí a plynulé ukončení.
+- [x] **64.1 · C++** Přidat v Runtime odběr potvrzených událostí a stavů z [jednotného kroku](#smlouva). Oddělit jednorázové nárazy od trvajících zdrojů. Třídit podle času, polohy, vrstvy a typu. Deduplikovat podle ID, spojit shluk kapek do lokálního zdroje, omezit počet hlasů podle významu a vzdálenosti.
+- [x] **64.2 · Laboratoř** Připravit laboratorní záznamy všech dějů podle tabulky. Předávat fyzikální veličiny a jejich rozsah, převod na hlasitost, barvu a výšku zvuku ladit v datech. U trvajících zdrojů použít vyhlazení, oddělené meze zapnutí a vypnutí a plynulé ukončení.
 - [ ] **64.3** V UE vytvořit volitelný adaptér a šablony MetaSounds. Číst pouze potvrzené kopie dat na straně zvuku. Assetům vyhradit obsah hostitelské laboratoře. Pokud budou součástí distribuce pluginu, předem upravit [deskriptor](../Plugins/FluidJenda/FluidJenda.uplugin), kde je nyní `CanContainContent=false`, a ověřit závislosti a zabalení. Dodávat jen použitelné vlastní či licencované zvukové zdroje.
-- [ ] **64.4** Z dotazu ve skutečné poloze posluchače určit ponoření, kapalinu a vrstvu. Při přechodu přes hladinu plynule míchat filtry a prostředí s hysterezí. Ošetřit překážky, oddělené vrstvy, zastaralý vzorek, pauzu, změnu světa a návrat z uložení. Trvající zdroje po načtení obnovit, jednorázové zvuky zpětně nepřehrávat.
+- [x] **64.4 · Jádro a zdrojový adaptér** Z dotazu ve skutečné poloze posluchače určit ponoření, kapalinu a vrstvu. Při přechodu přes hladinu plynule míchat filtry a prostředí s hysterezí. Ošetřit překážky, oddělené vrstvy, zastaralý vzorek, pauzu, změnu světa a návrat z uložení. Trvající zdroje po načtení obnovit, jednorázové zvuky zpětně nepřehrávat.
 
 | Zvuk | Spouštění a řízení | Kontrolní situace |
 |---|---|---|
@@ -190,6 +190,10 @@ Pro větší mapy platí také původní [T01–T22](Implementacni-plan.md#testy
 | Vodopád | Průtok, výška pádu, energie dopadu, provzdušnění | Dvě výšky při stejném průtoku, poté zavření stavidla |
 | Přelévání | Průtok přes okraj, materiál, místo dopadu, naplnění nádoby | Voda, olej a med při shodném pohybu, zastavení toku |
 | Poslech pod hladinou | Hloubka posluchače vůči lokální hladině, druh kapaliny | Pomalý ponor, několik vln u hladiny a vynoření |
+
+[Výsledky v64](protokoly/Zvuk-v64.md) · [Opakování](../Lab/Sound/README.md). Připraven je adaptér, šest vlastních WAV a dvě schémata zapojení. Navíc lze přehrát var z tepelné komory.
+
+- [ ] **64.5 · Ověření UE5** [Sestavit projekt](Start-UE5-v64.md), vytvořit grafy v editoru, zkontrolovat skutečnou polohu posluchače, stínění dodané hrou, pauzu, načtení, přechod mapy, výkon a odezvu výstupu v obou režimech.
 
 **Převzetí v64.** Jednorázový izolovaný kontakt vyvolá jednu událost. Odmítnutý krok žádnou. Ověřit shodnou stopu zdrojů při 30, 60 a 120 FPS, start do jednoho fyzikálního kroku plus změřená latence zvukové cesty. Při nárazu 1 000 kapek za sekundu dodržet navržený limit 32 současných hlasů na posluchače a vykázat počet sloučených a vynechaných událostí. Po zastavení vstupů a doběhnutí zdrojů žádný visící hlas. B4, T14 a poslech všech šesti situací v editoru i balíčku. Uložit protokol, časovou osu a ukázky v `docs/protokoly/Zvuk-v64.md`.
 
