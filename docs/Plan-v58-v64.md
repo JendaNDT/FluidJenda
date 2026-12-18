@@ -1,6 +1,6 @@
 # FluidJenda · Implementační plán v58 až v64
 
-**Výchozí stav je [v57](https://github.com/JendaNDT/FluidJenda/tree/v57). [v58 v jádře](protokoly/Dopad-v58.md) a automatizace 60.1 jsou ověřené. Na řadě je [UE.1](#ue) a [v59](#v59).** Cílem je jeden přenositelný plugin pro různé hry. První společná scéna má ukázat, jak voda dopadne do nádrže, rozvlní hladinu a rozhoupe plovák. Při dalším rozšíření se vlna od plováku vrátí ke zdroji.
+**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md) a automatizace 60.1 jsou ověřené v samostatném jádře.** Další krok je [první sestavení UE5](#ue), bez enginu lze zahájit [60.2](#v60). Cílem zůstává jeden přenositelný plugin pro různé hry.
 
 Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v58 až v64 označují navržené verze. E01 až E13 zůstávají etapami celého projektu. Otevřená políčka jsou plánovaná práce. Návrhy názvů nových typů, rozměrů pokusů a mezí níže slouží jako výchozí zadání. Změnu meze zdůvodnit v protokolu a uvést výsledek podle obou mezí.
 
@@ -16,7 +16,7 @@ Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v5
 | [v63](#v63) | Přenos tepla, led, tání, odpařování, pára a kondenzace | Hmotnosti složek v62, přenosy a ukládání v60. E07 a E10 | Střední |
 | [v64](#v64) | Zvuk podle dopadu, průtoku, povrchu a ponoření posluchače | Události od v58, dotazy v60, volitelné zdroje v61–63. E05 | Střední |
 
-**Co dělat hned.** Zopakovat měření v58 v UE5. Bez enginu zahájit 59.1. Základ dotazu a identifikaci událostí navrhnout jednou pro všechny následující verze. Pěna a směsi se po v60 mohou vyvíjet nezávisle. Zvukovou stopu událostí lze ověřovat už od v58.
+**Co dělat hned.** Zopakovat měření v58 a v59 v UE5, připravit adaptér 59.5. Bez enginu zahájit 60.2. Základ dotazu a identifikaci událostí navrhnout jednou pro všechny následující verze. Pěna a směsi se po v60 mohou vyvíjet nezávisle. Zvukovou stopu událostí lze ověřovat už od v58.
 
 **Jakmile je k dispozici PC s UE5, má přednost [první sestavení](#ue).** Není potřeba čekat na v60 ani dokončení rozpracované fyziky. Každou část evidovat samostatně jako ověřenou v jádře, v editoru a v zabalené hře. Dokud některé ověření chybí, uvést to u vydání.
 
@@ -89,11 +89,13 @@ Pro větší mapy platí také původní [T01–T22](Implementacni-plan.md#testy
 
 **Výsledek.** Uvolněný plovák sám vyvolá vlnění. Potopený kámen, obtékaná překážka a pohybující se trup předají vodě měřitelný impulz. Využít existující `Immersion`, `OpenVessel`, `FreeVessel` a [zkoušky volného pohybu](protokoly/Volnost-v29.md).
 
-- [ ] **59.1** Začít vedeným svislým plovákem. Ze stejné stopy odvodit ponoření, vztlak, odpor z relativní rychlosti a protisílu na kapalinu. Statický vztlak vyvážit tlakem, pouze změna působení budí vlnu. Integrovat práci obou stran přes stejný interval. Při nestabilitě zmenšit krok nebo iterovat vazbu před potvrzením.
-- [ ] **59.2** Přidat náklon a volný pohyb v šesti stupních volnosti. Rozdělit povrch na vzorky se známou plochou a ramenem k těžišti. Síly a momenty počítat ze stejného kontaktu. V částicové oblasti nepřidávat druhý analytický vztlak k již vyřešené tlakové reakci.
-- [ ] **59.3** Zavést vytlačený objem jako změnu dostupného prostoru. Při vstupu přemístit vodu do dosažitelných buněk, při výstupu vrátit kapacitu. Ponořená překážka zmenší průtočný průřez. Ošetřit přeplnění, uvíznutí u stěny a rychlý průchod hladinou mezi kroky.
-- [ ] **59.4** Ověřit pevný kámen v proudu, volný pád koule a tažený trup. U lodě nejprve předepsat rychlost a měřit práci pohonu, poté odpojit tah. Porovnat klid, dvě rychlosti, opačný směr a různé hloubky. Měřit příďovou vlnu, průběh brázdy za zádí, odpor a pohyb druhé plovoucí bedny. Rozlišit vlny od pouhé stopy pěny.
+- [x] **59.1** Začít vedeným svislým plovákem. Ze stejné stopy odvodit ponoření, vztlak, odpor z relativní rychlosti a protisílu na kapalinu. Statický vztlak vyvážit tlakem, pouze změna působení budí vlnu. Integrovat práci obou stran přes stejný interval. Při nestabilitě zmenšit krok nebo iterovat vazbu před potvrzením.
+- [x] **59.2** Přidat náklon a volný pohyb v šesti stupních volnosti. Rozdělit povrch na vzorky se známou plochou a ramenem k těžišti. Síly a momenty počítat ze stejného kontaktu. V částicové oblasti nepřidávat druhý analytický vztlak k již vyřešené tlakové reakci.
+- [x] **59.3** Zavést vytlačený objem jako změnu dostupného prostoru. Při vstupu přemístit vodu do dosažitelných buněk, při výstupu vrátit kapacitu. Ponořená překážka zmenší průtočný průřez. Ošetřit přeplnění, uvíznutí u stěny a rychlý průchod hladinou mezi kroky.
+- [x] **59.4** Ověřit pevný kámen v proudu, volný pád koule a tažený trup. U lodě nejprve předepsat rychlost a měřit práci pohonu, poté odpojit tah. Porovnat klid, dvě rychlosti, opačný směr a různé hloubky. Měřit příďovou vlnu, průběh brázdy za zádí, odpor a pohyb druhé plovoucí bedny. Rozlišit vlny od pouhé stopy pěny.
 - [ ] **59.5** Po ověření v jádře přidat adaptér pro Chaos. Synchronizovat fyzikální podkroky, předat polohu a rychlost z jednoho okamžiku a použít impulz pouze na odpovědném tělese. Otestovat uspání, probuzení, změnu vlastníka a odstranění aktéra.
+
+[Měření v59](protokoly/Telesa-v59.md) · [Laboratoř](../Lab/Bodies/README.md). Vedená tělesa používají modální pole. Volná rotace je ověřena samostatně v částicích. Pevnou překážku lze vložit a vyjmout v klidné vodě. Volný trup se šesti stupni volnosti v modálním poli a přemisťování překážky v proudící vodě zůstávají otevřené.
 
 **Převzetí v59.** U hranolu s poloviční hustotou vody má být v klidu ponořena polovina objemu s navrženou chybou do 2 procentních bodů. U plně ponořené koule v uzavřené nádrži odpovídá vzestup hladiny objemu koule dělenému plochou nádrže do 2 %. Zopakovat na dvou rozlišeních. B1–B5 a 60 s bez samovolného rozkmitání. Bez pohybu nevzniká brázda, po obrácení tahu v souměrné scéně se prohodí měrky. Porovnat v58 se zapnutou a vypnutou zpětnou vazbou. Uložit síly, momenty, práci a záznam v `docs/protokoly/Telesa-v59.md`.
 
@@ -189,6 +191,6 @@ Pro větší mapy platí také původní [T01–T22](Implementacni-plan.md#testy
 
 ### První pracovní blok v58
 
-- [ ] Převzít testy `SurfaceExchangeTests` a `SurfaceWaveTests` jako dvě kontrolní sady. Přidat scénu 58.1 s vypnutou vazbou, měrky a časovou řadu energie.
-- [ ] Doplnit 58.2 a porovnat dva stejně velké zásahy v různých buňkách s dosavadním souhrnem. Ověřit odmítnutí duplicitního indexu bez vedlejšího účinku.
-- [ ] Připojit 58.3–58.4, změřit případ 1 ml při obou výškách pádu a teprve poté přidat dávku, odraz a plovák. Při dostupnosti UE vložit UE.1 a UE.2 před další rozšiřování.
+- [x] Převzít testy `SurfaceExchangeTests` a `SurfaceWaveTests` jako dvě kontrolní sady. Přidat scénu 58.1 s vypnutou vazbou, měrky a časovou řadu energie.
+- [x] Doplnit 58.2 a porovnat dva stejně velké zásahy v různých buňkách s dosavadním souhrnem. Ověřit odmítnutí duplicitního indexu bez vedlejšího účinku.
+- [x] Připojit 58.3–58.4, změřit případ 1 ml při obou výškách pádu a teprve poté přidat dávku, odraz a plovák.

@@ -4,6 +4,8 @@
 
 [58 · Dopady](Plan-v58-v64.md#v58) · [59 · Tělesa](Plan-v58-v64.md#v59) · [60 · Windows a výkon](Plan-v58-v64.md#v60) · [61 · Pěna](Plan-v58-v64.md#v61) · [62 · Směsi](Plan-v58-v64.md#v62) · [63 · Teplo](Plan-v58-v64.md#v63) · [64 · Zvuk](Plan-v58-v64.md#v64)
 
+**[Tělesa ve vodě v59](protokoly/Telesa-v59.md)** · Samostatné jádro počítá obousměrnou vazbu vedeného plováku, ponoření koule, práci taženého trupu a vlny při dojezdu. Šest stupňů volnosti má samostatná částicová zkouška. Celkem 189 testů. Další krok je [první sestavení na Windows](Start-UE5-v59.md), potom napojení na Chaos a jednotný odečet hladiny.
+
 **[Dopad vody v58](protokoly/Dopad-v58.md)** · Samostatné jádro propojuje uvolněné částice, hladinu a jednosměrný plovák. Při změnách se ověřuje i seznam 181 testů na Windows a Linuxu. Na novém PC začít [ověřením projektu](Start-UE5-v58.md), v další verzi přidat obousměrnou výměnu impulzu s tělesem.
 
 **[Vlnění hladiny v57](protokoly/Vlny-v57.md)** · Implementován samostatný lineární modul SurfaceWaves pro pravoúhlou nádrž s rovnoměrnou hloubkou. Laboratoř ověřuje osm pokusů mimo Unreal. Další krok je [sestavení Údolí](Start-UE5-v57.md) a potom porovnání dotazu na výšku s vykreslenou hladinou v testovací nádrži UE5. Před napojením dopadů částic rozdělit svislý impulz mezi vlnu a podložku, zachovat objem a nezdvojovat energii. Zpětný vliv plováku, GPU a oceán zůstávají otevřené.

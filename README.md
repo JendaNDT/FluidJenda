@@ -4,7 +4,15 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
-**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · Dopad vody, vlny a plovák už fungují v samostatné laboratoři. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
+**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · V samostatné laboratoři lze měřit i odezvu těles a brázdu. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
+
+## v59 · Tělesa ve vodě
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa-data.zip) · [Výsledky](docs/protokoly/Telesa-v59.md)
+
+Stáhni Telesa.html, otevři ho v aktuálním Edge nebo Chromu a vyber loď. Klikni na Začátek a Přehrát. Po 0,60 s se odpojí tah. Sleduj, jak brázda rozhoupe oranžovou bednu. Pak porovnej pomalejší průjezd nebo se podívej v podélném řezu na pád kamene.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v59/FluidJenda-UE5-v59.zip) · [Návod pro Windows](docs/Start-UE5-v59.md) · [Reprodukce v C++](Lab/Bodies/README.md). Mapa Údolí a samostatná laboratoř jsou oddělené. Napojení těles na Chaos zatím čeká na ověření v UE5.
 
 ## v58 · Dopad vody na hladinu
 

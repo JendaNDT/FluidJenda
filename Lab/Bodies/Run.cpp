@@ -6,9 +6,10 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <string_view>
 namespace {
 using namespace FluidJenda;
-constexpr double dt=1./600;
+
 void check(bool ok,const char* why)
 {
     if (!ok) {std::cerr<<why<<'\n';std::exit(1);}
@@ -93,7 +94,11 @@ void freeMotion(std::ostream& out)
 }
 int main(int argc,char** argv)
 {
-    if (argc!=2) return 1;
+    if (argc<2 || argc>3) return 1;
+    const std::string_view variant=argc==3?argv[2]:"";
+    if (!variant.empty() && variant!="--half" && variant!="--fine") return 1;
+    const int rate=variant=="--half"?1200:600;
+    const double dt=1./rate;
     const std::filesystem::path dir(argv[1]);
     std::filesystem::create_directories(dir);
     std::ofstream rows(dir/"bodies.csv"),fields(dir/"bodies.bin",std::ios::binary),
@@ -116,9 +121,11 @@ int main(int argc,char** argv)
             if (k==4) c.hullX=.74;
             if (k==5 || k==10) c.pool.depth=.075;
         }
+        const int detail=variant=="--fine"?2:1;
+        c.pool.modesX*=detail;c.pool.modesY*=detail;
         SurfaceWaves pulse;
         if (k==8 || k==9) {
-            c.offset=0;c.x=.535;c.y=.305;c.pool.modesX=48;c.pool.modesY=32;
+            c.offset=0;c.x=.535;c.y=.305;c.pool.modesX=48*detail;c.pool.modesY=32*detail;
             check(pulse.Reset(c.pool) && pulse.Impact(.275,.305,.02,.00197835),"v58 pulse");
         }
         c.feedback=k!=7 && k!=8;
@@ -127,8 +134,8 @@ int main(int argc,char** argv)
         const double first=tank.Read().totalJ;
         const double centre=c.sphere?c.pool.depth:tank.Read().z-c.offset;
         double low=tank.Read().z,high=low,bowPeak=0,wakePeak=0,peak=0,error=0;
-        for (int n=0;n<=1200;++n) {
-            if (n && !tank.Step(dt,c.hull && n<=360)) {
+        for (int n=0;n<=2*rate;++n) {
+            if (n && !tank.Step(dt,c.hull && n<=rate*3/5)) {
                 std::cerr<<"scene "<<k<<" refused at "<<n<<'\n';return 1;
             }
             const auto& r=tank.Read();
@@ -142,8 +149,8 @@ int main(int argc,char** argv)
             if (c.feedback) check(error<1.e-9,"energy");
             energy<<k<<','<<r.time<<','<<r.totalJ<<','<<r.viscousJ<<','<<r.contactJ<<','<<r.bedLossJ<<','
                   <<r.driveWork<<','<<r.bedImpulse<<','<<r.workError<<','<<r.impulseError<<'\n';
-            if (k>=6 || n%10) continue;
-            rows<<k<<','<<n/10<<','<<r.time<<','<<c.pool.depth<<','<<r.level-c.pool.depth<<','<<r.displaced*1.e6
+            if (k>=6 || n%(rate/60)) continue;
+            rows<<k<<','<<n/(rate/60)<<','<<r.time<<','<<c.pool.depth<<','<<r.level-c.pool.depth<<','<<r.displaced*1.e6
                 <<','<<r.z-centre<<','<<r.z<<','<<r.v<<','<<r.hullX<<','<<r.hullSpeed<<','<<r.verticalForce
                 <<','<<r.dragX<<','<<bow<<','<<wake<<','<<gauge(tank,c.x,c.y)<<','<<r.waveJ<<','<<r.driveWork
                 <<','<<r.totalJ<<','<<losses<<'\n';
