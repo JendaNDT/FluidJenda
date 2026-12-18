@@ -11,6 +11,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Viscosity.cpp
     ${plugin_source}/FluidJendaCore/Private/Capillarity.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceWaves.cpp
+    ${plugin_source}/FluidJendaCore/Private/BodyTank.cpp
     ${plugin_source}/FluidJendaCore/Private/Impact.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
@@ -316,6 +317,16 @@ if(BUILD_TESTING)
     foreach(suite IN ITEMS Dispersion VolumeEnergy Reflection Interference Decay Guards)
         add_test(NAME FluidJenda.SurfaceWaves.${suite} COMMAND SurfaceWaveTests ${suite})
     endforeach()
+    add_executable(BodyTankTests Tests/Core/BodyTankTests.cpp)
+    target_link_libraries(BodyTankTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Passive Stone Mirror Guards Hull Replay)
+        add_test(NAME FluidJenda.Bodies.${suite} COMMAND BodyTankTests ${suite})
+    endforeach()
+
+    add_executable(BodyTankRun Lab/Bodies/Run.cpp)
+    target_link_libraries(BodyTankRun PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Bodies.Scenarios COMMAND BodyTankRun ${CMAKE_CURRENT_BINARY_DIR}/bodies)
+
     add_executable(ImpactRun Lab/Impact/Run.cpp)
     target_link_libraries(ImpactRun PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Exchange.Scenarios COMMAND ImpactRun ${CMAKE_CURRENT_BINARY_DIR}/impact)

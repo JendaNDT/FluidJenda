@@ -2,6 +2,13 @@ FluidJenda.Approach
 FluidJenda.ApproachAnalysis
 FluidJenda.Arrival.Alignment
 FluidJenda.Arrival.Archive
+FluidJenda.Bodies.Guards
+FluidJenda.Bodies.Hull
+FluidJenda.Bodies.Mirror
+FluidJenda.Bodies.Passive
+FluidJenda.Bodies.Replay
+FluidJenda.Bodies.Scenarios
+FluidJenda.Bodies.Stone
 FluidJenda.Bounds
 FluidJenda.Breach
 FluidJenda.Brook
