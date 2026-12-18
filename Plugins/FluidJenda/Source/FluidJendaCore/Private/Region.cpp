@@ -86,23 +86,65 @@ bool Region::Step(double dt,bool tow)
     if (!(dt>0 && std::isfinite(dt)) || tick==UINT64_MAX || revision==UINT64_MAX ||
         (grid!=nullptr)==tank.has_value() || (tow && !tank)) return false;
     if (tank) {
-        if (waves || drops || !tank->Step(dt,tow)) return false;
+        if (foam || waves || drops || !tank->Step(dt,tow)) return false;
     } else if (drops) return StepDrops(dt);
     else if (waves) {
         if (SurfaceExchange::Classify(*grid,*waves)!=PoolStatus::Coupled ||
             waves->Time()+dt<=waves->Time()) return false;
         for (const auto& cell:grid->cells)
             if (cell.water.qx!=0 || cell.water.qy!=0) return false;
-        if (!waves->Advance(dt)) return false;
+        if (foam) {
+            auto field=*waves;
+            Flow next=*grid;
+            if (!field.Advance(dt)) return false;
+            next.time=field.Time();
+            if (!foam->Advance(next,dt)) return false;
+            waves=std::move(field);
+        } else if (!waves->Advance(dt)) return false;
         grid->time=waves->Time();
     } else {
         const double end=grid->time+dt;
         if (!(end>grid->time && std::isfinite(end))) return false;
         auto trial=std::make_unique<Flow>(*grid);
-        if (!trial->Advance(end)) return false;
+        if (!trial->Advance(end) || (foam && !foam->Advance(*trial,dt))) return false;
         grid.swap(trial);
     }
     ++tick;++revision;
+    return true;
+}
+
+bool Region::StepSpillway(Region& upper,const std::vector<Point3>& sites,double dt)
+{
+    if (!grid || !foam || !drops || !waves || tank || !pending.empty() || !upper.grid ||
+        !upper.id || upper.id==id || map!=upper.map || upper.tank || upper.drops || upper.foam ||
+        upper.waves || (inlet && inlet!=upper.id) || upper.tick!=tick || upper.grid->time!=grid->time ||
+        !nextId || upper.revision==UINT64_MAX || sites.size()>=UINT64_MAX-nextId ||
+        sites.size()>100000 || particleIds.size()>100000-sites.size() ||
+        particleIds.size()!=drops->Particles().size()) return false;
+    auto donor=std::make_unique<Flow>(*upper.grid);
+    const auto oldInlet=inlet;
+    const auto first=nextId;
+    std::optional<ParticleLiquid> original;
+    if (!sites.empty()) {
+        auto launched=*drops;
+        ExchangeReceipt receipt;
+        if (!SurfaceExchange(upper.origin-origin).Take(*donor,launched,sites,receipt)) return false;
+        original=std::move(drops);
+        drops=std::move(launched);
+        for (std::size_t i=0;i<sites.size();++i) particleIds.push_back(nextId++);
+    }
+    inlet=upper.id;
+    if (!StepDrops(dt)) {
+        inlet=oldInlet;
+        if (original) {
+            drops=std::move(original);
+            particleIds.resize(particleIds.size()-sites.size());
+            nextId=first;
+        }
+        return false;
+    }
+    donor->time=grid->time;
+    upper.grid.swap(donor);++upper.tick;++upper.revision;
     return true;
 }
 
@@ -112,9 +154,9 @@ bool Region::StepDrops(double dt)
         drops->Particles().size()!=particleIds.size() || grid->Material()!=drops->Material() ||
         SurfaceExchange::Classify(*grid,*waves)!=PoolStatus::Coupled ||
         std::abs(drops->Time()-grid->time)>1.e-9) return false;
-    for (const auto& cell:grid->cells)
+    if (!inlet) for (const auto& cell:grid->cells)
         if (cell.water.qx!=0 || cell.water.qy!=0) return false;
-    if (drops->Particles().empty() && (pending.empty() || pending.front().dueTick>tick)) {
+    if (!foam && drops->Particles().empty() && (pending.empty() || pending.front().dueTick>tick)) {
         // Empty particle steps only advance the clock and clear diagnostics.
         auto field=*waves;
         if (!(field.Time()+dt>field.Time()) || !field.Advance(dt) || !drops->Step(dt)) return false;
@@ -143,16 +185,39 @@ bool Region::StepDrops(double dt)
         if (!transfer.Column(*grid,a.position,cell,level) ||
             !field.Sample(a.position.x,a.position.y,s)) return false;
         if (a.position.z<=level+s.elevation+fluid.ContactRadius()) {
-            if (a.velocity.x!=0 || a.velocity.y!=0) return false;
+            if (!inlet && (a.velocity.x!=0 || a.velocity.y!=0)) return false;
             hit.push_back(i);
         }
     }
     if (!hit.empty()) {
         auto trial=std::make_unique<Flow>(*grid);
         trial->time=field.Time();
+        std::vector<Point3> velocities;
+        if (foam) for (auto i:hit) velocities.push_back(fluid.Particles()[i].velocity);
         ImpactReport report;
         if (!transfer.LandWaves(*trial,fluid,hit,field,report) ||
             report.status!=PoolStatus::Coupled) return false;
+        if (foam) {
+            std::vector<FoamInput> impulses;
+            for (std::size_t k=0;k<report.events.size();++k) {
+                const auto& e=report.events[k];
+                const auto w=grid->cells[e.cell].water;
+                const Point3 u{w.qx/w.h,w.qy/w.h,0};
+                const double speed=std::sqrt((velocities[k]-u).SquaredLength());
+                double shear=0;
+                for (const int offset:{-1,1,-grid->nx,grid->nx}) {
+                    const int j=int(e.cell)+offset;
+                    if (j<0 || j>=int(grid->cells.size()) ||
+                        (std::abs(offset)==1 && j/grid->nx!=int(e.cell)/grid->nx)) continue;
+                    const auto a=grid->cells[j].water;
+                    shear=std::max(shear,std::hypot(a.qx/a.h-u.x,a.qy/a.h-u.y)/grid->dx);
+                }
+                const double rate=inlet?e.massKg/(grid->Material().DensityKgM3()*dt):0;
+                impulses.push_back({inlet?inlet:ids[e.particle],e.position,
+                    .5*e.massKg*e.approach*e.approach,speed,shear,rate});
+            }
+            if (!foam->Advance(*trial,dt,impulses)) return false;
+        }
         std::vector<ImpactEvent> events;
         for (const auto& e:report.events)
             events.push_back({ids[e.particle],tick+1,report.time,e.position,e.massKg,e.pressureNs});
@@ -164,6 +229,10 @@ bool Region::StepDrops(double dt)
         ids.resize(write);
         lastEvents.swap(events);
         grid.swap(trial);
+    } else if (foam) {
+        Flow next=*grid;
+        next.time=field.Time();
+        if (!foam->Advance(next,dt)) return false;
     }
     grid->time=field.Time();
     drops=std::move(fluid);waves=std::move(field);

@@ -6,6 +6,8 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/KnownLevel.cpp
     ${plugin_source}/FluidJendaCore/Private/Observations.cpp
     ${plugin_source}/FluidJendaCore/Private/WaterView.cpp
+    ${plugin_source}/FluidJendaCore/Private/Aeration.cpp
+    ${plugin_source}/FluidJendaCore/Private/Whitewater.cpp
     ${plugin_source}/FluidJendaCore/Private/Region.cpp
     ${plugin_source}/FluidJendaCore/Private/RegionCodec.cpp
     ${plugin_source}/FluidJendaCore/Private/Drainage.cpp
@@ -263,6 +265,14 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
+    add_executable(SpillwayLab EXCLUDE_FROM_ALL Lab/Spillway/Run.cpp)
+    target_link_libraries(SpillwayLab PRIVATE FluidJendaCore)
+    add_executable(AerationTests Tests/Core/AerationTests.cpp)
+    target_include_directories(AerationTests PRIVATE Lab/Spillway)
+    target_link_libraries(AerationTests PRIVATE FluidJendaCore)
+    foreach(suite Quiet Transport Decay Bubble Barrier Trigger Detail Rollback Replay Presentation Resolution)
+        add_test(NAME FluidJenda.Aeration.${suite} COMMAND AerationTests ${suite})
+    endforeach()
     add_executable(RegionTests Tests/Core/RegionTests.cpp)
     target_include_directories(RegionTests PRIVATE Lab/Operations)
     target_link_libraries(RegionTests PRIVATE FluidJendaValley)

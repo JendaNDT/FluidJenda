@@ -208,10 +208,10 @@ class RegionCodec {
         }
         template<class T> void visit(T& s,U32 expected) {
             U32 header=magic,format=version;
-            U32 flags=(s.grid?1:0)|(s.waves?2:0)|(s.drops?4:0)|(s.tank?8:0);
+            U32 flags=(s.grid?1:0)|(s.waves?2:0)|(s.drops?4:0)|(s.tank?8:0)|(s.foam?16:0);
             io(header,format,s.map,flags);
             if (!ok || header!=magic || format!=version || s.map!=expected ||
-                !(flags==1 || flags==3 || flags==7 || flags==8)) {ok=false;return;}
+                !(flags==1 || flags==3 || flags==7 || flags==8 || flags==17 || flags==19 || flags==23)) {ok=false;return;}
             block(1,[&](){
                 io(s.id,s.layer,s.revision,s.tick,s.nextId,s.randomState);point(s.origin);
                 auto& d=s.detail;
@@ -236,6 +236,24 @@ class RegionCodec {
                 body(*s.tank);
             });
             block(6,[&](){ledger(s);});
+            if (flags&16) block(7,[&](){
+                if constexpr(load) s.foam.emplace();
+                auto& a=*s.foam;
+                auto& c=a.cfg;
+                io(s.inlet,a.nx,a.ny,a.dx,a.material,a.time,c.halfLife,c.start,c.stop,
+                   c.areaPerJ,c.rise,c.maxDepth);
+                validate(!s.inlet || (s.drops && s.id!=s.inlet));
+                auto& b=a.balance;
+                io(b.generated,b.returned,b.decayed,b.dried,b.saturated,b.vented,b.discarded);
+                list(a.patches,s.grid->cells.size(),57,[&](auto& p){
+                    io(p.area,p.active,p.source,p.since,p.duration);point(p.position);
+                });
+                list(a.bubbles,65536,48,[&](auto& q){
+                    point(q.position);io(q.radius,q.rise,q.air);
+                });
+                validate(ok && a.Compatible(*s.grid));
+            });
+            else validate(!s.inlet);
         }
     };
 public:

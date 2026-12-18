@@ -1,5 +1,6 @@
 #pragma once
 #include "FluidJenda/WaterView.h"
+#include "FluidJenda/Aeration.h"
 #include <memory>
 #include <optional>
 
@@ -38,6 +39,8 @@ public:
     std::optional<SurfaceWaves> waves;
     std::optional<ParticleLiquid> drops;
     std::optional<BodyTank> tank;
+    std::optional<Aeration> foam;
+    std::uint32_t inlet=0; // the upstream region for a prescribed stream
     std::vector<std::uint64_t> particleIds; // same order as drops
     std::vector<PendingDrop> pending;
     std::vector<ImpactEvent> lastEvents; // last committed batch, not a replay queue
@@ -53,6 +56,9 @@ public:
     bool Step(double dt,bool tow=false);
     // Closed, flat receiving pool. No external forcing. Commits once per tick.
     bool StepDrops(double dt);
+    // Prescribed reservoir velocity, flat receiving pool. The emitter supplies
+    // sampling sites in the receiving frame. Both regions commit together.
+    bool StepSpillway(Region& upper,const std::vector<Point3>& sites,double dt);
     bool SetDistance(double metres,bool physics=false);
     // Absolute heights at cell centres. Render density is independent of physics.
     bool SurfaceFrame(int nearX,int nearY,std::vector<double>& heights) const;
