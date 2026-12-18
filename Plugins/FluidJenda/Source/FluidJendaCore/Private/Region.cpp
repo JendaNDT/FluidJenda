@@ -113,10 +113,26 @@ bool Region::Step(double dt,bool tow)
     return true;
 }
 
+bool Region::RestoreSpillway(Region& upper,const Bytes& poolState,const Bytes& upperState,
+                              std::uint32_t expectedMap)
+{
+    Region lower,donor;
+    if (&upper==this || !lower.Restore(poolState,expectedMap) || !donor.Restore(upperState,expectedMap) ||
+        !lower.grid || !lower.drops || !lower.foam || !lower.waves || !lower.pending.empty() ||
+        !donor.grid || donor.drops || donor.waves || donor.foam || !donor.id ||
+        lower.inlet!=donor.id || lower.tick!=donor.tick || lower.grid->time!=donor.grid->time ||
+        lower.grid->Material()!=donor.grid->Material()) return false;
+    *this=std::move(lower);
+    upper=std::move(donor);
+    return true;
+}
+
 bool Region::StepSpillway(Region& upper,const std::vector<Point3>& sites,double dt)
 {
     if (!grid || !foam || !drops || !waves || tank || !pending.empty() || !upper.grid ||
-        !upper.id || upper.id==id || map!=upper.map || upper.tank || upper.drops || upper.foam ||
+        !upper.id || upper.id==id || map!=upper.map || upper.grid->Material()!=grid->Material() ||
+        upper.grid->openEast || !upper.grid->sources.empty() || !upper.grid->westFlux.empty() ||
+        !upper.grid->westGhost.empty() || !upper.grid->sectionFlux.empty() || upper.tank || upper.drops || upper.foam ||
         upper.waves || (inlet && inlet!=upper.id) || upper.tick!=tick || upper.grid->time!=grid->time ||
         !nextId || upper.revision==UINT64_MAX || sites.size()>=UINT64_MAX-nextId ||
         sites.size()>100000 || particleIds.size()>100000-sites.size() ||

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <iterator>
 #include <string>
 
 namespace {
@@ -16,6 +17,26 @@ void snapshot(const Region& r,const Path& file)
     std::ofstream out(file,std::ios::binary);
     out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
     check(out.flush().good(),"write");
+}
+Region::Bytes load(const Path& path)
+{
+    check(std::filesystem::file_size(path)<96*1024*1024,"size");
+    std::ifstream input(path,std::ios::binary);
+    return Region::Bytes(std::istreambuf_iterator<char>(input),{});
+}
+void resume(const Path& root,int index,int factor,int rate)
+{
+    const auto folder=root/std::to_string(index);
+    Rig rig(factor,rate);
+    const auto pool=load(folder/"pool.fjrg"),top=load(folder/"upper.fjrg");
+    check(rig.pool.RestoreSpillway(rig.top,pool,top,6101) &&
+          rig.pool.tick==std::uint64_t(rate*4/5) && rig.pool.Save()==pool && rig.top.Save()==top,
+          "import");
+    while (rig.pool.tick<std::uint64_t(rate*4)) rig.step();
+    check(rig.pool.drops->Particles().empty() && rig.pool.foam->Bubbles().empty() &&
+          rig.pool.foam->Area()>0 && std::abs(rig.pool.Volume()-.08109)<1.e-11,"import balance");
+    std::cout<<"import "<<index<<" area_cm2 "<<rig.pool.foam->Area()*1.e4<<" returned_ml "
+             <<(rig.pool.Volume()-.081)*1.e6<<'\n';
 }
 void run(const Path& dir,int index,int factor,int rate,std::ofstream& stats)
 {
@@ -85,6 +106,10 @@ void run(const Path& dir,int index,int factor,int rate,std::ofstream& stats)
 }
 int main(int argc,char** argv)
 {
+    if (argc==3 && std::string(argv[1])=="--check") {
+        resume(argv[2],0,1,1200);resume(argv[2],1,2,1200);resume(argv[2],2,1,2400);
+        return 0;
+    }
     if (argc!=2) return 1;
     Path root=argv[1];
     std::filesystem::create_directories(root);

@@ -58,6 +58,8 @@ public:
     bool StepDrops(double dt);
     // Prescribed reservoir velocity, flat receiving pool. The emitter supplies
     // sampling sites in the receiving frame. Both regions commit together.
+    bool RestoreSpillway(Region& upper,const Bytes& poolState,const Bytes& upperState,
+                         std::uint32_t expectedMap);
     bool StepSpillway(Region& upper,const std::vector<Point3>& sites,double dt);
     bool SetDistance(double metres,bool physics=false);
     // Absolute heights at cell centres. Render density is independent of physics.

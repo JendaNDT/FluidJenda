@@ -6,6 +6,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "FluidJenda/Observations.h"
 #include "FluidJenda/Region.h"
+#include "FluidJenda/Whitewater.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
@@ -114,9 +115,15 @@ struct FFluidJendaWaveProbe final : FFluidJendaSource
             !FMath::IsNearlyEqual(Before.SurfaceZCm,712.075,1.e-7) ||
             !FMath::IsNearlyEqual(Before.WaveSpeedZCmPerSecond,1.5,1.e-7) ||
             !FMath::IsNearlyEqual(Water.SampleWater(Gauge,0,0,0).SurfaceZCm,712.,1.e-7)) return false;
+        Area.foam.emplace();
+        if (!Area.foam->Reset(*Area.grid) || !Area.foam->Seed(*Area.grid, 0, .00045) ||
+            !Area.foam->AddAir(*Area.grid, {{.015,.015,.05},.001,.1,1.e-6})) return false;
         const auto Saved = Area.Save();
         if (Saved.empty() || !Area.Step(.01) || !Area.Restore(Saved,Area.map)) return false;
         const auto After = Water.SampleWaterDetailed(Gauge,0,0,0,EFluidJendaSurface::WithWaves);
+        const auto Frame = FluidJenda::Whitewater{}.Read(Area, 1);
+        if (Frame.air.size()!=1 || Frame.cells.size()!=600 ||
+            !FMath::IsNearlyEqual(Frame.cells[0].coverage, .5, 1.e-7)) return false;
         return Before.SurfaceZCm==After.SurfaceZCm && Before.Revision==After.Revision;
     }
 };

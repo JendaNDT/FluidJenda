@@ -121,7 +121,10 @@ void replay()
     const auto pool=s.pool.Save(),top=s.top.Save();
     check(!s.pool.particleIds.empty() && s.pool.foam->Area()>0 && !s.pool.foam->Bubbles().empty(),"mixed");
     Rig b;
-    check(b.pool.Restore(pool,6101) && b.top.Restore(top,6101) && b.pool.Save()==pool,"round trip");
+    const auto empty=b.pool.Save(),donor=b.top.Save();
+    check(!b.pool.RestoreSpillway(b.top,pool,donor,6101) &&
+          b.pool.Save()==empty && b.top.Save()==donor,"mixed clocks");
+    check(b.pool.RestoreSpillway(b.top,pool,top,6101) && b.pool.Save()==pool,"round trip");
     for (int i=0;i<3000;++i) {s.step();b.step();}
     check(s.pool.Save()==b.pool.Save() && s.top.Save()==b.top.Save(),"resume");
     check(s.pool.drops->Particles().empty() && s.pool.foam->Bubbles().empty(),"landed");

@@ -56,6 +56,7 @@ jobs:
             build/preflight/operations/*.csv
             build/preflight/operations/*.fjrg
             build/preflight/profile/profile.csv
+            build/preflight/spillway/
 
   compare:
     name: Compare Windows and Linux recordings
@@ -70,11 +71,13 @@ jobs:
         with:
           pattern: core-*
           path: logs
-      - name: Load all six Windows saves in the Linux solver
+      - name: Load Windows saves in the Linux solver
         run: |
           cmake -S . -B import -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build import --target RegionReplay --parallel 2
+          cmake --build import --target RegionReplay SpillwayLab --parallel 2
           ./import/RegionReplay --check logs/core-windows-2022/operations
+          ./import/SpillwayLab --check logs/core-windows-2022/spillway
+          python3 Lab/Spillway/compare.py logs/core-windows-2022/spillway logs/core-ubuntu-24.04/spillway
       - name: Check gauges, trajectories and impact order
         run: |
           python3 Lab/Operations/compare.py logs/core-windows-2022/operations logs/core-ubuntu-24.04/operations | tee comparison.json
