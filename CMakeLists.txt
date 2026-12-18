@@ -8,6 +8,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Drainage.cpp
     ${plugin_source}/FluidJendaCore/Private/Flow.cpp
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
+    ${plugin_source}/FluidJendaCore/Private/Viscosity.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
@@ -307,6 +308,17 @@ endif()
 add_executable(CarryRuns EXCLUDE_FROM_ALL Lab/Hybrid/Run.cpp)
 target_link_libraries(CarryRuns PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
+    add_executable(ViscosityRun Lab/Viscosity/Run.cpp)
+    target_link_libraries(ViscosityRun PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Viscosity.Scenarios COMMAND ViscosityRun
+             "${CMAKE_CURRENT_BINARY_DIR}/viscosity")
+
+    add_executable(ViscosityTests Tests/Core/ViscosityTests.cpp)
+    target_link_libraries(ViscosityTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Shear Wall Conservation Vessel Rejection)
+        add_test(NAME FluidJenda.Viscosity.${suite} COMMAND ViscosityTests ${suite})
+    endforeach()
+
     add_executable(MaterialTests Tests/Core/MaterialTests.cpp)
     target_link_libraries(MaterialTests PRIVATE FluidJendaCore)
     foreach(suite IN ITEMS Properties Exchange Immersion Contents Impulse)

@@ -13,11 +13,41 @@ bool OpenVessel::Set(VesselGeometry g, Point3 origin, double radians, Rim edge, 
         !std::isfinite(origin.SquaredLength()) || !std::isfinite(radians)) return false;
     shape=g;
     centre=origin;
+    SetMotion(origin,{},0);
     rim=edge;
     exterior=outside;
     c=std::cos(radians);
     s=std::sin(radians);
     return true;
+}
+ViscousWall OpenVessel::ShearAt(Point3 p,double) const
+{
+    const auto q=Local(p);
+    const double a=.5*shape.width,b=a+shape.wall;
+    Point3 normal;
+    double gap;
+    if (Contains(p)) {
+        const double x=a-std::abs(q.x),y=a-std::abs(q.y);
+        gap=shape.depth+q.z;
+        normal={0,0,1};
+        if (x<gap) {gap=x;normal={1,0,0};}
+        if (y<gap) {gap=y;normal={0,1,0};}
+    } else {
+        // Exterior of the box and the two nearest rim segments. Above
+        // the opening the closest point cannot lie in the empty plane.
+        Point3 surface{std::clamp(q.x,-b,b),std::clamp(q.y,-b,b),
+                       std::clamp(q.z,-shape.Height(),0.)};
+        if (q.z>=0 && std::abs(q.x)<a && std::abs(q.y)<a) {
+            if (std::abs(q.x)>std::abs(q.y)) surface.x=std::copysign(a,q.x);
+            else surface.y=std::copysign(a,q.y);
+        }
+        const auto delta=q-surface;
+        gap=std::sqrt(delta.SquaredLength());
+        if (gap<1.e-12) return {};
+        normal=delta*(1./gap);
+    }
+    const auto r=p-pivot;
+    return {Rotate(normal),linear+Point3{omega*r.z,0,-omega*r.x},gap};
 }
 Point3 OpenVessel::Local(Point3 p) const
 {

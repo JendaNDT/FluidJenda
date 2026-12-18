@@ -35,6 +35,7 @@ public:
     Point3 Local(Point3 world) const;
     bool Contains(Point3 world) const;
     bool Project(Point3& world,double radius) const override;
+    ViscousWall ShearAt(Point3 p,double spacing) const override;
     WallSample SupportAt(Point3 world,double spacing) const override;
 private:
     Point3 InverseInertia(Point3 momentum) const;

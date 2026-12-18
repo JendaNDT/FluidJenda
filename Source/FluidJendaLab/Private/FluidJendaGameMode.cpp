@@ -48,6 +48,10 @@ struct FFluidJendaSession final : FFluidJendaSource
         Asset->Preset = EFluidJendaPreset::Oil;
         FluidJenda::FluidMaterial Oil;
         if (!Asset->TryResolve(Oil) || Oil!=FluidJenda::FluidMaterial::Oil()) return false;
+        Asset->bPhysicalViscosity = true;
+        FluidJenda::ParticleSettings Settings;
+        if (!Asset->ConfigureParticles(Settings) || Settings.material!=Oil ||
+            !Settings.physicalViscosity) return false;
         Asset->Preset = EFluidJendaPreset::Custom;
         Asset->CustomDensityKgM3 = 0.;
         if (Asset->TryResolve(Oil) || Oil!=FluidJenda::FluidMaterial::Oil()) return false;

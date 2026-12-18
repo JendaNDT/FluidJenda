@@ -48,6 +48,7 @@ bool HingedVessel::Advance(ParticleLiquid& water,double dt,double angle,bool rel
     if (!trial.Set(shape,opening(hinge,angle),angle,hinge.edge)) return false;
     HingeReading next;
     next.angle=angle;
+    trial.SetMotion(hinge.pivot,{},(angle-state.angle)/dt);
     next.released=released;
     const auto gravity=water.Gravity();
     const double arm=hinge.belowRim-depth;

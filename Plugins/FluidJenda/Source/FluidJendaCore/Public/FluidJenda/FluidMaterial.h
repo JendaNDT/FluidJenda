@@ -5,7 +5,7 @@
 namespace FluidJenda {
 
 // One homogeneous, incompressible phase per domain. The default preserves
-// the original water calibration. Viscosity is reference data only.
+// the original water calibration. Dynamic viscosity is in Pa s.
 class FluidMaterial {
 public:
     constexpr FluidMaterial() = default;
@@ -38,7 +38,6 @@ public:
     }
     constexpr bool operator!=(FluidMaterial b) const { return !(*this==b); }
 
-    static constexpr bool SimulatesViscosity = false;
 private:
     constexpr FluidMaterial(std::int32_t id,double density,double viscosity)
         : key(id),rho(density),mu(viscosity) {}

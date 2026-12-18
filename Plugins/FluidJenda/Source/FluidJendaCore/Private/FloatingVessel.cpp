@@ -75,6 +75,7 @@ bool FloatingVessel::Step(ParticleLiquid& water,double dt,bool reserveLayer)
         if (reserveLayer && p.z<lo.z+water.Spacing()-1.e-10) return false;
         if (p.x<lo.x || p.z<lo.z || p.x>hi.x || p.z>hi.z) return false;
     }
+    trial.SetMotion(next.centre,{0,0,next.velocity},next.speed);
     if (!water.Step(dt,&trial)) return false;
     const double impulse=water.BoundaryImpulse().z;
     const double torque=water.BoundaryAngularImpulse(next.centre).y;

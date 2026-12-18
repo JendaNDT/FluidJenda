@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v54 · Viskozita vody, oleje a medu
+
+[Stáhnout offline přehrávač](https://github.com/JendaNDT/FluidJenda/releases/download/v54/Viskozita.html) · [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v54/FluidJenda-UE5-v54.zip) · [První spuštění](docs/Start-UE5-v54.md) · [Výsledky a omezení](docs/protokoly/Viskozita-v54.md) · [Vydání v54](https://github.com/JendaNDT/FluidJenda/releases/tag/v54)
+
+Částicový model nově umí počítat viskozitu a přenos hybnosti u pohyblivých stěn. V přehrávači vyber přelévání, výtok, svah nebo zastavení a přepínej viskozitu ve stejném okamžiku. V každém pokusu je 400 ml jedné kapaliny. Výtok zůstává citlivý na rozlišení. Prošlo všech 165 samostatných testů. Scéna Údolí v Unrealu dál používá původní vodní mřížku.
+
 ## v53 · Voda, olej a med
 
 [Porovnat vztlak bez instalace](https://github.com/JendaNDT/FluidJenda/releases/download/v53/Materialy.html) · [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v53/FluidJenda-UE5-v53.zip) · [První spuštění](docs/Start-UE5-v53.md) · [Fyzika a rozhraní](docs/protokoly/Materialy-v53.md) · [Vydání v53](https://github.com/JendaNDT/FluidJenda/releases/tag/v53)

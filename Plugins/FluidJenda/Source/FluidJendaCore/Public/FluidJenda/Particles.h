@@ -43,6 +43,8 @@ struct ParticleSettings {
     // The closed domain box retains its own clearance of 0.48 spacings.
     double contactRadius=.48;
     FluidMaterial material{};
+    // Newtonian shear diffusion. Replaces XSPH when enabled, including at mu=0.
+    bool physicalViscosity=false;
 };
 
 // Analytic contribution of immobile (during this solve) material to a
@@ -52,9 +54,18 @@ struct WallSample {
     Point3 push;
 };
 
+// Nearest solid face for tangential momentum exchange. SI units.
+// Supply a unit normal and rigid velocity evaluated at the sample. A zero normal
+// means free slip. The domain box itself is free slip.
+struct ViscousWall {
+    Point3 normal{},velocity{};
+    double distance=0;
+};
+
 // Optional additional contact constraint, applied inside a closed box.
 // Project a centre onto the admissible region. Return false on failure.
 struct ParticleBoundary {
+    virtual ViscousWall ShearAt(Point3, double) const { return {}; }
     virtual WallSample SupportAt(Point3, double) const { return {}; }
     virtual ~ParticleBoundary() = default;
     virtual bool Project(Point3& centre, double radius) const = 0;
@@ -88,7 +99,7 @@ public:
     bool Step(double dt, const ParticleBoundary* boundary=nullptr);
     const std::vector<LiquidParticle>& Particles() const { return state; }
     // Impulse on the optional boundary, in N s, for the last accepted step.
-    // Includes pressure and contact projection, excluding the domain box.
+    // Includes pressure, viscous shear and contact projection, excluding the domain box.
     Point3 BoundaryImpulse() const { return impulse; }
     // Part of BoundaryImpulse from boundary density support. The remainder
     // is the reaction from projecting particle centres out of solid material.
@@ -129,5 +140,8 @@ private:
     Point3 impulse,angularImpulse,densityImpulse;
     double upward=0, upwardDensity=0;
     std::vector<Point3> wallPush;
+    std::vector<ViscousWall> shear;
+    bool Diffuse(double dt,const ParticleBoundary* wall,Point3& reaction,
+                 Point3& moment,double& positive);
 };
 }

@@ -19,6 +19,12 @@ public:
     enum class Exterior { Kernel, Contact, HalfKernel };
     bool Set(VesselGeometry vessel, Point3 rimCentre, double radians, Rim edge=Rim::Sphere,
              Exterior outside=Exterior::Kernel);
+    // After Set, prescribe the rigid velocity field for tangential shear.
+    // The reference point travels at velocity and the pitch rate is rad/s.
+    void SetMotion(Point3 reference,Point3 velocity,double pitchRate) {
+        pivot=reference;linear=velocity;omega=pitchRate;
+    }
+    ViscousWall ShearAt(Point3 p,double spacing) const override;
     Point3 Local(Point3 p) const;
     Point3 World(Point3 q) const;
     bool Contains(Point3 p) const;
@@ -36,7 +42,8 @@ private:
     Rim rim=Rim::Sphere;
     Exterior exterior=Exterior::Kernel;
     VesselGeometry shape;
-    Point3 centre;
+    Point3 centre,pivot,linear;
+    double omega=0;
     double c=1,s=0;
 };
 }

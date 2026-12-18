@@ -34,7 +34,7 @@ void properties()
     near(oil.HydrostaticPressurePa(1.),8829.);
     near(honey.HydrostaticPressurePa(1.),13930.2);
     near(water.KinematicViscosityM2s(),1.e-6);
-    require(!FluidMaterial::SimulatesViscosity,"reference data only");
+    require(!ParticleSettings{}.physicalViscosity,"legacy configuration");
     FluidMaterial custom;
     require(FluidMaterial::TryCustom(4,1200.,.6,custom),"custom");
     near(custom.KinematicViscosityM2s(),.0005);

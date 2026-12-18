@@ -87,6 +87,13 @@ bool FreeVessel::Project(Point3& p,double r) const
     if ((q-prior).SquaredLength()>0) p=World(q);
     return true;
 }
+ViscousWall FreeVessel::ShearAt(Point3 p,double d) const
+{
+    auto wall=local.ShearAt(Local(p),d);
+    wall.normal=state.rotation.Rotate(wall.normal);
+    wall.velocity=state.velocity+cross3(state.omega,p-state.centre);
+    return wall;
+}
 WallSample FreeVessel::SupportAt(Point3 p,double d) const
 {
     auto w=local.SupportAt(Local(p),d);

@@ -13,6 +13,13 @@ bool UFluidJendaMaterial::TryResolve(FluidJenda::FluidMaterial& Out) const
     }
 }
 
+bool UFluidJendaMaterial::ConfigureParticles(FluidJenda::ParticleSettings& Settings) const
+{
+    if (!TryResolve(Settings.material)) return false;
+    Settings.physicalViscosity = bPhysicalViscosity;
+    return true;
+}
+
 bool UFluidJendaMaterial::GetFluidProperties(int32& MaterialId, double& DensityKgM3,
                                            double& ReferenceViscosityPaS, bool& SimulatesViscosity) const
 {
@@ -21,6 +28,6 @@ bool UFluidJendaMaterial::GetFluidProperties(int32& MaterialId, double& DensityK
     MaterialId = Valid ? Fluid.Id() : 0;
     DensityKgM3 = Valid ? Fluid.DensityKgM3() : 0.;
     ReferenceViscosityPaS = Valid ? Fluid.DynamicViscosityPaS() : 0.;
-    SimulatesViscosity = Valid && Fluid.SimulatesViscosity;
+    SimulatesViscosity = Valid && bPhysicalViscosity && ReferenceViscosityPaS>0.;
     return Valid;
 }

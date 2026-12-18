@@ -1,5 +1,10 @@
 # FluidJenda · První spuštění
 
+## v54 · Viskozita na PC
+
+- **Bez UE a Visual Studia** stáhni [Viskozita.html](https://github.com/JendaNDT/FluidJenda/releases/download/v54/Viskozita.html) a otevři v Edge nebo Chromu. Přehrávač začíná uprostřed přelévání. Klikni na **Na začátek** a **Přehrát**. Kdykoli přepni viskozitu nebo vyber jiný pokus. [Naměřené hodnoty](docs/protokoly/Viskozita-v54.md)
+- **Po instalaci UE5 a Visual Studia** rozbal [projekt v54](https://github.com/JendaNDT/FluidJenda/releases/download/v54/FluidJenda-UE5-v54.zip). Podle [návodu pro Windows](docs/Start-UE5-v54.md) spusť automatickou zkoušku a Údolí. Čtyři pokusy s kapalinami jsou samostatná měření mimo Unreal.
+
 ## v53 · Co otevřít na PC
 
 - **Bez UE a Visual Studia** stáhni [Materialy.html](https://github.com/JendaNDT/FluidJenda/releases/download/v53/Materialy.html). Otevři v Edge nebo Chromu, stiskni Přehrát nebo klikni do grafu. Tři nádrže ukazují vliv hustoty na stejnou nádobu. [Popis a omezení](docs/protokoly/Materialy-v53.md)

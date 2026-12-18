@@ -283,7 +283,9 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
     }
     // Symmetric XSPH using the last pressure neighbourhood. A pair exchanges
     // equal and opposite momentum even near a free surface.
-    if (cfg.smoothing>0) {
+    if (cfg.physicalViscosity) {
+        if (!Diffuse(dt,boundary,reaction,moment,positive)) return false;
+    } else if (cfg.smoothing>0) {
         // Preserve the decay of a unit relaxation mode under substepping.
         // Changes to pair weights and pressure still depend on the step.
         const double ratio=cfg.smoothingHz*dt;
