@@ -680,3 +680,13 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Excursion/series.py" --audit)
     endif()
 endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(NAME FluidJenda.Speed.Windows
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Speed/test_speed.py"
+                $<TARGET_FILE:GapProbe> $<TARGET_FILE:ExcursionProbe>)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs/protokoly/tempo/traces.csv.gz")
+        add_test(NAME FluidJenda.Speed.Archive
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Lab/Speed/series.py" --audit)
+    endif()
+endif()

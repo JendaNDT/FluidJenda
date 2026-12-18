@@ -33,8 +33,8 @@ windows = (100,1000,5000)  # end times in ms after return
 near = gravity.near
 
 
-def verify(rows,u,quick=False):
-    leg,n,origin = (2,6,50.) if quick else (turn,end,47.5)
+def verify(rows,u,quick=False,*,leg_frames=turn):
+    leg,n,origin = (2,6,50.) if quick else (leg_frames,2*leg_frames+300,47.5)
     if len(rows)!=n:
         raise ValueError('Incomplete trajectory')
     for frame,row in enumerate(rows,1):

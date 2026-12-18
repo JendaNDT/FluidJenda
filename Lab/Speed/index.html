@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidJenda 52 · Rychlost pohybu bloku</title>
+<style>
+:root{color-scheme:dark;--bg:#061821;--ink:#f2f8fb;--dim:#b3cbd6;--panel:#0b2533;--line:#22485b;--green:#73eaca}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.35 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;margin:0}
+main{width:min(1240px,96%);margin:0 auto;padding:20px 0}
+header,.flex,.controls,.transport,.key,footer{display:flex;align-items:center;gap:10px}
+header,.flex,footer{justify-content:space-between}
+header{margin-bottom:16px}
+.id{font:bold 12px monospace;letter-spacing:2px;color:var(--green)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,2.4vw,36px);letter-spacing:-.03em;line-height:1.28;margin:3px 0}
+h2{font-size:19px}
+p,legend,footer,summary,.note{color:var(--dim)}
+fieldset{padding:0;border:0;margin:0;display:flex;gap:5px}
+legend{font-size:13px;margin:0 0 6px}
+button{color:var(--ink);cursor:pointer;background:#123548;border:1px solid #30576a;border-radius:8px;font:inherit;font-weight:600;min-height:36px;padding:7px 15px}
+button:hover{border-color:var(--green)}
+button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}
+button[aria-pressed=true]{color:var(--bg);background:var(--green);border-color:var(--green)}
+article,section{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:16px 21px}
+#stamp{color:var(--green);font:600 16px monospace}
+.readings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+.key{color:var(--tone);background:#071d29;border-radius:9px;padding:8px 14px;font-weight:600;font-size:17px}
+.key svg{width:37px;overflow:visible}
+.key strong{margin-left:auto;font-size:21px}
+canvas{display:block;width:100%;height:clamp(230px,31vh,340px);cursor:crosshair;touch-action:none}
+.transport{margin-top:5px}
+#play{min-width:100px}
+input[type=range]{accent-color:var(--green);flex:1;cursor:pointer;min-width:80px}
+#step{min-width:72px;text-align:right}
+section{margin:13px 0}
+section .controls{gap:6px}
+section button{font-size:14px}
+table{width:100%;border-spacing:0;margin:8px 0}
+th,td{text-align:right;font-weight:500;white-space:nowrap;padding:6px 12px}
+th:first-child{text-align:left}
+thead{color:var(--dim);font-size:14px}
+tbody tr{background:#102f40}
+tbody tr.selected{background:#123d40}
+tbody th{font-weight:bold;color:var(--tone)}
+tbody :is(td,th){border-bottom:2px solid var(--panel)}
+tbody th{border-radius:7px 0 0 7px}
+tbody td:last-child{border-radius:0 7px 7px 0}
+footer,details,.note{font-size:14px}
+summary{cursor:pointer}
+details{margin-top:9px;max-width:96ch}
+details p{margin:8px 0}
+#caption{display:none}
+@media(max-height:870px),(max-width:1150px){
+ main{padding:11px 0} header{margin-bottom:10px}
+ section,article{padding:10px 15px} section{margin:9px 0}
+ .readings{margin:8px 0 3px}.key{padding:5px 12px}.key strong{font-size:19px}
+ button{min-height:32px;padding:5px 11px}th,td{padding:4px 10px}
+ footer,.note{font-size:13px}table{margin:5px 0}
+}
+@media(max-width:980px){
+ header,.flex,.controls,footer{flex-wrap:wrap}.readings{grid-template-columns:1fr}
+ section{overflow:auto}
+}
+.film main{width:88%;max-width:none;padding-top:26px}
+.film .transport,.film footer,.film details{display:none}
+.film #caption{display:block;text-align:center;color:var(--ink);font-size:23px;margin-top:14px}
+.film h1{font-size:42px}
+.film h2,.film .key strong{font-size:26px}
+.film .id{font-size:16px}
+.film,.film legend,.film .note,.film thead,.film button,.film #stamp,.film .key{font-size:20px}
+.film canvas{height:325px}
+.film article,.film section{padding:18px 26px}
+.key{font-size:15px;gap:7px}.key strong{font-size:18px}.key small{font-size:13px;font-weight:400}
+.key i{width:24px;border-top:3px solid currentColor}.key:first-child i{border-top-style:dashed}.key:last-child i{border-top-style:dotted}
+#mode{font-size:14px;padding:4px 11px;min-height:30px}
+#stamp{text-align:right;min-width:120px}
+.film .key small,.film #mode{font-size:19px}
+.film .key strong{font-size:24px}
+@media(max-width:1150px){
+ .key{font-size:14px;gap:5px;padding:6px}.key strong{font-size:16px}
+ .key small{font-size:12px}.key i{width:16px}button{padding:5px 8px}
+ .controls{gap:7px}legend{font-size:12px}h1{font-size:24px}
+}
+@media(max-height:760px){canvas{height:196px}}
+</style>
+<main>
+<header>
+<div><div class="id">FLUIDJENDA &nbsp; / &nbsp; 52 &nbsp; &nbsp; VZTLAK</div>
+<h1>Rychlost pohybu bloku</h1>
+<p>Výchylka 2,5 mm · 5 s v původní poloze</p></div>
+<div class="controls">
+<fieldset><legend>Původní příjezd</legend><button data-d="down">Shora</button><button data-d="up">Zdola</button></fieldset>
+<fieldset><legend>Odstup částic</legend><button data-r="48">4,8 mm</button><button data-r="38">3,8 mm</button></fieldset>
+<fieldset><legend>Jedna cesta v s</legend><button data-a="150">0,15</button><button data-a="300">0,30</button><button data-a="600">0,60</button></fieldset>
+</div>
+</header>
+<article>
+<div class="flex"><div class="controls"><button data-q="0">Síla (N)</button><button data-q="1">Tlak (Pa)</button></div><span class="note" id="ref"></span><button id="mode" aria-pressed="false">Jen po návratu</button><span id="stamp"></span></div>
+<div class="readings">
+<div class="key" style="--tone:#ffc16e"><i></i>Nejdřív nahoru <small></small><strong></strong></div>
+<div class="key" style="--tone:#73eaca"><i></i>Bez pohybu <small></small><strong></strong></div>
+<div class="key" style="--tone:#93bcff"><i></i>Nejdřív dolů <small></small><strong></strong></div>
+</div>
+<canvas aria-label="Síla pro dva opačné pohyby a nehybnou kontrolu. Čas lze volit posuvníkem."></canvas>
+<div class="transport">
+<button id="play">Přehrát</button><button id="start">Začátek</button>
+<input aria-label="Snímek" type="range" min="1" max="318" step="1" value="318">
+<span id="step"></span>
+</div>
+</article>
+<section>
+<div class="flex"><h2><span id="metric"></span></h2>
+<div class="controls"><button data-w="100">0–0,1 s</button><button data-w="1000">0,9–1 s</button><button data-w="5000">4,9–5 s</button></div></div>
+<table>
+<thead><tr><th>Jedna cesta</th><th>Bez pohybu</th><th>Nejdřív nahoru</th><th>Změna ↑</th><th>Nejdřív dolů</th><th>Změna ↓</th><th>Rozdíl pohybů</th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="note">Změna je rozdíl proti nehybné kontrole. Poslední sloupec ukazuje velikost rozdílu mezi opačnými pohyby.</p>
+</section>
+<footer><span>Mezerník přehraje 2× pomaleji &nbsp; · &nbsp; ← → krok &nbsp; · &nbsp; 1 2 3 doba · T tlak &nbsp; · &nbsp; ↑ ↓ příjezd &nbsp; · &nbsp; R odstup &nbsp; · &nbsp; Z detail</span><span>CPU mimo Unreal Engine</span></footer>
+<p id="caption"></p>
+<details><summary>Jak číst měření</summary>
+<p>Příjezd označuje dřívější cestu bloku do výchozí polohy. Každý graf porovnává tři kopie téhož stavu vody. V oranžové se blok nejprve zvedne, v modré klesne. Zelená kontrola se nehýbe. Původní rychlosti vody zachováváme ve všech kopiích.</p>
+<p>Hodnoty v mm nad grafem ukazují okamžitou polohu vůči začátku. Svislá síla vody je průměr za uplynulou 1/60 s. Tlak počítáme ze síly na spodní stěnu dělené celou plochou 0,0225 m². Jde o průměr přes plochu. Kladné hodnoty míří vzhůru. Bílá čára značí teoretický vztlak v klidné vodě. Při pohybu zahrnuje měřená síla i dynamické účinky.</p>
+<p>V plném grafu začíná čas prvním pohybem. V detailu je nulou okamžik návratu a měřítko se přizpůsobí průběhům. Časová okna tabulky jsou vždy od návratu. Kliknutím na okno zvýrazníš příslušných šest snímků.</p>
+</details>
+</main>
+<script>
+const data=__DATA__,el=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const fmt=(x,n=3)=>x.toFixed(n).replace('.',',').replace('-','−');
+const signed=x=>(x>=.0005?'+':'')+fmt(Math.abs(x)<.0005?0:x);
+const levels=[150,300,600],colors=['#ffc16e','#73eaca','#93bcff'],dash=[[8,4],[],[3,4]];
+let r=38,d='down',a=150,q=0,w=5000,k=318,zoom=true,timer=null;
+const chart=el('canvas'),slider=el('input');
+const back=()=>a*.12,end=()=>back()+300,first=()=>zoom?back()+1:1;
+const unit=()=>q?' Pa':' N';
+const key=(u,t)=>d+'-'+r+'-'+u+'-'+t;
+const curves=()=>[2500,0,-2500].map(u=>data.sets[key(u,a)].map(row=>row[q]));
+const mean=(u,t)=>data.windows[key(u,t)+'-'+w][q];
+function geometry(){
+ const film=document.body.classList.contains('film');
+ return {left:film?68:46,right:chart.clientWidth-18,top:15,bottom:chart.clientHeight-(film?46:34),film}
+}
+function draw(){
+ const ctx=chart.getContext('2d'),width=chart.clientWidth,height=chart.clientHeight,ratio=devicePixelRatio;
+ chart.width=Math.round(width*ratio);chart.height=Math.round(height*ratio);ctx.scale(ratio,ratio);
+ const {left,right,top,bottom,film}=geometry(),sets=curves(),start=first()-1;
+ const values=sets.flatMap(s=>s.slice(start));if(!q)values.push(data.reference);
+ const min=Math.min(...values),max=Math.max(...values);
+ const inc=[.1,.2,.5,1,2,4,5,10,20,50,100,200,500,1000].find(v=>v*5>=max-min);
+ const low=Math.floor((min-.05*inc)/inc)*inc,high=Math.ceil((max+.05*inc)/inc)*inc;
+ const X=t=>left+(right-left)*(t-start)/(end()-start),Y=f=>bottom-(bottom-top)*(f-low)/(high-low);
+ function line(x1,y1,x2,y2,tone,style=[]){
+  ctx.strokeStyle=tone;ctx.setLineDash(style);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()
+ }
+ ctx.font=(film?'19':'13')+'px Segoe UI, Arial, sans-serif';ctx.textBaseline='middle';
+ if(!zoom){ctx.fillStyle='#25414f';ctx.fillRect(left,top,X(back())-left,bottom-top)}
+ const stop=back()+w*.06;
+ ctx.fillStyle='#205152';ctx.fillRect(X(stop-6),top,X(stop)-X(stop-6),bottom-top);
+ ctx.fillStyle='#bad0d9';
+ for(let i=0;i<=Math.round((high-low)/inc);i++){
+  const v=low+i*inc,y=Y(v);line(left,y,right,y,'#2b4a5b');
+  ctx.textAlign='right';ctx.fillText(fmt(v,inc<1?1:0),left-9,y)
+ }
+ for(const t of (zoom?[0,1,2,3,4,5]:[0,back()/60,2,3,4,end()/60])){
+  const x=X(start+t*60);line(x,top,x,bottom,t===back()/60?'#98acb8':'#315363');
+  ctx.textAlign=t>=5?'right':'center';ctx.fillText(String(t).replace('.',',')+' s',x,bottom+(film?26:19))
+ }
+ if(!q)line(left,Y(data.reference),right,Y(data.reference),'#ebf3f8',[9,5]);
+ const x=X(k);line(x,top,x,bottom,'#d7eaf3');
+ for(const j of [1,0,2]){
+  ctx.strokeStyle=colors[j];ctx.lineWidth=film?3.5:2.4;ctx.lineJoin='round';
+  ctx.setLineDash(dash[j]);ctx.beginPath();
+  for(let i=start;i<end();i++)ctx.lineTo(X(i+1),Y(sets[j][i]));
+  ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=colors[j];
+  ctx.beginPath();ctx.arc(x,Y(sets[j][k-1]),film?7:5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#061821';ctx.lineWidth=1.5;ctx.stroke()
+ }
+}
+function step(n){
+ k=Math.min(end(),Math.max(first(),n));slider.value=k;
+ el('#stamp').textContent=fmt((k-first()+1)/60)+' s';
+ el('#step').textContent=k+' / '+end();
+ const sets=curves();
+ all('.key strong').forEach((b,j)=>b.textContent=fmt(sets[j][k-1],q?2:3)+unit());
+ all('.key small').forEach((b,j)=>b.textContent=signed((1-j)*data.offsets[a][k-1])+' mm');
+ draw()
+}
+function render(){
+ for(const [key,value] of Object.entries({r,d,w,a,q}))
+  all('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(value))));
+ el('#mode').setAttribute('aria-pressed',String(zoom));
+ slider.max=end();slider.min=first();
+ el('#metric').textContent=q?'Tlak pod blokem po návratu (Pa)':'Síla po návratu (N)';
+ el('#ref').textContent=(q?'Průměr na spodní stěně':'Klidový vztlak '+fmt(data.reference)+' N')+' · čas od '+(zoom?'návratu':'začátku');
+ el('tbody').innerHTML=levels.map(u=>{
+  const c=mean(0,u),x=mean(2500,u),y=mean(-2500,u);
+  return '<tr class="'+(a===u?'selected':'')+'"><th style="color:#f2f8fb">'+fmt(u/1000,2)+' s</th>'+
+   [fmt(c),fmt(x),signed(x-c),fmt(y),signed(y-c),fmt(Math.abs(x-y))].map(s=>'<td>'+s+'</td>').join('')+'</tr>'
+ }).join('');
+ step(k)
+}
+function stop(){clearInterval(timer);timer=null;el('#play').textContent='Přehrát'}
+function choose(radius,route,duration,ms,detail,tick){stop();r=radius;d=route;a=duration;w=ms;zoom=detail;k=tick;render()}
+function play(){
+ if(timer){stop();return}
+ if(k===end())step(first());
+ el('#play').textContent='Pauza';
+ timer=setInterval(()=>{step(k+1);if(k===end())stop()},1000/30)
+}
+el('#play').onclick=play;el('#start').onclick=()=>{stop();step(first())};
+el('#mode').onclick=()=>choose(r,d,a,w,!zoom,k);
+slider.oninput=()=>{stop();step(+slider.value)};
+all('[data-q]').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
+all('button[data-r],button[data-d],button[data-w],button[data-a]').forEach(b=>{
+ const v=b.dataset;b.onclick=()=>choose(+(v.r??r),v.d??d,+(v.a??a),+(v.w??w),zoom,v.w?back()+v.w*.06:v.a?+v.a*.12+k-back():k)
+});
+function point(e){
+ const {left,right}=geometry(),start=first()-1;stop();
+ step(start+Math.round((e.clientX-chart.getBoundingClientRect().left-left)*(end()-start)/(right-left)))
+}
+chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);point(e)};
+chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))point(e)};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const key=e.key;
+ if(key===' ' && e.target.tagName!=='SUMMARY')play();
+ else if(key==='ArrowLeft'||key==='ArrowRight'){stop();step(k+(key==='ArrowRight'?1:-1))}
+ else if(key==='ArrowUp'||key==='ArrowDown')choose(r,key==='ArrowUp'?'down':'up',a,w,zoom,k);
+ else if(key==='Home'||key==='End'){stop();step(key==='Home'?first():end())}
+ else if(key.toLowerCase()==='r')choose(r===38?48:38,d,a,w,zoom,k);
+ else if(key.toLowerCase()==='z')el('#mode').click();
+ else if(key.toLowerCase()==='t'){q=1-q;render()}
+ else if(['1','2','3'].includes(key))all('[data-a]')[+key-1].click();
+ else return;
+ e.preventDefault()
+});
+window.addEventListener('resize',draw);render()
+</script>
+</html>

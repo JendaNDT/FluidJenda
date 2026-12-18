@@ -1,5 +1,10 @@
 # FluidJenda · První spuštění
 
+## v52 · Co otevřít na PC
+
+- **Bez Unrealu** stáhni [Tempo.html](https://github.com/JendaNDT/FluidJenda/releases/download/v52/Tempo.html) a otevři ho dvojklikem v Edge nebo Chromu. **T** přepne sílu a tlak na spodní stěnu. **1**, **2**, **3** změní dobu jedné cesty. **Z** přepne celý pohyb a detail po návratu. [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v52/Tempo.mp4) · [Závěr měření](docs/protokoly/Tempo-v52.md)
+- **Na počítači s UE5 a Visual Studiem** rozbal [zdrojový projekt](https://github.com/JendaNDT/FluidJenda/releases/download/v52/FluidJenda-UE5-v52.zip) a postupuj podle [návodu k prvnímu spuštění](docs/Start-UE5-v52.md). Úvodní scéna v enginu je Údolí. Měření bloku běží samostatně mimo engine.
+
 ## Vychýlení a návrat bloku na PC
 
 1. Stáhni [Vychyleni.html](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.html) a otevři ho dvojklikem v Edge nebo Chromu. Přehrávač funguje offline bez Unreal Enginu a Visual Studia. K dispozici je i [video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.mp4) a [graf](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.jpg).

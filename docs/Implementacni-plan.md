@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Závěr zkoušek vztlaku v52](protokoly/Tempo-v52.md)** · Sérii měření pevně vedeného bloku uzavíráme. Čtyřikrát pomalejší pohyb zvýšil rozdíl mezi opačnými pohyby po návratu z 0,565 na 1,326 N. Zůstává 50 % příspěvku stěn laboratorního bloku a regresní sada 36 průběhů. Přesnost při neutrálním vztlaku zůstává otevřená. Další milník je [první spuštění Údolí v UE5 na Windows](Start-UE5-v52.md) s kontrolou sestavení, automatického testu a obnovy stavu.
+
 **[Vychýlení a návrat bloku v51](protokoly/Vychyleni-v51.md)** · E05 porovnává šest pohybů a nehybnou kontrolu ze čtyř stavů vody. Při 2,5 mm zůstává mezi opačnými pohyby po pěti sekundách průměrný rozdíl 0,565 N. Spodní stěna přispívá 0,523 N. V dalším pokusu zachovat výchylku 2,5 mm a porovnat dobu jedné cesty 0,15, 0,30 a 0,60 s. Pro každou dobu použít nehybnou kontrolu ve stejném čase a znovu rozložit síly po pěti sekundách držení.
 
 **[Vliv přípravy vody na vztlak v50](protokoly/Priprava-v50.md)** · E05 porovnává dvanáct běhů se stálým příspěvkem od naplnění. Při 60 % kleslo kolísání z 3,880 na 0,003 N, ale rozdíl příjezdů činil 3,931 N. Při odstupu 3,8 mm bylo přesnější nastavení 50 %, při 4,8 mm vyšlo lépe 60 %. Výchozí hodnotu 50 % ponecháváme. V dalším pokusu ze shodných kopií stavu vychýlit blok o 0,5, 1 a 2,5 mm na obě strany, vrátit ho a síly porovnat s nehybnou kontrolou při stejném čase držení.

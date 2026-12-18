@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v52 · Závěr zkoušek vztlaku
+
+[Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v52/FluidJenda-UE5-v52.zip) · [První spuštění](docs/Start-UE5-v52.md) · [Přehrávač bez UE](https://github.com/JendaNDT/FluidJenda/releases/download/v52/Tempo.html) · [Výsledky](docs/protokoly/Tempo-v52.md) · [Vydání v52](https://github.com/JendaNDT/FluidJenda/releases/tag/v52)
+
+Při čtyřikrát pomalejším pohybu ponořeného bloku stoupl průměrný rozdíl sil po návratu z 0,565 na 1,326 N. Sérii kalibrací uzavíráme s dosavadním nastavením. Přesný neutrální vztlak zůstává omezením prototypu. Další milník je první sestavení a spuštění Údolí v UE5 na Windows.
+
 ## v51 · Vychýlení a návrat bloku
 
 [Přehrávač pro Windows](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.html) · [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v51/Vychyleni.mp4) · [Výsledky a omezení](docs/protokoly/Vychyleni-v51.md) · [Vydání v51](https://github.com/JendaNDT/FluidJenda/releases/tag/v51)
