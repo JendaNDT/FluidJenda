@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Laboratoř kapalin v56](protokoly/Makro-v56.md)** · Ověřen převod 507 snímků z částic do Blenderu, připraveny referenční záběry a porovnání kaustiky. U nezávislého FLIP se mění objem sítě už před výtokem. Před kalibrací ověřit klidovou nádobu a oddělit objem částic od rekonstrukce. Prioritou zůstává [sestavení Údolí v UE5](Start-UE5-v55.md).
+
 **[Kapky v55](protokoly/Kapky-v55.md)** · Povrchové napětí spojuje blízké kapky a přilnavost mění jejich stopu na vodorovné podložce. Prošlo 170 testů mimo Unreal. Nejbližší krok je [ověřit sestavení Údolí a přenos parametrů v UE5](Start-UE5-v55.md). U kapek potom sjednotit tlumení v čase, ověřit ustálení a kalibrovat kontaktní úhel na změřeném profilu.
 
 **[Viskozita v54](protokoly/Viskozita-v54.md)** · Volitelný výpočet v částicích používá μ/ρ a přenáší tečnou hybnost na pohyblivé stěny. Ověřeno 165 testy mimo Unreal. Výtok otvorem vyžaduje kontrolu rozlišení a porovnání s fyzickým měřením. První prioritou je [sestavení Údolí v UE5](Start-UE5-v54.md) a kontrola předání materiálu z assetu. Potom změřit čas částicového kroku ve scéně s nádobou.

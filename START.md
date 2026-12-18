@@ -1,5 +1,11 @@
 # FluidJenda · První spuštění
 
+## v56 · Laboratoř kapalin
+
+- **Bez Blenderu a UE** si stáhni [Makro.html](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Makro.html) a otevři v aktuálním Edge nebo Chromu. Přehrávač pracuje offline.
+- **S Blenderem 4.3.2** otevři [Kapky](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Kapky.blend), [Přelévání](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Prelevani.blend) nebo [Optiku](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Optika.blend). [Návod, měření a omezení](docs/protokoly/Makro-v56.md)
+- **Po instalaci UE5** platí [postup z v55](docs/Start-UE5-v55.md). Změny v56 jsou v laboratoři mimo editor.
+
 ## v55 · Kapky na PC
 
 - **Bez UE a Visual Studia** stáhni [Kapky.html](https://github.com/JendaNDT/FluidJenda/releases/download/v55/Kapky.html) a otevři v Edge nebo Chromu. Přepni podložku, porovnej běh se zapnutým a vypnutým napětím nebo přehraj spojení kapek. V záložce Ideální kapka můžeš měnit objem, úhel i napětí. [Výsledky pokusů](docs/protokoly/Kapky-v55.md)

@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v56 · Laboratoř kapalin v Blenderu
+
+[Stáhnout přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Makro.html) · [Scény, videa a data](https://github.com/JendaNDT/FluidJenda/releases/tag/v56) · [Výsledky](docs/protokoly/Makro-v56.md)
+
+Blender Cycles vykresluje pohyb částic z FluidJendy. Porovnej smáčivost tří povrchů, spojení dvou kapek a přelévání vody, oleje a medu. Posuvníkem v části Optika můžeš porovnat světlo pod kapkami. Nezávislá zkouška Blender FLIP neprošla kontrolou objemu sítě.
+
 ## v55 · Kapky a povrchové napětí
 
 [Stáhnout přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v55/Kapky.html) · [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v55/FluidJenda-UE5-v55.zip) · [První spuštění](docs/Start-UE5-v55.md) · [Výsledky](docs/protokoly/Kapky-v55.md) · [Vydání v55](https://github.com/JendaNDT/FluidJenda/releases/tag/v55)

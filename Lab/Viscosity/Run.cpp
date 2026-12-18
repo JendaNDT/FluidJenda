@@ -64,7 +64,7 @@ struct Rig final : ParticleBoundary {
 struct Result {
     double value=0,ms=0;
 };
-bool run(Scene scene,FluidMaterial f,bool enabled,std::ostream& out,std::ostream* points,Result& result,int scale=1)
+bool run(Scene scene,FluidMaterial f,bool enabled,std::ostream& out,std::ostream* points,Result& result,int scale=1,bool xyz=false)
 {
     const double d=.01/scale,ml=1./(scale*scale*scale);
     const int count=400*scale*scale*scale;
@@ -114,7 +114,11 @@ bool run(Scene scene,FluidMaterial f,bool enabled,std::ostream& out,std::ostream
             x+=p.x/count;vx+=particle.velocity.x/count;
             energy+=particle.velocity.SquaredLength()*initial/(2*count);
             if (points) {
-                for (double u:{p.x,p.z}) {
+                // The offline viewer uses XZ. Blender also needs the true depth.
+                const double axes[]={p.x,p.y,p.z};
+                for (int axis=0;axis<3;++axis) {
+                    if (axis==1 && !xyz) continue;
+                    const double u=axes[axis];
                     const auto n=static_cast<int>(std::lround(10000*u))+2000;
                     points->put(static_cast<char>(n&255));
                     points->put(static_cast<char>(n>>8));
@@ -135,9 +139,10 @@ bool run(Scene scene,FluidMaterial f,bool enabled,std::ostream& out,std::ostream
 int main(int argc,char** argv)
 {
     const bool fine=argc==3 && std::string(argv[2])=="fine";
-    if (argc!=2 && !fine) return 2;
+    const bool xyz=argc==3 && std::string(argv[2])=="xyz";
+    if (argc!=2 && !fine && !xyz) return 2;
     const std::string prefix=argv[1];
-    std::ofstream out(prefix+".csv"),points(prefix+".bin",std::ios::binary);
+    std::ofstream out(prefix+".csv"),points(prefix+(xyz?".xyz.bin":".bin"),std::ios::binary);
     out<<"scene,id,viscosity,time_s,angle_deg,source_ml,transit_ml,received_ml,travel_m,vx_m_s,energy_J,mass_kg\n"<<std::setprecision(12);
     for (auto scene:{Drain,Ramp,Pouring,Stop}) {
         if (fine && scene!=Drain) continue;
@@ -146,7 +151,7 @@ int main(int argc,char** argv)
             for (const bool enabled:{false,true}) {
                 if (fine && !enabled) continue;
                 Result result;
-                if (!run(scene,f,enabled,out,fine?nullptr:&points,result,fine?2:1)) return 1;
+                if (!run(scene,f,enabled,out,fine?nullptr:&points,result,fine?2:1,xyz)) return 1;
                 if (enabled) end[f.Id()-1]=result.value;
                 if (!enabled && scene==Stop && std::abs(result.value-.4)>1.e-7) return 3;
                 std::cout<<names[scene]<<' '<<f.Id()<<' '<<enabled<<' '<<result.value<<' '<<result.ms<<std::endl;
