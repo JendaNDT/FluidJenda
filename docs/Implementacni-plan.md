@@ -4,6 +4,8 @@
 
 [58 · Dopady](Plan-v58-v64.md#v58) · [59 · Tělesa](Plan-v58-v64.md#v59) · [60 · Windows a výkon](Plan-v58-v64.md#v60) · [61 · Pěna](Plan-v58-v64.md#v61) · [62 · Směsi](Plan-v58-v64.md#v62) · [63 · Teplo](Plan-v58-v64.md#v63) · [64 · Zvuk](Plan-v58-v64.md#v64)
 
+**[Přepad v61](protokoly/Prepad-v61.md)** · 208 testů samostatného jádra. Přenos vody přes hranu, unášení pěny, výstup vzduchu a obnova celé dvojice oblastí. Na novém PC [ověřit UE5](Start-UE5-v61.md), připravit materiál a Niagara System. Bez enginu následuje [práce s více kapalinami](Plan-v58-v64.md#v62).
+
 **[Obnova a výkon v60](protokoly/Provoz-v60.md)** · 197 testů samostatného jádra na Windows a Linuxu. Jednotný odečet hladiny a tři okamžiky obnovy vln a těles po dobu 60 s. [Měření CPU](../Lab/Operations/README.md) zahrnuje i přípravu výšek. Další krok je [ověřit UE5 na Windows](Start-UE5-v60.md) včetně Blueprintů a měření grafiky.
 
 **[Tělesa ve vodě v59](protokoly/Telesa-v59.md)** · Samostatné jádro počítá obousměrnou vazbu vedeného plováku, ponoření koule, práci taženého trupu a vlny při dojezdu. Šest stupňů volnosti má samostatná částicová zkouška. Celkem 189 testů. Další krok je [první sestavení na Windows](Start-UE5-v59.md), potom napojení na Chaos a jednotný odečet hladiny.

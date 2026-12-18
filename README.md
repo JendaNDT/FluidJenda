@@ -6,6 +6,14 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · V samostatné laboratoři lze měřit i odezvu těles a brázdu. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
 
+## v61 · Přepad do tůně
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v61/Prepad-data.zip) · [Výsledky](docs/protokoly/Prepad-v61.md)
+
+Stáhni Prepad.html a otevři ho v aktuálním Edge nebo Chromu. Při čase 1 s přepni mezi 10 a 5 mm. Boční řez ukazuje rozpad proudu a stoupající bubliny. Shora uvidíš, kam proud odnáší pěnu. Přes hranu přeteče 90 ml vody. Tříšť můžeš vypnout bez změny bilance.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v61/FluidJenda-UE5-v61.zip) · [Návod pro Windows](docs/Start-UE5-v61.md) · [Reprodukce v C++](Lab/Spillway/README.md). Přepad je samostatný laboratorní pokus. Materiál a efekt Niagara vyžadují dokončení v editoru.
+
 ## v60 · Obnova simulace a výkon
 
 **[Stáhnout report pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v60/Provoz.html)** · [Data a uložené stavy](https://github.com/JendaNDT/FluidJenda/releases/download/v60/Provoz-data.zip) · [Výsledky](docs/protokoly/Provoz-v60.md)

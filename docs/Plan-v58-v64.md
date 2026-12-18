@@ -1,6 +1,6 @@
 # FluidJenda · Implementační plán v58 až v64
 
-**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md) a [obnova a výkon v60](protokoly/Provoz-v60.md) mají výsledky ze samostatného jádra.** Přednost má [první sestavení UE5](Start-UE5-v60.md). Bez enginu může pokračovat [pěna a provzdušnění](#v61). Cílem zůstává jeden přenositelný plugin pro různé hry.
+**[Dopad v58](protokoly/Dopad-v58.md), [tělesa v59](protokoly/Telesa-v59.md), [obnova a výkon v60](protokoly/Provoz-v60.md) a [přepad v61](protokoly/Prepad-v61.md) mají výsledky ze samostatného jádra.** Přednost má [první sestavení UE5](Start-UE5-v61.md). Bez enginu může pokračovat [práce s více kapalinami](#v62). Cílem zůstává jeden přenositelný plugin pro různé hry.
 
 Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v58 až v64 označují navržené verze. E01 až E13 zůstávají etapami celého projektu. Otevřená políčka jsou plánovaná práce. Návrhy názvů nových typů, rozměrů pokusů a mezí níže slouží jako výchozí zadání. Změnu meze zdůvodnit v protokolu a uvést výsledek podle obou mezí.
 
@@ -16,7 +16,7 @@ Tento dokument rozpracovává [hlavní plán](Implementacni-plan.md). Čísla v5
 | [v63](#v63) | Přenos tepla, led, tání, odpařování, pára a kondenzace | Hmotnosti složek v62, přenosy a ukládání v60. E07 a E10 | Střední |
 | [v64](#v64) | Zvuk podle dopadu, průtoku, povrchu a ponoření posluchače | Události od v58, dotazy v60, volitelné zdroje v61–63. E05 | Střední |
 
-**Co dělat hned.** Zopakovat měření v58 a v59 v UE5, připravit adaptér 59.5. Bez enginu zahájit 61.1. Navázat na dotazy a identifikaci událostí v60. Pěna a směsi se po v60 mohou vyvíjet nezávisle. Zvukovou stopu událostí lze ověřovat už od v58.
+**Co dělat hned.** Zopakovat měření v58 a v59 v UE5, připravit adaptér 59.5. Bez enginu zahájit 62.1. Navázat na dotazy a identifikaci událostí v60. Zvukovou stopu událostí lze ověřovat už od v58.
 
 **Jakmile je k dispozici PC s UE5, má přednost [první sestavení](#ue).** Každou část evidovat samostatně jako ověřenou v jádře, v editoru a v zabalené hře. Dokud některé ověření chybí, uvést to u vydání.
 
@@ -122,11 +122,15 @@ Pro větší mapy platí také původní [T01–T22](Implementacni-plan.md#testy
 
 **Výsledek.** Hráč sleduje souvislý proud přes hranu, jeho rozpad na kapky, dopad do tůně, vystupující bubliny a pěnu odnášenou proudem.
 
-- [ ] **61.1** Odvodit intenzitu vzniku pěny z energie dopadu, relativní rychlosti, místního smyku a přepadu. Zachytit zdroj, polohu, čas a dobu trvání. Oddělit práh vzniku a zániku. Při klidu a pouhém pohybu kamery nový zdroj nevznikne.
-- [ ] **61.2** Vést množství pěny na ploše, přenášet je proudem v propojené mokré vrstvě. Omezit pokrytí na 0–1 a evidovat nasycení. Po vypnutí zdroje tlumit exponenciálně s nastavitelným poločasem podle kapaliny. Vyřešit zánik u vyschlé buňky a zachování při změně rozlišení.
-- [ ] **61.3** Pod přepadem vytvářet vzorky unášeného vzduchu s velikostí, hloubkou a rychlostí výstupu vůči proudu. Při dosažení hladiny převést část do povrchové pěny. Z místní koncentrace odvodit zesvětlení a zákal. První verze sleduje vizuální provzdušnění. Změnu hustoty směsi voda–vzduch zapnout až s ověřeným objemovým modelem.
-- [ ] **61.4** Pro skutečný výtok převést odepsaný objem do lokálních částic. Rozpad proudu měřit podle souvislosti částic a rozlišení, využít povrchové napětí a viskozitu. Vrátit vodu přes v58. Drobné optické kapičky pod rozlišením generovat bez hmotnosti a bez dalšího impulzu.
-- [ ] **61.5** V Blenderu porovnat boční řez a pohled shora. V UE napojit materiál, Niagara a souhrnný limit počtu efektů na schválené události. Při přetížení nejprve omezit kosmetické částice. Uložit fyzikální dávky na cestě i pole pěny, krátké vizuální stopy lze po načtení znovu vytvořit.
+- [x] **61.1** Odvodit intenzitu vzniku pěny z energie dopadu, relativní rychlosti, místního smyku a přepadu. Zachytit zdroj, polohu, čas a dobu trvání. Oddělit práh vzniku a zániku. Při klidu a pouhém pohybu kamery nový zdroj nevznikne.
+- [x] **61.2** Vést množství pěny na ploše, přenášet je proudem v propojené mokré vrstvě. Omezit pokrytí na 0–1 a evidovat nasycení. Po vypnutí zdroje tlumit exponenciálně s nastavitelným poločasem podle kapaliny. Vyřešit zánik u vyschlé buňky a zachování při změně rozlišení.
+- [x] **61.3** Pod přepadem vytvářet vzorky unášeného vzduchu s velikostí, hloubkou a rychlostí výstupu vůči proudu. Při dosažení hladiny převést část do povrchové pěny. Z místní koncentrace odvodit zesvětlení a zákal. První verze sleduje vizuální provzdušnění. Změnu hustoty směsi voda–vzduch zapnout až s ověřeným objemovým modelem.
+- [x] **61.4** Pro skutečný výtok převést odepsaný objem do lokálních částic. Rozpad proudu měřit podle souvislosti částic a rozlišení, využít povrchové napětí a viskozitu. Vrátit vodu přes v58. Drobné optické kapičky pod rozlišením generovat bez hmotnosti a bez dalšího impulzu.
+- [x] **61.5** V Blenderu porovnat boční řez a pohled shora. Připravit adaptér UE pro materiál a Niagaru a souhrnný limit efektů pro potvrzené události. Při přetížení nejprve omezit kosmetické částice. Uložit fyzikální dávky na cestě i pole pěny, krátké vizuální stopy lze po načtení znovu vytvořit.
+
+- [ ] **61.6 · UE5** Sestavit [komponentu](Start-UE5-v61.md), vytvořit materiál a Niagara System, nasadit je na mapu nádrže a ověřit vzhled, limity, úklid a výkon při hraní i v zabalené hře.
+
+[Výsledky v61](protokoly/Prepad-v61.md) · [Laboratoř](../Lab/Spillway/README.md). Průtok této zkoušky je předepsaný. Optický model vzduchu zatím nemění hustotu kapaliny.
 
 **Převzetí v61.** V klidné nádrži 60 s bez nových efektů. V proudu 0,2 m/s posun těžiště pěny za 5 s o 1 m s tolerancí jedné buňky bez odrazu. Po dvou poločasech bez zdroje zbývá 25 % původní pěny s tolerancí 1 procentního bodu. V klidné vodě při předepsaném výstupu 0,1 m/s z hloubky 0,3 m dorazí bublina za 3 s s odchylkou jednoho kroku. Porovnat dvě rozlišení přepadu, návrat vody a výsledek s vypnutou grafikou podle T14 a B1. Uložit do `docs/protokoly/Prepad-v61.md`.
 
