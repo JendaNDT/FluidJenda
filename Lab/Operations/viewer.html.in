@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidJenda · Obnova a výkon</title>
+<style>
+:root{color-scheme:dark;--base:#07161e;--panel:#0d2430;--stroke:#21414e;--fg:#f0f8fc;--soft:#a4bfca;--mint:#78e5ce;--gold:#ffbf78;--blue:#85c1ef}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--fg);font:16px/1.48 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1160px,94%);margin:3vh auto}header,nav,.line,.controls,.switch,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}header{padding-bottom:18px;border-bottom:1px solid var(--stroke)}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.15;margin:6px 0;font-weight:600;letter-spacing:-.7px}h2{font-size:19px;font-weight:600;margin:0}
+.brand,.tag{font-weight:600;letter-spacing:2px;color:var(--mint);font-size:13px}.tag{letter-spacing:1px}
+.small,small,.muted{color:var(--soft)}small,.small{font-size:14px}b{color:var(--mint)}.gold{color:var(--gold)}
+button,select{background:#102e3a;color:inherit;padding:9px 16px;border:1px solid #305360;border-radius:8px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:var(--mint)}button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+button[aria-pressed=true],#play{background:var(--mint);color:#082630;font-weight:600;border-color:transparent}
+.switch{margin:20px 0}article{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(295px,1fr);gap:18px}
+.panel,aside{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:20px}
+.legend{font-size:14px;color:var(--soft);gap:20px;margin-top:12px}.legend i{display:inline-block;width:25px;border-top:3px solid var(--mint);vertical-align:middle;margin-right:6px}
+.legend i.dash{border-top:2px dashed var(--gold)}.legend i.save{border-top:2px dotted var(--blue)}
+canvas{display:block;width:100%;height:265px;cursor:crosshair;margin:10px 0}
+aside .line{padding:9px 0;border-bottom:1px solid var(--stroke);gap:2px}aside .line:last-child{border:0}
+aside strong{font-size:25px;font-weight:600}.big{font-size:32px;color:var(--mint);letter-spacing:-.8px}
+.controls{margin:18px 0}#play{width:125px}input[type=range]{flex:1;min-width:120px;accent-color:var(--mint)}output{min-width:87px;text-align:right;font-size:19px}
+.note{margin:13px 0;color:var(--soft);font-size:15px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.metrics div{background:var(--panel);border-radius:10px;padding:12px 18px}.metrics strong{display:block;font-size:25px;font-weight:600}
+table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:8px 14px;border-bottom:1px solid var(--stroke)}th{font-size:14px;font-weight:500;color:var(--soft)}
+td:first-child,th:first-child{text-align:left}td:first-child{width:36%}td:nth-child(2){color:var(--mint)}td:nth-child(5){color:var(--gold)}
+.bar{display:block;width:100%;height:3px;background:#1f4250;margin-top:6px}.bar i{display:block;height:100%;background:var(--mint)}
+#zoom{font-size:14px}#run{margin-left:auto}.badge{display:inline-block;border:1px solid #367068;color:var(--mint);font-size:14px;padding:5px 10px;border-radius:20px}
+#perf .panel{overflow:auto}footer{margin-top:20px;color:var(--soft);font-size:13px}p{margin:8px 0}
+@media(max-width:900px){article{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.panel,aside{padding:14px}#run{margin-left:0}button,select{padding:8px 11px}}
+</style>
+<main>
+<header>
+<div><div class="brand">FLUIDJENDA　/　60　　 LABORATOŘ VODY</div><h1 id="title">Pokračování po načtení</h1></div>
+<nav><button aria-pressed="true">Obnova stavu</button><button aria-pressed="false">Výkon CPU</button></nav>
+</header>
+<section id="restore">
+<div class="switch" id="cases"><button>Před dopadem</button><button>Šíření vlny</button><button>U stěny</button><span class="badge" id="match"></span></div>
+<article>
+<div class="panel">
+<div class="line"><select aria-label="Měřená veličina" id="signal">
+<option>Výška hladiny u měrky</option><option>Vlna u levé stěny</option><option>Svislá rychlost vlny</option><option>Výška středu bedny</option><option>Poloha lodi v ose x</option><option>Energie vln</option>
+</select><button id="zoom">Celých 60 s</button></div>
+<div class="legend"><span><i></i>Souvislý běh</span><span><i class="dash"></i>Po načtení</span><span><i class="save"></i>Uložení</span></div>
+<canvas id="graph" aria-label="Časový průběh měření"></canvas>
+<div class="line"><small id="valueA"></small><small class="gold" id="valueB"></small></div>
+</div>
+<aside>
+<div class="tag">SROVNÁNÍ PO 60 SEKUNDÁCH</div>
+<p class="big" id="result"></p>
+<div class="line"><span>Čas uložení</span><strong id="moment"></strong></div>
+<div class="line"><span>Rozdíl hladiny</span><b id="gauge"></b></div>
+<div class="line"><span>Rozdíl polohy těles</span><b id="body"></b></div>
+<div class="line"><span>Rozdíl rychlosti</span><b id="velocity"></b></div>
+<div class="line"><span>Rozdíl objemu</span><b id="volume"></b></div>
+<div class="line"><span>Poslední dopad</span><b id="impact"></b></div>
+<small>U měrek a těles uvádíme největší odchylku za celé sledované období.</small>
+</aside>
+</article>
+<div class="controls"><button id="play">Přehrát</button><button id="back">K uložení</button><input id="seek" min="0" max="120" type="range" aria-label="Čas"><output></output>
+<select aria-label="Rychlost" id="speed"><option value=".25">0,25×</option><option selected value="1">1×</option><option value="5">5×</option></select></div>
+<div class="line"><span id="event"></span><small id="duration"></small></div>
+<p class="note">Obě křivky se při shodě překrývají. Kliknutím do grafu změníš čas. Měrky sledují nádrž se dvěma dopady, bedna a loď jsou ve druhé nádrži se stejnými hodinami.</p>
+</section>
+<section id="perf" hidden>
+<div class="switch" id="modes"><button>Fyzika a dotazy</button><button>Navíc síť hladiny</button><button>Prázdný běh</button>
+<select aria-label="Opakování" id="run"></select></div>
+<div class="metrics">
+<div><small>Medián práce</small><strong id="median"></strong></div><div><small>P95 práce</small><strong id="p95"></strong></div>
+<div><small>Nad 16,67 ms</small><strong id="over"></strong></div><div><small>Špička procesu</small><strong id="rss"></strong></div>
+</div>
+<div class="panel">
+<div class="line"><h2 id="profileTitle"></h2><small id="workload"></small></div>
+<table><thead><tr><th>Část snímku v ms</th><th>Medián</th><th>P95</th><th>P99</th><th>Maximum</th></tr></thead><tbody></tbody></table>
+<p class="small" id="allocation"></p>
+</div>
+<p class="note">Čáry porovnávají mediány s celkovou prací CPU. P95 znamená, že 95 % naměřených časů bylo nejvýše tak dlouhých. Ukládání měříme jednou za sekundu. Čekání na další snímek je mimo dobu práce.</p>
+<small>Cloud Linux x86-64 · AMD EPYC 9V74 · limit 2 CPU a 8 GiB. Příprava sítě počítá 96 × 64 výšek. Vykreslení v UE5 a GPU zatím nemají měření.</small>
+</section>
+<footer>FluidJenda　/　samostatné jádro C++　·　záznam naměřených hodnot　·　pracuje offline</footer>
+</main>
+<script>
+'use strict';
+const data=__MEASUREMENTS__;
+const $=s=>document.querySelector(s),put=(id,v)=>$('#'+id).textContent=v,fmt=(n,d=3)=>Number(n).toFixed(d).replace('.',','),
+ buttons=(parent,active)=>document.querySelectorAll(parent+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===active)),
+ connect=(parent,fn)=>document.querySelectorAll(parent+' button').forEach((b,i)=>b.onclick=()=>fn(i));
+const base=data.series[0], units=['mm','mm','mm/s','mm','mm','µJ'],scales=[1000,1000,1000,1000,1000,1e6];
+let index=0,which=0,wide=false,points=[],resume,marker=0,last=0,scale=1,playing=false,raf=0,firstTime=0,startAt=0;
+const graph=$('#graph'),ctx=graph.getContext('2d');
+const nearest=t=>{let l=0,h=points.length-1;while(l<h){let i=(l+h)>>1;if(points[i][0]<t)l=i+1;else h=i}return l};
+function stop(){playing=false;cancelAnimationFrame(raf);put('play','Přehrát')}
+function show(i){
+ index=i;$('#seek').value=i;
+ const col=$('#signal').selectedIndex+1,unit=units[col-1],factor=scales[col-1],row=points[i],other=resume.get(row[0]);
+ const W=graph.clientWidth,H=graph.clientHeight,dpr=window.devicePixelRatio||1;
+ graph.width=W*dpr;graph.height=H*dpr;ctx.scale(dpr,dpr);
+ const left=79,right=W-13,top=15,bot=H-35;
+ let low=Infinity,high=-Infinity;for(const p of points){low=Math.min(low,p[col]*factor);high=Math.max(high,p[col]*factor)}
+ const pad=Math.max((high-low)*.08,1e-6);low-=pad;high+=pad;
+ const X=t=>left+(right-left)*t/last,Y=v=>bot-(bot-top)*(v*factor-low)/(high-low);
+ function line(x,y,r,b,colour,dash=[]){ctx.beginPath();ctx.setLineDash(dash);ctx.moveTo(x,y);ctx.lineTo(r,b);ctx.strokeStyle=colour;ctx.stroke()}
+ ctx.font='12px Segoe UI,sans-serif';ctx.fillStyle='#b0cad6';ctx.textAlign='right';
+ for(let j=0;j<=4;j++){const y=bot-(bot-top)*j/4;line(left,y,right,y,'#234654');ctx.fillText(fmt(low+(high-low)*j/4,high-low<1?3:2),left-10,y+4)}
+ ctx.textAlign='left';ctx.fillText(unit,2,10);
+ ctx.textAlign='center';for(let j=0;j<=4;j++){const t=last*j/4;ctx.fillText(fmt(t/600,wide?1:2)+' s',X(t),bot+23)}
+ ctx.lineWidth=2;line(X(marker),top,X(marker),bot,'#85c1ef',[2,4]);
+ function series(values,colour,dash,width){
+  ctx.beginPath();ctx.lineWidth=width;ctx.setLineDash(dash);ctx.strokeStyle=colour;
+  for(const p of values){if(p[0]>last)break;ctx.lineTo(X(p[0]),Y(p[col]))}ctx.stroke();
+ }
+ series(points,'#78e5ce',[],2.6);series(data.series[which+1],'#ffbf78',[6,5],1.6);
+ ctx.lineWidth=1;line(X(row[0]),top,X(row[0]),bot,'#eefaff');
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(row[0]),Y(row[col]),4,0,Math.PI*2);ctx.fill();
+ const value=p=>fmt(p[col]*factor,5)+' '+unit;
+ put('valueA','Souvisle　'+value(row));put('valueB',other?'Po načtení　'+value(other):'Před bodem obnovy');
+ $('output').textContent=fmt(row[0]/600)+' s';
+ put('event',row[8]===0?'První dávka ještě nedopadla':row[8]===1?'Dopad č. 1 potvrzený':'Obě dávky dopadly');
+ put('duration','Objem včetně dávek na cestě　'+fmt(row[7]*1000)+' l');
+}
+function choose(j){
+ stop();which=j;buttons('#cases',j);
+ const r=data.results[j];marker=+r.start_tick;last=wide?marker+36000:1200;
+ resume=new Map(data.series[j+1].map(p=>[p[0],p]));
+ points=base.filter(p=>p[0]<=last);$('#seek').max=points.length-1;
+ put('match','Krok '+r.start_tick+' ze záznamu');put('moment',fmt(marker/600)+' s');
+ put('result',+r.same_bytes?'Shodné soubory':'Odlišné soubory');
+ put('gauge',fmt(r.height_error_m*1000,4)+' mm');put('body',fmt(r.position_error_m*1000,4)+' mm');
+ put('velocity',fmt(r.speed_error_m_s*1e3,4)+' mm/s');put('volume',fmt(r.volume_error_m3*1e6,4)+' ml');
+ put('impact','#'+r.last_id);put('zoom',wide?'První 2 s':'Celých 60 s');
+ show(nearest(marker));
+}
+function animate(now){
+ if(!playing)return;
+ const t=startAt+Math.max(0,now-firstTime)*.6*Number($('#speed').value);
+ const i=nearest(t);if(i!==index)show(i);if(t>=last)stop();else raf=requestAnimationFrame(animate)
+}
+$('#play').onclick=()=>{if(playing)return stop();firstTime=performance.now();startAt=points[index][0]===last?0:points[index][0];
+ playing=true;put('play','Pauza');raf=requestAnimationFrame(animate)};
+$('#speed').onchange=()=>{startAt=points[index][0];firstTime=performance.now()};
+$('#seek').oninput=e=>{stop();show(+e.target.value)};
+$('#back').onclick=()=>{stop();show(nearest(marker))};
+$('#zoom').onclick=()=>{wide=!wide;choose(which)};
+$('#signal').onchange=()=>show(index);
+graph.onclick=e=>{stop();show(nearest((e.offsetX-79)/(graph.clientWidth-92)*last))};
+window.onresize=()=>{if(!$('#restore').hidden)show(index)};
+let profileIndex=0;
+function profile(j,reset=true){
+ profileIndex=j;buttons('#modes',j);
+ const list=data.profiles.filter(r=>r.name===['physics','mesh','empty'][j]);
+ if(reset){$('#run').replaceChildren();for(const r of list)$('#run').add(new Option('Běh č. '+r.run,r.run))}
+ const r=list.find(r=>r.run===$('#run').value-0);if(!r)return;
+ const m=r.metrics,ms=x=>fmt(x,4)+' ms';
+ put('median',ms(m.work_ms[0]));put('p95',ms(m.work_ms[1]));put('over',r.over+' / '+r.count);
+ put('rss',fmt(r.rss/1048576,2)+' MiB');put('profileTitle',r.count+' snímků za '+fmt(r.elapsed,2)+' s');
+ put('workload',j===2?'Bez výpočtu vody':'383 módů · 64 částic · 2 tělesa · 32 dotazů');
+ const table=$('tbody');table.replaceChildren();
+ for(const [field,title] of [['physics_ms','Výpočet fyziky'],['query_ms','Dotazy'],['mesh_ms','Síť hladiny'],['copy_ms','Kopírování'],['save_ms','Uložení nádrže'],['work_ms','Práce celkem'],['sleep_ms','Čekání'],['wall_ms','Trvání snímku']]){
+  if((j===2 && !['work_ms','sleep_ms','wall_ms'].includes(field)) || (j!==1 && field==='mesh_ms'))continue;
+  const row=table.insertRow(),label=row.insertCell();label.textContent=title;
+  if(!['sleep_ms','wall_ms','save_ms'].includes(field)&&j!==2){
+    const bar=document.createElement('span');bar.className='bar';const fill=document.createElement('i');
+    fill.style.width=Math.min(100,m[field][0]/m.work_ms[0]*100)+'%';bar.append(fill);label.append(bar)
+  }
+  for(const v of m[field])row.insertCell().textContent=fmt(v,j===2?6:4)
+ }
+ put('allocation','Alokace za snímek · medián '+m.allocations[0]+'　 /　 Špička alokací '+fmt(m.peak_bytes[3]/1024,1)+' KiB'+
+ (m.checkpoint_bytes?'　 /　 Uložená nádrž '+m.checkpoint_bytes[3]+' B':''));
+}
+$('#run').onchange=()=>profile(profileIndex,false);
+connect('#cases',choose);connect('#modes',profile);
+connect('nav',j=>{
+ stop();buttons('nav',j);$('#restore').hidden=!!j;$('#perf').hidden=!j;
+ put('title',j?'Výkon samostatného jádra':'Pokračování po načtení');
+ if(j)profile(0);else show(index)
+});
+choose(0);
+</script>
+</html>

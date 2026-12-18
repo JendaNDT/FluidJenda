@@ -44,6 +44,7 @@ public:
 
     WaterView View() const;
     double Volume() const;
+    bool CanReceive(const LiquidParticle& particle) const;
     bool QueueDrop(LiquidParticle p,std::uint64_t dueTick);
     // Uniform, reproducible XY within the central half of the receiving pool.
     bool QueueRain(double heightAboveBed,std::uint64_t dueTick);

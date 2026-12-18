@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iterator>
 #include <string>
+#include <system_error>
 
 namespace {
 using namespace Operations;
@@ -44,9 +45,12 @@ void save(const Region& s,const Path& file)
 }
 void restore(Region& s,const Path& file,std::uint32_t map)
 {
+    std::error_code error;
+    const auto length=std::filesystem::file_size(file,error);
+    check(!error && length<=96*1024*1024,"checkpoint size");
     std::ifstream in(file,std::ios::binary);
     Region::Bytes bytes(std::istreambuf_iterator<char>(in),{});
-    check(s.Restore(bytes,map) && bytes==s.Save(),"decoded");
+    check(bytes.size()==length && s.Restore(bytes,map) && bytes==s.Save(),"decoded");
 }
 struct Difference {
     double height=0,velocity=0,position=0,energy=0,volume=0;
@@ -64,9 +68,40 @@ void row(std::ostream& log,int run,int n,const Observation& a)
     log<<run<<','<<n<<','<<n*dt<<','<<a.height<<','<<a.speed<<','<<a.wall<<','<<a.z<<','<<a.v
        <<','<<a.x<<','<<a.u<<','<<a.energy<<','<<a.bodyEnergy<<','<<a.volume<<','<<a.last<<'\n';
 }
+
+// Read foreign checkpoints without overwriting them. Only the local round trip
+// must match bytes. Compare trajectories with an independent, native simulation.
+void importCheck(const Path& dir)
+{
+    Difference diff;
+    for (int j=1;j<=3;++j) {
+        Run native,loaded;
+        restore(loaded.water,dir/("water"+std::to_string(j)+".fjrg"),610);
+        restore(loaded.body,dir/("body"+std::to_string(j)+".fjrg"),611);
+        const auto start=loaded.water.tick;
+        check(start==loaded.body.tick &&
+              (j==1?start==96:j==2?start==150:start>150 && start<600),"import tick");
+        while (native.water.tick<start) native.step();
+        for (int i=0;i<=duration;++i) {
+            if (i) { native.step();loaded.step(); }
+            if (i%10==0) diff.observe(native.sample(),loaded.sample());
+            if (!native.water.lastEvents.empty()) {
+                check(!loaded.water.lastEvents.empty(),"missing event");
+                const auto& a=native.water.lastEvents.back();
+                const auto& b=loaded.water.lastEvents.back();
+                check(a.id==b.id && a.tick==b.tick,"import event");
+            } else check(loaded.water.lastEvents.empty(),"unexpected event");
+        }
+    }
+    std::cout<<"import height_m="<<diff.height<<" position_m="<<diff.position
+             <<" speed_m_s="<<diff.velocity<<" volume_m3="<<diff.volume<<" energy_J="<<diff.energy<<'\n';
+    check(diff.height<=.0001 && diff.position<=.0001 && diff.velocity<=.0001 &&
+          diff.volume<=1.e-11 && diff.energy<=1.e-8,"import tolerance");
+}
 }
 int main(int argc,char** argv)
 {
+    if (argc==3 && std::string(argv[1])=="--check") {importCheck(argv[2]);return 0;}
     if (argc!=2) return 1;
     const Path dir(argv[1]);
     std::filesystem::create_directories(dir);

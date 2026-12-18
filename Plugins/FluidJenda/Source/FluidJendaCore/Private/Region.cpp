@@ -22,11 +22,9 @@ double Region::Volume() const
     return total;
 }
 
-bool Region::QueueDrop(LiquidParticle p,std::uint64_t due)
+bool Region::CanReceive(const LiquidParticle& p) const
 {
-    if (!grid || !waves || tank || !drops || !drops->Spacing() || !nextId || nextId==UINT64_MAX ||
-        revision==UINT64_MAX || due<tick || (!pending.empty() && due<pending.back().dueTick) ||
-        pending.size()+drops->Particles().size()>=100000 ||
+    if (!grid || !waves || tank || !drops || !drops->nx ||
         !std::isfinite(p.position.SquaredLength()+p.velocity.SquaredLength())) return false;
     const auto lo=drops->Lower(),hi=drops->Upper();
     const double r=.48*drops->Spacing();
@@ -36,6 +34,14 @@ bool Region::QueueDrop(LiquidParticle p,std::uint64_t due)
     double level;
     if (!SurfaceExchange{}.Column(*grid,p.position,cell,level) || p.position.z<level ||
         p.velocity.x!=0 || p.velocity.y!=0 || grid->Material()!=drops->Material()) return false;
+    return true;
+}
+
+bool Region::QueueDrop(LiquidParticle p,std::uint64_t due)
+{
+    if (!CanReceive(p) || !nextId || nextId==UINT64_MAX || revision==UINT64_MAX ||
+        due<tick || (!pending.empty() && due<pending.back().dueTick) ||
+        pending.size()+drops->Particles().size()>=100000) return false;
     pending.push_back({nextId++,due,p});
     ++revision;
     return true;

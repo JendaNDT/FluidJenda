@@ -54,6 +54,7 @@ jobs:
             build/preflight/Testing/Temporary/*.log
             build/preflight/results.xml
             build/preflight/operations/*.csv
+            build/preflight/operations/*.fjrg
             build/preflight/profile/profile.csv
 
   compare:
@@ -65,10 +66,15 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           pattern: core-*
           path: logs
+      - name: Load all six Windows saves in the Linux solver
+        run: |
+          cmake -S . -B import -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build import --target RegionReplay --parallel 2
+          ./import/RegionReplay --check logs/core-windows-2022/operations
       - name: Check gauges, trajectories and impact order
         run: |
           python3 Lab/Operations/compare.py logs/core-windows-2022/operations logs/core-ubuntu-24.04/operations | tee comparison.json

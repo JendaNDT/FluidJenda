@@ -184,6 +184,15 @@ void corruption()
         for (int i=0;i<4;++i) a[a.size()-4+i]=std::uint8_t(h>>(8*i));
         reject(a);
     }
+    auto unprepared=pool();
+    unprepared.drops.emplace();
+    check(!unprepared.QueueDrop({{.3,.3,.3},{}},0),"unprepared owner");
+    auto invalid=rain();
+    invalid.pending.back().particle.velocity.x=1;
+    check(invalid.Save().empty(),"horizontal transfer");
+    invalid.pending.back().particle.velocity.x=0;
+    invalid.pending.back().id=invalid.pending.front().id;
+    check(invalid.Save().empty(),"duplicate transfer");
     auto other=rain();
     check(other.QueueRain(.24,610),"generated");
     const auto checkpoint=other.Save();

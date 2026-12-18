@@ -192,18 +192,14 @@ class RegionCodec {
                 io(d.id,d.dueTick);particle(d.particle);
                 validate(d.id>last && d.id<s.nextId && d.dueTick>=due);
                 last=d.id;due=d.dueTick;
-                if (!s.drops) {ok=false;return;}
-                const auto p=d.particle.position,lo=s.drops->Lower(),hi=s.drops->Upper();
-                const double r=.48*s.drops->Spacing();
-                validate(p.x>=lo.x+r && p.x<=hi.x-r && p.y>=lo.y+r && p.y<=hi.y-r &&
-                      p.z>=lo.z+r && p.z<=hi.z-r);
+                validate(s.CanReceive(d.particle));
             });
             validate(s.particleIds.size()==(s.drops?s.drops->state.size():0) &&
                   s.pending.size()+s.particleIds.size()<=100000);
             last=0;
             list(s.lastEvents,100000,64,[&](auto& e){
                 io(e.id,e.tick,e.time);point(e.position);io(e.mass,e.pressure);
-                validate(e.id>last && e.id<s.nextId && e.tick>0 && e.tick<=s.tick &&
+                validate(s.drops && e.id>last && e.id<s.nextId && e.tick>0 && e.tick<=s.tick &&
                     e.time>=0 && e.time<=time && e.mass>0 && e.pressure>=0 &&
                     !std::binary_search(s.particleIds.begin(),s.particleIds.end(),e.id) &&
                     (s.pending.empty() || e.id<s.pending.front().id));
