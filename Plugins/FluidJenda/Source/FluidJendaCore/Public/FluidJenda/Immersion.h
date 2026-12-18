@@ -37,7 +37,11 @@ public:
     bool Release(Flow& grid);
     // Admit external water at rest before the next step. Returns accepted m³.
     // The source retains any excess. Preserves vertical momentum.
+    // A bare volume is assumed to have the attached grid's material.
     double Admit(double volumeM3);
+    double Admit(double volumeM3,FluidMaterial source) {
+        return FluidInteraction{source,material}.CanTransfer()?Admit(volumeM3):0.;
+    }
     // After lifting clear at rest, replace the contents by equal-volume
     // particles at grid world coordinates, origin (0,0). The spacing in
     // settings is a target. It is adjusted to preserve the entire volume.
@@ -51,6 +55,7 @@ private:
         std::array<State,4> water{};
         std::array<double,4> beds{};
     };
+    FluidMaterial material;
     VesselGeometry shape;
     VesselReading current;
     std::array<Patch,4> patches{};

@@ -1,4 +1,5 @@
 #pragma once
+#include "FluidJenda/FluidMaterial.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -144,10 +145,11 @@ struct Snow {
 };
 
 struct WaterForces { double buoyancy,dragX,dragY; };
-inline WaterForces BodyForces(double displacement,double dragArea,double relativeX,double relativeY)
+inline WaterForces BodyForces(double displacement,double dragArea,double relativeX,double relativeY,
+                              FluidJenda::FluidMaterial material={})
 {
     // Relative velocity is current minus body velocity. Cd is folded into area.
-    const double factor=500.*dragArea*std::hypot(relativeX,relativeY);
-    return {9810.*displacement,factor*relativeX,factor*relativeY};
+    const double factor=.5*material.DensityKgM3()*dragArea*std::hypot(relativeX,relativeY);
+    return {material.SpecificWeightNPerM3()*displacement,factor*relativeX,factor*relativeY};
 }
 }

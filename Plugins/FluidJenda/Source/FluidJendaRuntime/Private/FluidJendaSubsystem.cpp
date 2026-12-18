@@ -30,7 +30,8 @@ FFluidJendaReading UFluidJendaSubsystem::SampleWater(FVector PositionCm, int32 L
     const auto Source = Active.Pin();
     if (!Source || Layer<0 || PositionCm.ContainsNaN() || OriginCm.ContainsNaN()) return Result;
     const FVector Local = PositionCm-OriginCm;
-    const auto Sample = SampleFlow(Source->Field(), {CentimetersToMeters(Local.X),
+    const auto& Grid = Source->Field();
+    const auto Sample = SampleFlow(Grid, {CentimetersToMeters(Local.X),
         CentimetersToMeters(Local.Y), static_cast<uint32>(Layer), QuerySeconds, MaxAgeSeconds});
     switch (Sample.Status) {
         case WaterStatus::Wet: Result.Status = EFluidJendaStatus::Wet; break;
@@ -43,6 +44,10 @@ FFluidJendaReading UFluidJendaSubsystem::SampleWater(FVector PositionCm, int32 L
     Result.WaterStep = static_cast<int64>(Sample.Step);
     if (Sample.Reading) {
         const auto& Data = *Sample.Reading;
+        const auto Fluid = Grid.Material();
+        Result.MaterialId = Fluid.Id();
+        Result.DensityKgM3 = Fluid.DensityKgM3();
+        Result.BottomPressurePa = Fluid.HydrostaticPressurePa(Data.Depth);
         Result.DepthCm = MetersToCentimeters(Data.Depth);
         if (Data.Surface) Result.SurfaceZCm = OriginCm.Z + MetersToCentimeters(*Data.Surface);
         Result.VelocityCmPerSecond = FVector(MetersToCentimeters(Data.VelocityX),

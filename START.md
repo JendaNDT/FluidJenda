@@ -1,5 +1,10 @@
 # FluidJenda · První spuštění
 
+## v53 · Co otevřít na PC
+
+- **Bez UE a Visual Studia** stáhni [Materialy.html](https://github.com/JendaNDT/FluidJenda/releases/download/v53/Materialy.html). Otevři v Edge nebo Chromu, stiskni Přehrát nebo klikni do grafu. Tři nádrže ukazují vliv hustoty na stejnou nádobu. [Popis a omezení](docs/protokoly/Materialy-v53.md)
+- **S UE5 a Visual Studiem** rozbal [zdrojový projekt v53](https://github.com/JendaNDT/FluidJenda/releases/download/v53/FluidJenda-UE5-v53.zip) a postupuj podle [návodu pro Windows](docs/Start-UE5-v53.md). Úvodní scéna Údolí používá vodu.
+
 ## v52 · Co otevřít na PC
 
 - **Bez Unrealu** stáhni [Tempo.html](https://github.com/JendaNDT/FluidJenda/releases/download/v52/Tempo.html) a otevři ho dvojklikem v Edge nebo Chromu. **T** přepne sílu a tlak na spodní stěnu. **1**, **2**, **3** změní dobu jedné cesty. **Z** přepne celý pohyb a detail po návratu. [Video Full HD](https://github.com/JendaNDT/FluidJenda/releases/download/v52/Tempo.mp4) · [Závěr měření](docs/protokoly/Tempo-v52.md)

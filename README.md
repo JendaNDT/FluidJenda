@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v53 · Voda, olej a med
+
+[Porovnat vztlak bez instalace](https://github.com/JendaNDT/FluidJenda/releases/download/v53/Materialy.html) · [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v53/FluidJenda-UE5-v53.zip) · [První spuštění](docs/Start-UE5-v53.md) · [Fyzika a rozhraní](docs/protokoly/Materialy-v53.md) · [Vydání v53](https://github.com/JendaNDT/FluidJenda/releases/tag/v53)
+
+Nádoba o hmotnosti 950 g vytlačí litr kapaliny. Ve vodě začne stoupat, v oleji klesat. Hustotu lze nastavit i pro vlastní kapalinu. Každá oblast používá jeden materiál. Viskozita je zatím referenční údaj. Vrstvení oleje a rozpouštění medu ve vodě čekají na implementaci. Všech 159 samostatných testů prošlo. Další krok je sestavení Údolí v Unrealu.
+
 ## v52 · Závěr zkoušek vztlaku
 
 [Projekt pro Windows a UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v52/FluidJenda-UE5-v52.zip) · [První spuštění](docs/Start-UE5-v52.md) · [Přehrávač bez UE](https://github.com/JendaNDT/FluidJenda/releases/download/v52/Tempo.html) · [Výsledky](docs/protokoly/Tempo-v52.md) · [Vydání v52](https://github.com/JendaNDT/FluidJenda/releases/tag/v52)

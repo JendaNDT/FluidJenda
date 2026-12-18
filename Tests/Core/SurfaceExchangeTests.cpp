@@ -146,12 +146,13 @@ void quantum()
     near(g.cells[0].water.qx,.00002);
 }
 
-void carry(bool complete)
+void carry(bool complete,FluidMaterial material={})
 {
-    Carry::Demo d;
+    Carry::Demo d(material);
     require(d.Reset(5) && d.Scoop(),"scoop");
     require(!d.Scoop(),"double scoop");
-    near(d.initial,.0147);near(d.loaded,.0005);near(d.taken.x,.02);
+    near(d.initial,.0147);near(d.loaded,.0005);near(d.taken.x,material.MassKg(.0005)*.04);
+    near(d.liquid.MassKg(),material.MassKg(.0005));
     near(d.Measure().left,.0107);
     double air=0;
     for (int i=1;i<=4*Carry::Hz;++i) {
@@ -159,6 +160,7 @@ void carry(bool complete)
         const auto m=d.Measure();
         if (i<=2*Carry::Hz) near(m.inCup,.0005);
         near(m.Total(),d.initial);
+        near(d.liquid.MassKg()+d.grid.MassKg(),material.MassKg(d.initial),1.e-9);
         near(d.liquid.Time(),d.grid.time,1.e-9);
         near(m.right-.0035,d.dropped);
         air=std::max(air,m.air);
@@ -182,6 +184,8 @@ int main(int argc,char** argv)
     else if (name=="Guards") guards();
     else if (name=="Quantum") quantum();
     else if (name=="Carry") carry(true);
+    else if (name=="OilCarry") carry(true,FluidMaterial::Oil());
+    else if (name=="HoneyCarry") carry(true,FluidMaterial::Honey());
     else if (name=="Partial") carry(false);
     else return 1;
 }

@@ -29,6 +29,14 @@ struct FLUIDJENDARUNTIME_API FFluidJendaReading
     double SimulationSeconds = 0;
     UPROPERTY(BlueprintReadOnly, Category="FluidJenda")
     int64 WaterStep = 0;
+    // Material values are available for Wet and Dry samples.
+    UPROPERTY(BlueprintReadOnly, Category="FluidJenda")
+    int32 MaterialId = 0;
+    UPROPERTY(BlueprintReadOnly, Category="FluidJenda")
+    double DensityKgM3 = 0;
+    /** Hydrostatic gauge pressure at the bed. Excludes wave impact and atmospheric pressure. */
+    UPROPERTY(BlueprintReadOnly, Category="FluidJenda")
+    double BottomPressurePa = 0;
 };
 
 // Game thread only. The host owns the solver. Each world observes its own source.

@@ -2,6 +2,8 @@
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "FluidJendaSubsystem.h"
+#include "FluidJendaMaterial.h"
+#include "UObject/UObjectGlobals.h"
 #include "FluidJenda/Observations.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
@@ -42,9 +44,19 @@ struct FFluidJendaSession final : FFluidJendaSource
 
     bool Smoke(UFluidJendaSubsystem& Water)
     {
+        auto* Asset = NewObject<UFluidJendaMaterial>();
+        Asset->Preset = EFluidJendaPreset::Oil;
+        FluidJenda::FluidMaterial Oil;
+        if (!Asset->TryResolve(Oil) || Oil!=FluidJenda::FluidMaterial::Oil()) return false;
+        Asset->Preset = EFluidJendaPreset::Custom;
+        Asset->CustomDensityKgM3 = 0.;
+        if (Asset->TryResolve(Oil) || Oil!=FluidJenda::FluidMaterial::Oil()) return false;
+
         const FVector Gauge(1900,3200,0);
         const auto Initial = Water.SampleWater(Gauge,0,0,.1);
         if (Initial.Status!=EFluidJendaStatus::Wet || !FMath::IsNearlyEqual(Initial.DepthCm,240.,1.e-6) ||
+            Initial.MaterialId!=1 || Initial.DensityKgM3!=1000. ||
+            !FMath::IsNearlyEqual(Initial.BottomPressurePa,23544.,1.e-6) ||
             Water.SampleWater(Gauge,1,0,.1).Status!=EFluidJendaStatus::Outside ||
             Water.SampleWater(Gauge,0,1,.1).Status!=EFluidJendaStatus::Stale) return false;
         Scene->Pulse();

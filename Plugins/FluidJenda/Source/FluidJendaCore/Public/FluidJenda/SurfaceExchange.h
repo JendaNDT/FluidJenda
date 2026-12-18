@@ -10,6 +10,7 @@ namespace FluidJenda {
 struct ExchangeReceipt {
     double volume=0;
     Point3 momentum{};
+    double massKg=0;
 };
 
 // Co-oriented SI spaces. The lower-left corner of cell (0,0), at grid datum

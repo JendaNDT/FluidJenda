@@ -93,9 +93,9 @@ bool Allocate(std::vector<Transfer>& jobs, const std::vector<double>& stock,
     return true;
 }
 
-Flow::Flow(int columns, int rows, double size)
+Flow::Flow(int columns, int rows, double size, FluidMaterial fluid)
     : nx(columns), ny(rows), dx(size),
-      cells(nx > 0 && ny > 0 ? static_cast<std::size_t>(nx)*ny : 0), next(cells.size()) {}
+      cells(nx > 0 && ny > 0 ? static_cast<std::size_t>(nx)*ny : 0), material(fluid), next(cells.size()) {}
 
 double Flow::Volume() const
 {
@@ -385,6 +385,7 @@ bool Flow::StepImpl(double end,double minSignalSpeed,RejectedStep* rejected,bool
 
 bool Flow::StepCoupled(Flow& east,double end,InterfaceTransfer& transfer)
 {
+    if (!FluidInteraction{material,east.material}.CanTransfer()) return false;
     if (&east==this || time!=east.time || dry!=east.dry || openEast ||
         !east.westFlux.empty() || !east.westGhost.empty() || ny<1 || east.ny<1) return false;
     const int ratio=east.ny/ny;

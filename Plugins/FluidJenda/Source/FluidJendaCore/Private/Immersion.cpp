@@ -5,7 +5,7 @@
 
 namespace FluidJenda {
 namespace {
-constexpr double Gravity=9.81, Density=1000.;
+constexpr double Gravity=9.81;
 bool usable(const Cell& c)
 {
     const auto& w=c.water;
@@ -43,11 +43,12 @@ bool Immersion::Attach(const Flow& grid,int x,int y,const VesselGeometry& g,
     start.time=grid.time;
     start.bottom=bottom;
     start.inside=initialWater;
-    start.mass=g.dryMass+Density*initialWater;
+    start.mass=g.dryMass+grid.Material().MassKg(initialWater);
     start.weight=start.grip=start.mass*Gravity;
     if (!finiteReading(start)) return false;
     patches=footprint;
     shape=g;
+    material=grid.Material();
     current=start;
     dx=grid.dx;nx=grid.nx;ny=grid.ny;
     return true;
@@ -100,8 +101,8 @@ bool Immersion::Evaluate(const Flow& grid,double bottom,Trial& trial) const
             water.qx*=water.h/old.h;
             water.qy*=water.h/old.h;
             removed+=(old.h-water.h)*area;
-            r.impulseX+=Density*area*(old.qx-water.qx);
-            r.impulseY+=Density*area*(old.qy-water.qy);
+            r.impulseX+=material.DensityKgM3()*area*(old.qx-water.qx);
+            r.impulseY+=material.DensityKgM3()*area*(old.qy-water.qy);
         }
         // Increasing this effective bed drives neighbouring faces in Flow.
         // No water is added to simulate displacement.
@@ -111,11 +112,11 @@ bool Immersion::Evaluate(const Flow& grid,double bottom,Trial& trial) const
         r.displaced+=rise*area;
     }
     if (std::abs(removed-(r.inside-current.inside))>1.e-12*shape.Capacity()) return false;
-    r.mass=shape.dryMass+Density*r.inside;
+    r.mass=shape.dryMass+material.MassKg(r.inside);
     r.weight=r.mass*Gravity;
-    r.buoyancy=Density*Gravity*r.displaced;
+    r.buoyancy=material.SpecificWeightNPerM3(Gravity)*r.displaced;
     const double wet=std::min(1.,r.displaced/(shape.Area()*shape.base));
-    r.drag=-.5*Density*shape.drag*shape.Area()*wet*r.velocity*std::abs(r.velocity);
+    r.drag=-.5*material.DensityKgM3()*shape.drag*shape.Area()*wet*r.velocity*std::abs(r.velocity);
     // Incoming water has zero vertical momentum in the depth-averaged grid.
     // Difference the combined momentum so the newly entrained mass counts once.
     r.grip=(r.mass*r.velocity-current.mass*current.velocity)/dt+r.weight-r.buoyancy-r.drag;
@@ -125,7 +126,7 @@ bool Immersion::Evaluate(const Flow& grid,double bottom,Trial& trial) const
 bool Immersion::Advance(Flow& grid,double bottom,bool free)
 {
     const double dt=grid.time-current.time;
-    if (dx==0 || grid.dx!=dx || grid.nx!=nx || grid.ny!=ny ||
+    if (grid.Material()!=material || dx==0 || grid.dx!=dx || grid.nx!=nx || grid.ny!=ny ||
         grid.cells.size()!=static_cast<std::size_t>(nx)*ny || !std::isfinite(bottom) ||
         !(dt>=1.e-7 && dt<=.01+1.e-12)) return false;
     double floor=patches[0].base;
@@ -145,7 +146,7 @@ bool Immersion::Advance(Flow& grid,double bottom,bool free)
             trial.body.support=trial.body.grip;
         } else {
             const double speed=std::max(0.,current.velocity);
-            const double accel=Gravity*Density*shape.Area()*shape.Height()/shape.dryMass;
+            const double accel=material.SpecificWeightNPerM3(Gravity)*shape.Area()*shape.Height()/shape.dryMass;
             double high=current.bottom+dt*(speed+dt*accel)+1.e-6;
             if (!Evaluate(grid,high,trial) || trial.body.grip<0) return false;
             for (int k=0;k<54;++k) {
@@ -174,7 +175,7 @@ double Immersion::Admit(double volume)
     if (!dx || !(volume>0 && std::isfinite(volume))) return 0;
     const double inside=std::min(shape.Capacity(),current.inside+volume);
     const double accepted=inside-current.inside;
-    const double mass=shape.dryMass+Density*inside;
+    const double mass=shape.dryMass+material.MassKg(inside);
     if (!(accepted>0 && std::isfinite(mass*Gravity))) return 0;
     current.velocity*=current.mass/mass;
     current.inside=inside;
@@ -185,6 +186,8 @@ double Immersion::Admit(double volume)
 
 bool Immersion::ToParticles(const Flow& grid,ParticleLiquid& target,ParticleSettings settings)
 {
+    if (grid.Material()!=material || settings.material!=material ||
+        (target.nx && target.Material()!=material)) return false;
     if (!dx || grid.dx!=dx || grid.nx!=nx || grid.ny!=ny || grid.time!=current.time ||
         grid.cells.size()!=static_cast<std::size_t>(nx)*ny || !target.state.empty() ||
         !(current.inside>0 && current.displaced==0 && std::abs(current.velocity)<1.e-8) ||

@@ -85,7 +85,7 @@ int scan(const std::string& path,int mm,int radius,int support,int steps,int hol
         }
         if (!inner) return 8;
         out<<frame<<','<<base<<','<<60*total<<','<<60*supportForce<<','<<60*flat<<','
-           <<60*corner<<','<<60*side<<','<<9810*shape.Area()*draft<<','<<water.Volume()*1.e6
+           <<60*corner<<','<<60*side<<','<<water.Material().SpecificWeightNPerM3()*shape.Area()*draft<<','<<water.Volume()*1.e6
            <<','<<below*quantum<<','<<inner*quantum<<','<<std::hypot(re,im)/inner
            <<','<<1000*std::sqrt(rms/water.Particles().size())<<",0,"<<gap<<','<<retries;
         for (int n:bins) out<<','<<n;

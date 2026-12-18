@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidJenda · Vztlak ve třech kapalinách</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#142f3a;background:#edf2f2;font:16px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1110px,94%);margin:0 auto;padding:24px 0}
+header,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding-bottom:12px;border-bottom:1px solid #becfd2;font-size:13px;font-weight:650;letter-spacing:1.2px;text-transform:uppercase}
+b.logo{font-size:20px;letter-spacing:-.5px;text-transform:none;display:flex;align-items:center;gap:9px}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.15;letter-spacing:-1.6px;margin:20px 0 6px}
+p{margin:0;color:#435e69}
+#tanks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0 16px}
+article{background:white;border-radius:12px;box-shadow:0 2px 6px #1838430c;padding:14px 19px}
+h2{font-size:21px;margin:0;letter-spacing:-.4px}
+h2::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-right:9px;vertical-align:2px}
+.density,article p{font-size:14px}
+.tank{display:block;width:100%;height:130px;margin:6px 0 9px}
+article strong{color:var(--ink);font-size:20px;letter-spacing:-.45px}
+article .row+ .row{margin-top:4px}
+#panel{border-radius:14px;background:#102e3a;color:#f6fafb;padding:15px 20px}
+h3{margin:0;font-size:17px}
+#plot{width:100%;display:block;cursor:crosshair;touch-action:pan-y;user-select:none}
+#plot text{fill:#b5cbd1;font:14px "Segoe UI",Arial,sans-serif}
+.hint{color:#b5cbd1;font-size:13px}
+button,input,select{cursor:pointer;accent-color:#5bdaca;font:inherit}
+button,select{border:0;border-radius:7px;padding:8px 13px;color:#102e3a;background:#63e1d1;font-size:14px;font-weight:700}
+button{min-width:110px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}
+input{flex:1;min-width:20px}
+select{background:#244858;color:white}
+output{min-width:54px;font-weight:600}
+footer{padding:14px 0 0;font-size:14px}
+@media(min-width:751px) and (max-height:820px){main{padding-top:10px}header{padding-bottom:6px}h1{font-size:32px;margin:10px 0 3px}#tanks{margin:12px 0}.tank{height:104px;margin:0}article{padding:9px 18px}#panel{padding:10px 20px}footer{padding-top:8px;font-size:13px}}
+@media(max-width:750px){#tanks{grid-template-columns:1fr}article{display:grid;grid-template-columns:1fr 1.4fr;column-gap:12px}.tank{grid-row:1/4;grid-column:1;height:100px}h2{font-size:16px}article strong,article p,.density{font-size:13px}.hint{display:none}.controls{gap:7px}button{min-width:78px}#panel{padding:12px}header{font-size:10px}#plot text{font-size:21px}}
+</style>
+<main>
+<header><b class="logo"><svg width="35" height="27" viewBox="0 0 35 27" aria-hidden="true"><path d="M1 7Q9 0 17 7T34 7M1 15Q9 8 17 15T34 15M1 23Q9 16 17 23T34 23" fill="none" stroke="#07867c" stroke-width="3"/></svg>FluidJenda</b><span>Laboratoř vztlaku &nbsp; / &nbsp; v53</span></header>
+<h1>Stejná nádoba, tři kapaliny</h1>
+<p>Prázdná nádoba váží <b>950 g</b>. Při uvolnění vytlačuje v každé nádrži <b>1 litr</b> kapaliny. Porovnáváme vliv hustoty bez viskozity.</p>
+<div id="tanks"></div>
+<section id="panel">
+<div class="row"><h3>Posun nádoby od výchozí polohy (mm)</h3><span class="hint">Kliknutím do grafu vybereš okamžik</span></div>
+<svg id="plot" viewBox="0 0 1040 194" role="img" aria-label="Posun nádoby od výchozí polohy v průběhu tří sekund"></svg>
+<div class="controls">
+<button id="play">Přehrát</button>
+<input aria-label="Čas záznamu" id="frame" type="range" min="0" max="180" value="0">
+<output id="time" for="frame">0,00 s</output>
+<select aria-label="Rychlost přehrávání" id="speed"><option value=".25">0,25×</option><option value=".5" selected>0,5×</option><option value="1">1×</option></select>
+</div>
+</section>
+<footer><p><b>Jak číst měření</b> &nbsp; Šipka ukazuje směr výsledné síly. Kladná síla míří vzhůru. Výslednice zahrnuje vztlak, tíhu a odpor při pohybu. Čárkovaná čára v nádrži označuje výchozí spodní hranu nádoby.</p>
+<p>Každá nádrž je samostatný výpočet v jádře FluidJenda. Barvy jsou schematické. Aktivní je hustota. Viskozita, rozpouštění a vrstvení kapalin čekají na implementaci.</p></footer>
+</main>
+<script>
+'use strict';
+const runs=__RUNS__;
+const byId=id=>document.getElementById(id);
+const chart=byId('plot'), slider=byId('frame'), button=byId('play');
+const names=['Voda','Olej','Med'],ink=['#00789d','#7954a1','#9e5104'],lines=['#56d6fc','#d0a6ff','#ffbf58'];
+const fmt=(n,d=1)=>n.toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const signed=(n,d)=>(n>0?'+':'')+fmt(n,d);
+const shift=(i,t)=>1000*(runs[i][t][1]-runs[i][0][1]);
+const x=t=>44+968*t/180,y=mm=>136-3*mm,z=h=>197-620*h;
+byId('tanks').innerHTML=runs.map((r,i)=>`
+<article style="--ink:${ink[i]}">
+<div class="row"><h2>${names[i]}</h2><p class="density">${fmt(r[0][0],0)} kg/m³</p></div>
+<svg class="tank" viewBox="0 0 310 140" aria-hidden="true">
+<defs><linearGradient id="fill${i}" x2="0" y2="1">
+<stop stop-color="${lines[i]}" stop-opacity=".85"/><stop offset="1" stop-color="${ink[i]}" stop-opacity=".72"/>
+</linearGradient></defs>
+<path d="M31 13V129Q31 134 36 134H274Q279 134 279 129V13" fill="#f3f7f8" stroke="#8ba4ad" stroke-width="2"/>
+<path id="liquid${i}" fill="url(#fill${i})" stroke="none"/>
+<path id="surface${i}" stroke="${ink[i]}" stroke-width="2"/>
+<path d="M38 115H52M38 100H46M38 85H52M38 70H46M38 55H52M38 40H46M38 25H52" stroke="white" stroke-width="2"/>
+<path id="cup${i}" d="M-36 -85.56V0H36V-85.56H31V-4.96H-31V-85.56Z" fill="#173541" stroke="#173541" stroke-linejoin="round"/>
+<path d="M64 ${z(r[0][1])}H262" stroke="#173541" stroke-dasharray="4,4"/>
+<path id="arrow${i}" fill="none" stroke="#173541" stroke-width="2" stroke-linecap="round"/>
+</svg>
+<div class="row"><p>Posun</p><strong id="delta${i}"></strong></div>
+<div class="row"><p>Výsledná síla</p><b id="force${i}"></b></div>
+</article>`).join('');
+let grid='';
+for(let m=-10;m<=40;m+=10) grid+=`<path d="M44 ${y(m)}H1012" stroke="${m?'#365463':'#8ba6b0'}"/><text x="32" y="${y(m)+5}" text-anchor="end">${m}</text>`;
+for(let t=0;t<=180;t+=30) grid+=`<text x="${x(t)}" y="188" text-anchor="middle">${fmt(t/60)} s</text>`;
+chart.innerHTML=grid+runs.map((r,i)=>`<polyline points="${r.map((_,t)=>x(t)+','+y(shift(i,t))).join(' ')}" fill="none" stroke="${lines[i]}" stroke-width="3"/>`).join('')+'<g id="cursor"></g>';
+function show(t){
+  slider.value=t;
+  byId('time').textContent=fmt(t/60,2)+' s';
+  let cursor=`<path d="M${x(t)} 12V166" stroke="#ebf6f7" stroke-dasharray="3,3"/>`;
+  runs.forEach((r,i)=>{
+    const [,bottom,level,b,w,drag]=r[t],h=z(level),s=z(bottom),d=shift(i,t);
+    byId('cup'+i).setAttribute('transform',`translate(155 ${s})`);
+    byId('liquid'+i).setAttribute('d',`M32 ${h}H119V${s}H191V${h}H278V132H32Z`);
+    byId('surface'+i).setAttribute('d',`M32 ${h}H119M191 ${h}H278`);
+    const net=b-w+drag,sign=net>0?-1:1;
+    byId('arrow'+i).setAttribute('d',Math.abs(net)<.001?'':`M155 ${s-43-13*sign}v${26*sign}l-6 ${-6*sign}m6 ${6*sign}l6 ${-6*sign}`);
+    byId('delta'+i).textContent=signed(d,2)+' mm';
+    byId('force'+i).textContent=signed(net,4)+' N';
+    cursor+=`<circle cx="${x(t)}" cy="${y(d)}" r="5" stroke="#102e3a" stroke-width="2" fill="${lines[i]}"/>`;
+  });
+  byId('cursor').innerHTML=cursor;
+}
+let playing=false,start,offset,request;
+function pause(){playing=false;cancelAnimationFrame(request);button.textContent=+slider.value===180?'Znovu':'Přehrát'}
+function tick(now){
+  const t=Math.min(180,offset+Math.round(Math.max(0,now-start)*.06*Number(byId('speed').value)));
+  show(t);
+  if(t===180) pause();else request=requestAnimationFrame(tick);
+}
+function resume(){
+  pause();offset=+slider.value%180;start=performance.now();playing=true;button.textContent='Pauza';request=requestAnimationFrame(tick);
+}
+button.onclick=()=>playing?pause():resume();
+byId('speed').onchange=()=>{if(playing)resume()};
+slider.oninput=()=>{pause();show(+slider.value)};
+chart.onclick=e=>{
+  const px=(e.clientX-chart.getBoundingClientRect().left)/chart.getBoundingClientRect().width*1040;
+  show(Math.max(0,Math.min(180,Math.round((px-44)*180/968))));pause();
+};
+show(0);
+</script>
+</html>

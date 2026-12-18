@@ -1,4 +1,5 @@
 #pragma once
+#include "FluidJenda/FluidMaterial.h"
 #include <cstddef>
 #include <vector>
 
@@ -59,7 +60,7 @@ FLUIDJENDACORE_API bool Allocate(std::vector<Transfer>& jobs, const std::vector<
 class FLUIDJENDACORE_API Flow
 {
 public:
-    Flow(int columns, int rows, double cellSize);
+    Flow(int columns, int rows, double cellSize, FluidMaterial fluid={});
     const int nx, ny;
     const double dx;
     std::vector<Cell> cells;
@@ -81,7 +82,9 @@ public:
     int section = -1; // x index of first column to the right of a gauged cross section
     double crossed = 0;
     std::size_t steps = 0, evaluations = 0, retries = 0, badCell = 0;
+    FluidMaterial Material() const { return material; }
     double Volume() const;
+    double MassKg() const { return material.MassKg(Volume()); }
     // Signed eastward rates (m³/s) across internal x faces at stride,
     // 2*stride, ... before Step. Integrate with the accepted lastDt.
     bool Discharges(int stride, std::vector<double>& rates) const;
@@ -103,6 +106,7 @@ public:
     // Laboratory method B, only for the flat 1D channel without structures or sources.
     bool StepMuscl(double end);
 private:
+    const FluidMaterial material;
     struct Budget { double incoming=0, exit=0, flow=0; };
     enum class Trial { Ready, Retry, Invalid };
     bool Limits(double& end, double& ax, double& ay, bool flowX);

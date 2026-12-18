@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Materiály kapalin v53](protokoly/Materialy-v53.md)** · Jádro používá hustotu materiálu pro síly, hmotnost a přenos hybnosti. V jedné oblasti je jedna kapalina. Samostatná sada má 159 úspěšných testů. Další krok je [ověření Údolí ve Windows s UE5](Start-UE5-v53.md) včetně materiálového assetu, přetlaku u dna, uložení a obnovy. Prototyp zatím nepočítá fyzikální viskozitu ani interakci různých kapalin.
+
 **[Závěr zkoušek vztlaku v52](protokoly/Tempo-v52.md)** · Sérii měření pevně vedeného bloku uzavíráme. Čtyřikrát pomalejší pohyb zvýšil rozdíl mezi opačnými pohyby po návratu z 0,565 na 1,326 N. Zůstává 50 % příspěvku stěn laboratorního bloku a regresní sada 36 průběhů. Přesnost při neutrálním vztlaku zůstává otevřená. Další milník je [první spuštění Údolí v UE5 na Windows](Start-UE5-v52.md) s kontrolou sestavení, automatického testu a obnovy stavu.
 
 **[Vychýlení a návrat bloku v51](protokoly/Vychyleni-v51.md)** · E05 porovnává šest pohybů a nehybnou kontrolu ze čtyř stavů vody. Při 2,5 mm zůstává mezi opačnými pohyby po pěti sekundách průměrný rozdíl 0,565 N. Spodní stěna přispívá 0,523 N. V dalším pokusu zachovat výchylku 2,5 mm a porovnat dobu jedné cesty 0,15, 0,30 a 0,60 s. Pro každou dobu použít nehybnou kontrolu ve stejném čase a znovu rozložit síly po pěti sekundách držení.
@@ -149,9 +151,18 @@ Jména vycházejí z [kapitoly 28](FluidJenda.md#k28). V E01 určit typy, jednot
 | E04 | `SetGateOpening` | Identita stavidla, hodnota 0–1, čas a pořadí → potvrzená událost nebo důvod odmítnutí. |
 | E04 | `ApplyTerrainEdit` | Geometrie, čas a výchozí revize → nová revize a vytlačený objem, případně odmítnutí celé změny. |
 | E04 | `OnFloodStateChanged` | Hra z potvrzených vzorků vyhodnotí změnu stavu s údaji o trase, profilu, místě, čase a důvodu. |
+| E05 | `FluidMaterial`, `FluidInteraction` | Jeden materiál na oblast. Přenos pouze mezi shodnými materiály. Evidovat objem, hmotnost i hybnost. |
+| E05 | `UFluidJendaMaterial`, `SampleWater` | Vytvořit materiál před inicializací. U platného vzorku vrátit také ID, hustotu a hydrostatický přetlak u dna. |
 | E08–E09 | `SampleGround`, `SubmitWheelPatch` | Vrátit oporu, vlhkost, materiál a únosnost. Přijmout časovaný kontakt kola s dráhou, tlakem a smykem pro další krok. |
 
 **Jednotky a přesnost.** Jádro používá metry, sekundy a kilogramy, referenční výpočet CPU typ `double`. Převody cm ↔ m soustředit do Runtime. Pro každou vrstvu a dlaždici evidovat společnou výškovou referenci a lokální počátek. Před interpolací ověřit, že vzorky patří do stejné propojené oblasti. Samotná blízkost bodů neumožňuje přenos přes zeď ani z mostu do řeky.
+
+### Kapaliny po prvním ověření v Unreal Enginu
+
+1. **Viskozita jedné kapaliny**. Použít dynamickou viskozitu v Pa·s a kinematickou viskozitu μ/ρ. Ověřit profil rychlosti mezi deskami a útlum smykové vlny při zmenšení časového kroku a rozestupu částic. Oddělit numerické vyhlazování XSPH. Proměřit stabilitu a čas snímku i pro vysokou viskozitu.
+2. **Voda a olej**. Začít v malé 3D oblasti. Odděleně sledovat hmotnost fází, společný tlak, přenos hybnosti a mezifázové napětí. Ověřit ustálení lehčího oleje nahoře, promíchání pohybem nádoby a opětovné oddělení. U tělesa sčítat vztlak podle objemu vytlačeného v každé fázi.
+3. **Voda a med**. Zavést hmotnostní zlomek rozpuštěné složky, transport proudem, difuzi a závislost hustoty i viskozity na koncentraci a teplotě. Kontrolovat hmotnost obou složek a meze koncentrace. Objem roztoku nemusí odpovídat součtu původních objemů.
+4. **Přenosy a uložení**. Před povolením výměny směsí změnit datový formát a ověřit obnovu složení, hmotnosti a hybnosti po uložení i přechodu mezi 3D oblastí a mřížkou. Zachovat načtení starého Údolí jako čisté vody.
 
 <a id="krok"></a>
 

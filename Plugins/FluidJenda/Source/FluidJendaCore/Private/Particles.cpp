@@ -302,11 +302,11 @@ bool ParticleLiquid::Step(double dt,const ParticleBoundary* boundary)
             if (!finite3(next[i].velocity)) return false;
         }
     }
-    const auto result=reaction*(1000.*d*d*d/dt);
-    const auto rotation=moment*(1000.*d*d*d/dt);
-    const auto support=density*(1000.*d*d*d/dt);
+    const double scale=cfg.material.DensityKgM3()*d*d*d/dt;
+    const auto result=reaction*scale;
+    const auto rotation=moment*scale;
+    const auto support=density*scale;
     if (!finite3(result) || !finite3(rotation) || !finite3(support)) return false;
-    const double scale=1000.*d*d*d/dt;
     if (!std::isfinite(positive*scale) || !std::isfinite(positiveDensity*scale)) return false;
     upward=positive*scale;
     upwardDensity=positiveDensity*scale;

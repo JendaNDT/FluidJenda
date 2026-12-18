@@ -5,7 +5,6 @@
 
 namespace FluidJenda {
 namespace {
-constexpr double density=1000.;
 struct Batch {
     std::size_t count=0;
     Point3 momentum{};
@@ -17,7 +16,8 @@ bool finitePoint(Point3 p)
 }
 bool ready(const Flow& grid,const ParticleLiquid& liquid)
 {
-    return std::isfinite(grid.time) && grid.time>=0 &&
+    return FluidInteraction{grid.Material(),liquid.Material()}.CanTransfer() &&
+           std::isfinite(grid.time) && grid.time>=0 &&
            std::abs(grid.time-liquid.Time())<=1.e-9 &&
            std::isfinite(grid.dry) && grid.dry>=0;
 }
@@ -35,6 +35,7 @@ bool closeChange(double actual,double expected,double scale)
 bool propose(const Flow& grid,std::map<std::size_t,Batch>& changes,
              double quantum,bool taking,ExchangeReceipt& receipt)
 {
+    const double density=grid.Material().DensityKgM3();
     const double area=grid.dx*grid.dx;
     if (!(area>0 && std::isfinite(area))) return false;
     const double sign=taking?-1.:1.;
@@ -59,9 +60,11 @@ bool propose(const Flow& grid,std::map<std::size_t,Batch>& changes,
         if (!closeChange((s.qx-w.qx)*area*density,sign*b.momentum.x,mass+std::abs(b.momentum.x)) ||
             !closeChange((s.qy-w.qy)*area*density,sign*b.momentum.y,mass+std::abs(b.momentum.y))) return false;
         receipt.volume+=volume;
+        receipt.massKg+=mass;
         receipt.momentum=receipt.momentum+b.momentum;
     }
-    return std::isfinite(receipt.volume) && finitePoint(receipt.momentum);
+    return receipt.massKg>0 && std::isfinite(receipt.massKg) &&
+           std::isfinite(receipt.volume) && finitePoint(receipt.momentum);
 }
 }
 
@@ -86,7 +89,7 @@ bool SurfaceExchange::Take(Flow& grid,ParticleLiquid& l,const std::vector<Point3
                            ExchangeReceipt& receipt) const
 {
     if (!l.nx || !ready(grid,l) || sites.empty() || sites.size()>1000000-l.state.size()) return false;
-    const double quantum=unit(l);
+    const double quantum=unit(l),density=grid.Material().DensityKgM3();
     std::map<std::size_t,Batch> changes;
     std::vector<LiquidParticle> add;
     add.reserve(sites.size());
@@ -135,7 +138,7 @@ bool SurfaceExchange::Land(Flow& grid,ParticleLiquid& l,const std::vector<std::s
                            ExchangeReceipt& receipt) const
 {
     if (!ready(grid,l) || indices.empty() || indices.size()>l.state.size()) return false;
-    const double quantum=unit(l);
+    const double quantum=unit(l),density=grid.Material().DensityKgM3();
     std::vector<bool> used(l.state.size());
     std::map<std::size_t,Batch> changes;
     for (auto index:indices) {

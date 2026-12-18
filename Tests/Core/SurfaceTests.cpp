@@ -55,6 +55,8 @@ void thaw()
         require(saved.Advance(10,5000) && near(saved.liquid,s.liquid),"restore during thaw");
         require(s.Advance(-2,20000) && near(s.ice,30) && near(s.Total(),30),"ice balance");
     }
+    const auto oil=BodyForces(.5,.4,0,-2,FluidJenda::FluidMaterial::Oil());
+    require(near(oil.buoyancy,4414.5) && near(oil.dragY,-720.),"oil buoyancy and drag");
     const auto left=BodyForces(.5,.4,0,-2),right=BodyForces(.5,.4,0,2);
     require(near(left.buoyancy,4905) && near(left.dragY,-right.dragY) && left.dragY<0 &&
             BodyForces(.5,.4,0,0).dragY==0,"buoyancy and relative drag");

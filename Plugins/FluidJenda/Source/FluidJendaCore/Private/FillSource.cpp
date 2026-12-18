@@ -3,15 +3,17 @@
 #include <cmath>
 
 namespace FluidJenda {
-bool FillSource::Start(double amount,double flow)
+bool FillSource::Start(double amount,double flow,FluidMaterial fluid)
 {
     if (!(amount>0 && flow>0 && std::isfinite(amount+flow))) return false;
+    material=fluid;
     capacity=amount;rate=flow;metered=delivered=0;next=0;
     return true;
 }
 
 bool FillSource::Advance(ParticleLiquid& water,const FloatingVessel& body,double dt)
 {
+    if (!FluidInteraction{material,water.Material()}.CanTransfer()) return false;
     const auto& g=body.Geometry();
     const auto& cup=body.Boundary();
     const double d=water.Spacing(),unit=d*d*d;

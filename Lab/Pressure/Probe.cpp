@@ -57,7 +57,7 @@ int main(int argc,char** argv)
         if (!squeeze && (draft<0 || draft>=g.Height() || inside)) return 6;
         // The dry-cavity reference is not applicable during submerged drainage.
         if (squeeze && frame%2==0) slice(view,water,water.Particles().size());
-        const double reference=squeeze?0:9810*g.Area()*draft;
+        const double reference=squeeze?0:water.Material().SpecificWeightNPerM3()*g.Area()*draft;
         const double unit=water.Volume()*1.e6/water.Particles().size();
         if (frame>end-18) mean+=total/.30;
         out<<frame/60.<<','<<1000*base<<','<<1000*offset<<','<<60*total<<','<<60*support

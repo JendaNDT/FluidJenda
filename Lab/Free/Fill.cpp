@@ -26,7 +26,7 @@ int main(int argc,char** argv)
     FillSource pump;
     if (!bath(water,mm,true,radius*.01) || !body.Start(g,{.165,.135,.1}) ||
         !body.Start(g,{.165,.135,.15-body.CentreDepth()},0,0,0,OpenVessel::Rim::Flush,outside) ||
-        !pump.Start(target*1.e-6,flow*1.e-6)) return 3;
+        !pump.Start(target*1.e-6,flow*1.e-6,water.Material())) return 3;
     const auto bathSize=water.Particles().size();
     const double unit=mm*mm*mm*.001;
     if (std::abs(bathSize*unit-9342)>1.e-7) return 4;
@@ -83,7 +83,7 @@ int main(int argc,char** argv)
         out<<frame/60.<<','<<body.Read().angle/rad<<','<<1000*c.World({0,0,-.09}).z<<','
            <<1000*std::min(z1,z2)<<','<<1000*std::max(z1,z2)<<','<<pump.Delivered()*1.e6<<','
            <<pump.Pending()*1.e6<<','<<unit*fresh<<','<<unit*ambient<<','<<inside<<','
-           <<FlotationReserve(g,inside*1.e-6)*1000<<','<<60*reaction<<','<<60*stop<<','
+           <<FlotationReserve(g,inside*1.e-6,water.Material())*1000<<','<<60*reaction<<','<<60*stop<<','
            <<water.Particles().size()<<','<<retries;
         if (trace) balance.measure(out,water,body);
         out<<'\n';

@@ -39,7 +39,8 @@ inline double ease(double t) {
 }
 
 struct Demo {
-    Flow grid{Columns,Rows,Dx};
+    explicit Demo(FluidMaterial material={}):grid(Columns,Rows,Dx,material) {}
+    Flow grid;
     ParticleLiquid liquid;
     SurfaceExchange transfer;
     Cup cup;
@@ -69,6 +70,7 @@ struct Demo {
         initial=grid.Volume();
         cup=Cup({Start,Middle,StartZ()});
         ParticleSettings settings;
+        settings.material=grid.Material();
         settings.spacing=Pour::Spacing;
         settings.lower={0,0,-.02};
         settings.upper={Columns*Dx,Rows*Dx,.55};
@@ -77,8 +79,10 @@ struct Demo {
     Point3 Momentum() const {
         Point3 sum{};
         for (const auto& c:grid.cells)
-            sum=sum+Point3{c.water.qx,c.water.qy,0}*(1000.*CellArea);
-        for (const auto& p:liquid.Particles()) sum=sum+p.velocity*.001;
+            sum=sum+Point3{c.water.qx,c.water.qy,0}*(grid.Material().DensityKgM3()*CellArea);
+        const double d=liquid.Spacing();
+        const double mass=liquid.Material().MassKg(d*d*d);
+        for (const auto& p:liquid.Particles()) sum=sum+p.velocity*mass;
         return sum;
     }
     // Only measure discontinuities at conversion. Gravity, hand motion,

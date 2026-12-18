@@ -63,7 +63,7 @@ bool run(const std::filesystem::path& out,int resolution,const Motion& motion,in
                     continue;
                 }
                 // Equal and opposite of the positional constraint impulse.
-                impulse-=body.correction*1000*volume/dt;
+                impulse-=body.correction*liquid.Material().DensityKgM3()*volume/dt;
                 const Probe old(previousRim);
                 for (std::size_t i=0;i<samples.size();++i) {
                     const auto p=liquid.Particles()[i].position;

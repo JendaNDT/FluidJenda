@@ -10,6 +10,7 @@ bool VesselLoad::Begin(const FloatingVessel& body,const ParticleLiquid& water)
     original.reserve(water.Particles().size());
     for (const auto& a:water.Particles())
         original.push_back(body.Boundary().Contains(a.position));
+    material=water.Material();
     spacing=water.Spacing();
     time=water.Time();
     if (!Sample(body,water)) return false;
@@ -19,7 +20,7 @@ bool VesselLoad::Begin(const FloatingVessel& body,const ParticleLiquid& water)
 
 bool VesselLoad::Sample(const FloatingVessel& body,const ParticleLiquid& water)
 {
-    if (!(body.Inertia()>0 && spacing==water.Spacing() && time<=water.Time()) ||
+    if (water.Material()!=material || !(body.Inertia()>0 && spacing==water.Spacing() && time<=water.Time()) ||
         original.size()!=water.Particles().size()) return false;
     const auto& g=body.Geometry();
     const double half=.5*g.width+g.wall;
@@ -45,9 +46,9 @@ bool VesselLoad::Sample(const FloatingVessel& body,const ParticleLiquid& water)
     reading.originalAbove=above*volume;
     reading.originalAway=away*volume;
     reading.fromOutside=external*volume;
-    reading.massKg=g.dryMass+1000*reading.inside;
+    reading.massKg=g.dryMass+material.MassKg(reading.inside);
     reading.waterCentre=count?centre+sum*(1./count):centre;
-    reading.combinedCentre=centre+sum*(1000*volume/reading.massKg);
+    reading.combinedCentre=centre+sum*(material.MassKg(volume)/reading.massKg);
     time=water.Time();
     return true;
 }

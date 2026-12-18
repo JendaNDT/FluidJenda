@@ -17,7 +17,8 @@ int main(int argc,char** argv)
     for (auto& c:grid.cells) c.water.h=bath/tank;
     Immersion v;
     VesselGeometry g{.12,.075,.015,.015,1.6};
-    const double start=(bath+g.dryMass/1000)/tank-g.dryMass/(1000*g.Area());
+    const double density=grid.Material().DensityKgM3();
+    const double start=(bath+g.dryMass/density)/tank-g.dryMass/(density*g.Area());
     const double dt=1./hz;
     if (!v.Attach(grid,1,1,g,.12)) return 3;
     // Initialize hydrostatic displacement and zero vertical speed.
@@ -44,7 +45,7 @@ int main(int argc,char** argv)
         const auto& r=v.Read();
         out<<i/60.<<','<<fed*1.e6<<','<<r.inside*1.e6<<','<<(r.inside-fed)*1.e6<<','<<r.bottom*1000<<','
            <<(r.bottom+g.Height())*1000<<','<<(grid.Volume()+r.displaced)*1000/tank<<','
-           <<1000*FlotationReserve(g,r.inside)<<','<<support*60<<','<<r.velocity<<','<<r.buoyancy
+           <<1000*FlotationReserve(g,r.inside,grid.Material())<<','<<support*60<<','<<r.velocity<<','<<r.buoyancy
            <<','<<entry<<','<<contact<<'\n';
     }
     out.close();

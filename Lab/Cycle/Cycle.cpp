@@ -74,7 +74,7 @@ int main(int argc,char** argv)
         const double draft=(water.Volume()-.33*.27*base)/(.33*.27-g.Area());
         if (draft<0 || draft>=g.Height() || inside) return 6;
         if (frame%2==0) slice(view,water,water.Particles().size());
-        const double reference=9810*g.Area()*draft;
+        const double reference=water.Material().SpecificWeightNPerM3()*g.Area()*draft;
         const double unit=water.Volume()*1.e6/water.Particles().size();
         if (frame>back+126) sum+=total/.30;
         out<<frame/60.<<','<<1000*base<<','<<speed<<','<<60*total<<','<<60*support

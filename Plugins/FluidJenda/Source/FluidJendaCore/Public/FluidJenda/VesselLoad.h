@@ -29,6 +29,7 @@ public:
                          int layers,int steps,double dt,std::vector<LiquidParticle>& result);
 private:
     std::vector<unsigned char> original;
+    FluidMaterial material;
     LoadReading reading;
     double initial=0,spacing=0,time=0;
 };
