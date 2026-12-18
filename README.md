@@ -4,6 +4,8 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · Nejbližší pokus propojí dopad vody, vlny a plovák. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
+
 ## v57 · Vlnění hladiny
 
 [Stáhnout přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.html) · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.blend) · [Projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v57/FluidJenda-UE5-v57.zip) · [Měření a omezení](docs/protokoly/Vlny-v57.md)

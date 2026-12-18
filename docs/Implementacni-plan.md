@@ -1,5 +1,9 @@
 # FluidJenda – implementační plán
 
+**[Navazující implementační plán v58 až v64](Plan-v58-v64.md)** · Výchozí stav v57. Otevřené úkoly, závislosti, přejímací testy a postup pro první spuštění na PC s UE5. Číslování E01–E13 a T01–T22 zůstává v platnosti.
+
+[58 · Dopady](Plan-v58-v64.md#v58) · [59 · Tělesa](Plan-v58-v64.md#v59) · [60 · Windows a výkon](Plan-v58-v64.md#v60) · [61 · Pěna](Plan-v58-v64.md#v61) · [62 · Směsi](Plan-v58-v64.md#v62) · [63 · Teplo](Plan-v58-v64.md#v63) · [64 · Zvuk](Plan-v58-v64.md#v64)
+
 **[Vlnění hladiny v57](protokoly/Vlny-v57.md)** · Implementován samostatný lineární modul SurfaceWaves pro pravoúhlou nádrž s rovnoměrnou hloubkou. Laboratoř ověřuje osm pokusů mimo Unreal. Další krok je [sestavení Údolí](Start-UE5-v57.md) a potom porovnání dotazu na výšku s vykreslenou hladinou v testovací nádrži UE5. Před napojením dopadů částic rozdělit svislý impulz mezi vlnu a podložku, zachovat objem a nezdvojovat energii. Zpětný vliv plováku, GPU a oceán zůstávají otevřené.
 
 **[Laboratoř kapalin v56](protokoly/Makro-v56.md)** · Ověřen převod 507 snímků z částic do Blenderu, připraveny referenční záběry a porovnání kaustiky. U nezávislého FLIP se mění objem sítě už před výtokem. Před kalibrací ověřit klidovou nádobu a oddělit objem částic od rekonstrukce. Prioritou zůstává [sestavení Údolí v UE5](Start-UE5-v55.md).
