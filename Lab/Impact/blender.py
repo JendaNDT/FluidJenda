@@ -140,12 +140,13 @@ def build(k):
                 drop.keyframe_insert('location',frame=1+int(row['frame']))
         drop.location=(x-.45,y-.3,float(event['z_m'])-.12)
         drop.keyframe_insert('location',frame=tick)
-        for frame,value in ((tick-.01,1),(tick,0)):
+        for frame,value in ((1,1),(tick,0)):
             drop.scale=(value,)*3
             drop.keyframe_insert('scale',frame=frame)
         for curve in drop.animation_data.action.fcurves:
             for knot in curve.keyframe_points:
-                knot.interpolation='LINEAR'
+                # Blender merges scale keys closer than its frame tolerance.
+                knot.interpolation='CONSTANT' if curve.data_path=='scale' else 'LINEAR'
     bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=.025,depth=.05)
     float_ob=bpy.context.object
     float_ob.name='Plovák'
@@ -182,10 +183,18 @@ if 'check' in sys.argv:
     for k,sc in enumerate(bpy.data.scenes):
         bpy.context.window.scene=sc
         water=next(o for o in sc.objects if o.name.startswith('Hladina'))
+        spheres=[o for o in sc.objects if o.name.startswith('Dávka ')]
+        assert len(spheres)==[1,10,1,0][k]
         coords=np.empty((nx*ny,3),dtype='f')
         for n in range(121):
             sc.frame_set(n+1)
             deps=bpy.context.evaluated_depsgraph_get()
+            visible=[o.evaluated_get(deps) for o in spheres if o.evaluated_get(deps).scale.x>.5]
+            falling=[a for a in air if int(a['scene'])==k and int(a['frame'])==n]
+            assert len(visible)==len(falling),(k,n)
+            for a in falling:
+                position=Vector((float(a['x_m'])-.45,float(a['y_m'])-.3,float(a['z_m'])))
+                assert min((o.location-position).length for o in visible)<1e-6
             active=water.evaluated_get(deps)
             keys=active.data.shape_keys.key_blocks
             keys[n+1].data.foreach_get('co',coords.ravel())
