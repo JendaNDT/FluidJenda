@@ -146,6 +146,7 @@ bool OpenVessel::Project(Point3& p,double r) const
 WallSample OpenVessel::SupportAt(Point3 p,double spacing) const
 {
     constexpr double h=ParticleLiquid::Support;
+    constexpr double scale=3.141592653589793*h*h*.25;
     const auto q=Local(p);
     const double a=.5*shape.width,b=a+shape.wall,reach=h*spacing;
     const double top=rim==Rim::FlushPressure?-.48*spacing:0.;
@@ -159,7 +160,6 @@ WallSample OpenVessel::SupportAt(Point3 p,double spacing) const
         if (r2>=reach*reach || r2==0) return;
         const double d=std::sqrt(r2),t=d/reach;
         const double u=1-t*t, v=1-t;
-        constexpr double scale=3.141592653589793*h*h*.25;
         sample.density+=scale*h*v*v*v*v*v*(128+t*(325+t*(345+t*(175+t*35))))/315.;
         sample.push=sample.push+away*(scale*u*u*u*u/d);
     };
