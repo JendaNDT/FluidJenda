@@ -6,6 +6,14 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · V samostatné laboratoři lze měřit i odezvu těles a brázdu. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
 
+## v60 · Obnova simulace a výkon
+
+**[Stáhnout report pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v60/Provoz.html)** · [Data a uložené stavy](https://github.com/JendaNDT/FluidJenda/releases/download/v60/Provoz-data.zip) · [Výsledky](docs/protokoly/Provoz-v60.md)
+
+Otevři Provoz.html v Edge nebo Chromu. Vyber **U stěny**, přepni měrku na **Vlna u levé stěny** a spusť přehrávání. Plná čára ukazuje souvislý běh, přerušovaná pokračování po načtení. Po celé minutě se obě křivky překrývají. Záložka **Výkon CPU** ukazuje náklady fyziky, dotazů i přípravy hladiny. Report funguje offline bez instalace.
+
+[Zdrojový projekt UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v60/FluidJenda-UE5-v60.zip) · [První sestavení na Windows](docs/Start-UE5-v60.md) · [Opakování testů v C++](Lab/Operations/README.md). Nové dotazy a ukládání jsou ověřené v samostatném jádře. Integrace s Unreal Enginem čeká na první sestavení.
+
 ## v59 · Tělesa ve vodě
 
 **[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v59/Telesa-data.zip) · [Výsledky](docs/protokoly/Telesa-v59.md)
