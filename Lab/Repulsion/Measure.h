@@ -85,7 +85,7 @@ struct Sample {
             const int cell=(z*ny+y)*nx+x;
             link[i]=head[cell];head[cell]=i;
         }
-        const auto w=[](double r2){const double u=1.-r2/(h*h);return u*u*u;};
+        const auto w=[h](double r2){const double u=1.-r2/(h*h);return u*u*u;};
         peak=*std::max_element(rho.begin(),rho.end())/(1+6*w(1)+12*w(2)+8*w(3));
         closest=std::sqrt(min2)*h*d*1000;
         rms=std::sqrt(rms/a.size())*1000;
