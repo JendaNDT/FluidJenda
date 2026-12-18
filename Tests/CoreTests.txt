@@ -203,6 +203,7 @@ FluidJenda.Thermal.Errors
 FluidJenda.Thermal.Humidity
 FluidJenda.Thermal.Legacy
 FluidJenda.Thermal.Melt
+FluidJenda.Thermal.Mist
 FluidJenda.Thermal.Open
 FluidJenda.Thermal.Replay
 FluidJenda.Thermal.Table

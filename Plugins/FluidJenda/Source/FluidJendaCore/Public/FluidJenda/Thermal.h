@@ -37,6 +37,7 @@ struct HeatSetup {
 struct HeatInput {
     double heaterW=0,ambientW=0,dissipationW=0;
     double evaporationM3s=0,mixingM3s=0,condensationM3s=0,ventM3s=0;
+    double mistFraction=0; // share of condensation nucleated in the cooled gas at the lid
 };
 struct HeatLedger {
     double heaterJ=0,ambientJ=0,dissipationJ=0,bodyToPoolJ=0,lidJ=0;
@@ -50,6 +51,7 @@ struct ThermalSurface {
 };
 struct HeatSample {
     double time=0,waterK=0,bodyK=0,iceKg=0,liquidKg=0,vaporKg=0,filmKg=0;
+    double mistKg=0,mistExtinctionPerM=0;
     double humidity=0,gasNearKg=0,gasFarKg=0,energyJ=0,errorJ=0,errorKg=0;
     double iceFraction=0,liquidFraction=0,vaporFraction=0;
     WaterProperties liquid;
@@ -61,6 +63,7 @@ struct HeatSample {
 class FLUIDJENDACORE_API ThermalChamber {
 public:
     using Bytes=std::vector<std::uint8_t>;
+    static constexpr unsigned StateBytes=312;
     HeatStatus Reset(const HeatSetup& setup,FluidMaterial material={});
     HeatStatus ImportPool(const Region& previous);
     HeatStatus ImportMixture(const Mixture& previous);
@@ -79,7 +82,7 @@ private:
     struct Portion { double kg=0,h=0; };
     HeatSetup cfg;
     Portion pool,nearGas,farGas;
-    double bodyJ=0,film=0,time=0;
+    double bodyJ=0,film=0,mist=0,time=0;
     std::uint64_t tick=0,nextId=1;
     HeatLedger book;
     std::vector<HeatEvent> events;

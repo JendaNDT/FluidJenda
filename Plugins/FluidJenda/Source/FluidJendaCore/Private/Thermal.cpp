@@ -111,13 +111,16 @@ HeatSample ThermalChamber::Sample() const
     a.gasFarKg=farGas.kg;
     a.vaporKg=nearGas.kg+farGas.kg;
     a.filmKg=film;
+    a.mistKg=mist;
+    // Qext approximately 2 for 10 micrometre droplets in visible light.
+    a.mistExtinctionPerM=3*2*mist/(4*1.e-5*1000*(.5*cfg.headM3));
     a.time=time;
     a.ledger=book;
-    const double total=pool.kg+a.vaporKg+film;
+    const double total=pool.kg+a.vaporKg+film+mist;
     a.iceFraction=a.iceKg/total;
-    a.liquidFraction=(a.liquidKg+film)/total;
+    a.liquidFraction=(a.liquidKg+film+mist)/total;
     a.vaporFraction=a.vaporKg/total;
-    a.energyJ=pool.h+nearGas.h+farGas.h+film*liquidH(cfg.lidK)+bodyJ;
+    a.energyJ=pool.h+nearGas.h+farGas.h+(film+mist)*liquidH(cfg.lidK)+bodyJ;
     a.errorJ=a.energyJ-initialH(cfg)-cfg.bodyCapacity*(cfg.bodyK-W::MeltK)
         -book.heaterJ-book.ambientJ-book.dissipationJ+book.lidJ+book.exhaustJ-book.transportJ;
     a.errorKg=total+book.exhaustKg-cfg.waterKg-book.transportKg;
@@ -137,7 +140,7 @@ HeatSample ThermalChamber::Sample() const
 double ThermalChamber::MaxStep(const HeatInput& u) const
 {
     if (!pool.kg || !(u.heaterW>=0 && u.dissipationW>=0 && u.evaporationM3s>=0 &&
-        u.mixingM3s>=0 && u.condensationM3s>=0 && u.ventM3s>=0 &&
+        u.mixingM3s>=0 && u.condensationM3s>=0 && u.ventM3s>=0 && u.mistFraction>=0 && u.mistFraction<=1 &&
         std::isfinite(u.heaterW+std::abs(u.ambientW)+u.dissipationW+u.evaporationM3s+
                       u.mixingM3s+u.condensationM3s+u.ventM3s))) return 0;
     const auto a=Sample();
@@ -197,7 +200,12 @@ bool ThermalChamber::Integrate(double dt,const HeatInput& u)
     const double excess=std::max(0.,farGas.kg/zone-W::SaturationKgM3(cfg.lidK));
     const auto dew=Take(farGas,excess*u.condensationM3s*dt);
     const double release=dew.h-dew.kg*liquidH(cfg.lidK);
-    film+=dew.kg;book.condensedKg+=dew.kg;
+    // Deposit suspended droplets onto the cold collector over a 2 s time scale.
+    // Mist and film share the lid thermostat. No second latent heat release.
+    const double captured=mist*(-std::expm1(-.5*dt));
+    mist+=dew.kg*u.mistFraction-captured;
+    film+=dew.kg*(1-u.mistFraction)+captured;
+    book.condensedKg+=dew.kg;
     book.lidJ+=release;book.throughputJ+=release;
     Emit(HeatEventKind::Condense,dew.kg,release);
     const auto lost=Take(farGas,farGas.kg*u.ventM3s*dt/zone);
@@ -270,7 +278,7 @@ HeatStatus DrySolution(Mixture& m,double kg,DryingReceipt& r) { return ThermalDr
 bool ThermalChamber::Valid() const
 {
     if (!validSetup(cfg) || !nextId || tick==UINT64_MAX || !(time>=0 && std::isfinite(time)) ||
-        (tick==0)!=(time==0) || !(pool.kg>=.01 && pool.kg<=1 && film>=0 && film<=1)) return false;
+        (tick==0)!=(time==0) || !(pool.kg>=.01 && pool.kg<=1 && film>=0 && film<=1 && mist>=0 && mist<=1)) return false;
     const auto gasOK=[&](Portion p) {
         return p.kg>=0 && p.kg<=.5*cfg.headM3*W::PressurePa/(461.5*W::BoilK) &&
             (p.kg>0 || p.h==0) && p.h>=p.kg*W::SteamH(W::MeltK)-1.e-8 &&
@@ -284,7 +292,7 @@ bool ThermalChamber::Valid() const
                    book.condensedKg,book.returnedKg,book.exhaustKg,book.exhaustJ,book.throughputJ})
         if (!(x>=0 && std::isfinite(x))) return false;
     return std::abs(book.evaporatedKg+book.boiledKg-book.condensedKg-a.vaporKg-book.exhaustKg)<=1.e-10 &&
-        std::abs(book.condensedKg-book.returnedKg-film)<=1.e-10 && std::abs(a.errorKg)<=1.e-10 &&
+        std::abs(book.condensedKg-book.returnedKg-film-mist)<=1.e-10 && std::abs(a.errorKg)<=1.e-10 &&
         std::abs(a.errorJ)<=1.e-6+1.e-10*book.throughputJ;
 }
 }

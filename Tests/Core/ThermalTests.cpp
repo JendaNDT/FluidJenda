@@ -147,6 +147,25 @@ void humidity()
     near(a.Sample().humidity,1,1.e-6);near(a.Sample().filmKg,0);
     balance(a.Sample());
 }
+void mist()
+{
+    auto a=make(Closed);
+    auto u=drive(Closed,0,20);
+    u.mistFraction=.25;
+    check(a.Step(.05,u) && a.Sample().vaporKg>0,"dry gas");
+    near(a.Sample().mistExtinctionPerM,0);
+    check(a.Advance(59,.05,u),"suspended condensate");
+    const auto s=a.Sample();
+    check(s.mistKg>0 && s.mistExtinctionPerM>0,"fog");
+    near(s.mistKg+s.filmKg+s.ledger.returnedKg,s.ledger.condensedKg);
+    balance(s);
+    ThermalChamber b;
+    check(b.Restore(a.Save(),6301) && b.Advance(40,.05),"capture");
+    const auto r=b.Sample();
+    near(r.mistKg,s.mistKg*std::exp(-1.),1.e-12);
+    near(r.ledger.lidJ,s.ledger.lidJ);
+    balance(r);
+}
 void legacy()
 {
     Region r;
@@ -231,6 +250,7 @@ int main(int argc,char** argv)
     else if (test=="Humidity") humidity();
     else if (test=="Closed") cycles(Closed);
     else if (test=="Open") cycles(Open);
+    else if (test=="Mist") mist();
     else if (test=="Legacy") legacy();
     else if (test=="Drying") drying();
     else if (test=="Replay") replay();

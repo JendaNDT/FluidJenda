@@ -6,6 +6,14 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · V samostatné laboratoři lze měřit i odezvu těles a brázdu. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
 
+## v63 · Voda, led a pára
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v63/Teplo-data.zip) · [Výsledky](docs/protokoly/Teplo-v63.md)
+
+Stáhni Teplo.html a otevři ho v aktuálním Edge nebo Chromu. Přepínej mezi uzavřenou a otevřenou komorou a porovnej ve stejném čase množství vrácené vody a únik energie. V pokusu **Mráz a obleva** sleduj výšku ledu a volnou hladinu. Přehrávač používá šest minutových pokusů ve dvou časových krocích a funguje offline.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v63/FluidJenda-UE5-v63.zip) · [Návod pro Windows](docs/Start-UE5-v63.md) · [Opakování testů](Lab/Thermal/README.md). Samostatná komora používá čistou vodu při atmosférickém tlaku. Sestavení komponenty a materiál v editoru zbývá ověřit.
+
 ## v62 · Voda s olejem a medem
 
 **[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi.blend) · [Data](https://github.com/JendaNDT/FluidJenda/releases/download/v62/Smesi-data.zip) · [Výsledky](docs/protokoly/Smesi-v62.md)

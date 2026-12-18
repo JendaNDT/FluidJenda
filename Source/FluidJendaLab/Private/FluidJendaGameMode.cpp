@@ -8,6 +8,7 @@
 #include "FluidJenda/Region.h"
 #include "FluidJenda/Whitewater.h"
 #include "FluidJendaMixtureComponent.h"
+#include "FluidJendaThermalComponent.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
@@ -133,6 +134,14 @@ struct FFluidJendaWaveProbe final : FFluidJendaSource
             !MixtureProbe->SampleCamera(FVector(5,5,8),5) || MixtureProbe->bInsideLiquid ||
             !MixtureProbe->ResetTank(EFluidJendaMixture::Honey) || !MixtureProbe->StepTank() ||
             !MixtureProbe->SampleCamera(FVector(5,5,1),5) || MixtureProbe->LayerId != 3) return false;
+        auto* HeatProbe = NewObject<UFluidJendaThermalComponent>(&Water);
+        if (!HeatProbe->ResetChamber(100.,0.,1.) ||
+            !HeatProbe->StepChamber(333550.,0.,false,false,false) ||
+            !FMath::IsNearlyEqual(HeatProbe->IceGrams,50.,1.e-6)) return false;
+        const auto ThermalSave = HeatProbe->SaveChamber();
+        if (!HeatProbe->StepChamber(333550.,0.,false,false,false) ||
+            !HeatProbe->LoadChamber(ThermalSave) ||
+            !FMath::IsNearlyEqual(HeatProbe->OpenFraction,.5,1.e-7)) return false;
         return Before.SurfaceZCm==After.SurfaceZCm && Before.Revision==After.Revision;
     }
 };

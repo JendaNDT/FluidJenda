@@ -4,6 +4,8 @@
 
 [58 · Dopady](Plan-v58-v64.md#v58) · [59 · Tělesa](Plan-v58-v64.md#v59) · [60 · Windows a výkon](Plan-v58-v64.md#v60) · [61 · Pěna](Plan-v58-v64.md#v61) · [62 · Směsi](Plan-v58-v64.md#v62) · [63 · Teplo](Plan-v58-v64.md#v63) · [64 · Zvuk](Plan-v58-v64.md#v64)
 
+**[Teplo v63](protokoly/Teplo-v63.md)** · 236 testů samostatného jádra. Přenos tepla, mráz a obleva, odpařování, var, kondenzace a odtok páry. [Ověřit UE5](Start-UE5-v63.md) a použít záznamy událostí pro v64.
+
 **[Směsi v62](protokoly/Smesi-v62.md)** · 222 testů samostatného jádra. Oddělování oleje, vztlak na rozhraní, rozpouštění, obnova složení a optika při 20 °C. [Ověřit UE5](Start-UE5-v62.md) a změřit závislost na rozlišení před kalibrací.
 
 **[Přepad v61](protokoly/Prepad-v61.md)** · 208 testů samostatného jádra. Přenos vody přes hranu, unášení pěny, výstup vzduchu a obnova celé dvojice oblastí. Na novém PC [ověřit UE5](Start-UE5-v61.md), připravit materiál a Niagara System. Bez enginu následuje [práce s více kapalinami](Plan-v58-v64.md#v62).

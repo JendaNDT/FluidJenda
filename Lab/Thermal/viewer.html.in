@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidJenda · Teplo a voda</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091622;color:#e3f2f7;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1220px,96%);margin:18px auto}header,.row,nav,.controls{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}h1{font-size:29px;letter-spacing:-.7px;margin:2px 0}
+.note,small,footer{font-size:13px;color:#a6bfd0}.tag{color:#7fe6ce;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:650}
+button,select{font:inherit;background:#162d40;color:inherit;padding:9px 14px;border:1px solid #335164;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:#7fe6ce}button[aria-pressed=true],#play{background:#7fe6ce;color:#0a252b;font-weight:600}
+nav{margin:16px 0}nav button{flex:1;padding:9px 4px}select{font-size:14px}
+.panel{padding:16px 21px;background:#102434;border:1px solid #264253;border-radius:14px}
+.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:16px}
+#temp{font-size:36px;font-weight:600;letter-spacing:-1px;color:#81e7d4}
+#subtitle{color:#c8dfea;margin-top:8px}#tank{width:100%;display:block}
+#plot{width:100%;cursor:crosshair;margin-top:12px;display:block}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;border-top:1px solid #314555;padding-top:10px}
+strong{font-size:19px;display:block;font-weight:550}
+#legend{display:flex;gap:18px;margin:5px 0 15px;font-size:14px}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
+#explain{background:#183348;padding:13px 15px;border-radius:8px;color:#cbe1eb;font-size:14px;min-height:88px}
+.controls{margin:15px 0}output{min-width:72px;text-align:right;font-size:19px}
+input{flex:1;accent-color:#80e6d5;cursor:pointer}#play{min-width:103px}
+[hidden]{display:none!important}img{width:100%;display:block;border-radius:9px}.labels{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:10px}
+svg text{font:15px system-ui;fill:#d7eaf6}svg .num{font-size:21px;font-weight:600}svg .muted{font-size:13px;fill:#97b9ce}
+@media(max-width:1020px){header,.controls,nav{flex-wrap:wrap}.grid{grid-template-columns:1fr}#tank,#plot{max-width:570px;margin:auto}nav button{min-width:135px}}
+</style>
+<main>
+<header><div><div class="tag">FluidJenda　/　Laboratoř 63</div><h1>Voda, led a pára</h1></div>
+<div class="row"><small>101 325 Pa</small><select id="hz" aria-label="Časový krok"><option value="20">Krok 50 ms</option><option value="40">Krok 25 ms</option></select>
+<button id="reference">Led v Blenderu</button></div></header>
+<nav><button data-key="equal">Výměna tepla</button><button data-key="winter">Mráz a obleva</button><button data-key="melt">Tání ledu</button>
+<button data-key="closed">Uzavřená komora</button><button data-key="open">Otevřená komora</button><button data-key="boil">Var</button></nav>
+<section id="lab">
+<div class="grid">
+<div class="panel">
+<div class="row"><span id="temp"></span><span id="state" class="tag"></span></div>
+<svg id="tank" viewBox="0 0 550 321" role="img" aria-label="Schéma zásob vody v jednotlivých skupenstvích">
+<defs>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#1ab7cd"/><stop offset="1" stop-color="#106589"/></linearGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#f8ffff"/><stop offset="1" stop-color="#8ec6e6"/></linearGradient>
+<pattern id="crystals" width="36" height="44" patternUnits="userSpaceOnUse"><path d="M5 0L18 21L0 33M18 21L36 33M18 21L5 44" fill="none" stroke="#5486a6" opacity=".24"/></pattern>
+</defs>
+<g id="chamber">
+<path d="M20 45 V274 Q20 282 28 282 H338 Q346 282 346 274 V45" fill="#091a28" stroke="#628496" stroke-width="4"/>
+<rect id="fluid" x="23" width="320" fill="url(#water)"/>
+<rect id="solid" x="23" width="320" fill="url(#ice)"/>
+<rect id="texture" x="23" width="320" fill="url(#crystals)"/>
+<g id="vapor"><rect x="20" y="33" height="13" width="326" rx="4" fill="#87b6ce"/>
+<text id="lid" x="183" y="23" text-anchor="middle"></text>
+<path id="vent" d="M273 39h20l17 -22h42m-9 -6l9 6l-9 6" fill="none" stroke="#ffbf70" stroke-width="4"/>
+<g id="drops"></g>
+<text x="183" y="92" text-anchor="middle" class="muted">Vodní pára</text>
+<text id="air" x="183" y="118" text-anchor="middle" class="num"></text>
+<path d="M25 133H342" stroke-dasharray="4 5" stroke="#43637b"/>
+<text id="rh" x="183" y="158" text-anchor="middle"></text>
+<g id="ripple" fill="none" stroke="#ccffff" stroke-width="2"><ellipse cx="183" cy="188" rx="60" ry="7"/><ellipse cx="183" cy="188" rx="38" ry="4"/></g>
+</g>
+<text id="inside" x="183" y="246" text-anchor="middle" class="num"></text>
+<rect id="heater" x="48" y="291" width="270" height="5" rx="2.5"/>
+<text x="183" y="318" id="power" text-anchor="middle"></text>
+<g id="side"></g>
+</g>
+<g id="pair">
+<rect x="12" y="40" width="226" height="218" rx="15" fill="#0b1c2a" stroke="#3b637b" stroke-width="2"/>
+<rect x="310" y="40" width="226" height="218" rx="15" fill="#0b1c2a" stroke="#3b637b" stroke-width="2"/>
+<rect id="cold" x="18" y="106" width="214" height="146" rx="10"/><rect id="hot" x="316" y="106" width="214" height="146" rx="10"/>
+<text x="125" y="80" text-anchor="middle">100 g vody</text><text x="423" y="80" text-anchor="middle">100 g vody</text>
+<text id="leftT" x="125" y="187" text-anchor="middle" class="num"></text><text id="rightT" x="423" y="187" text-anchor="middle" class="num"></text>
+<path d="M310 143H240m12 -10l-12 10l12 10" fill="none" stroke-width="4" stroke="#ffc37c"/>
+<text x="274" y="293" text-anchor="middle" id="heat"></text></g>
+</svg>
+<div id="subtitle"></div>
+</div>
+<div class="panel">
+<div class="row"><b id="chartName"></b><small>60 sekund</small></div>
+<canvas id="plot" width="1030" height="360" aria-label="Graf naměřených hodnot v čase"></canvas>
+<div id="legend"></div>
+<div id="explain"></div>
+<div id="metrics"></div>
+</div>
+</div>
+<div class="panel controls"><button id="start">Od začátku</button><button id="play">Přehrát</button>
+<output></output><input id="seek" type="range" min="0" max="600" step="1" aria-label="Čas"><small>60 s</small>
+<select id="speed" aria-label="Rychlost"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
+<footer>Schéma bez délkového měřítka · 10 vzorků za sekundu · Kliknutím do grafu nastavíš čas pro všechny pokusy. Voda v nádrži má v každém okamžiku jednu teplotu.</footer>
+</section>
+<section class="panel" id="render" hidden>
+<img src="data:image/png;base64,@IMAGE@" alt="Jedna nádrž ve třech okamžicích zamrzání">
+<div class="labels"><b>0 s　·　5 °C</b><b>15 s　·　0 °C</b><b>30 s　·　−5 °C</b></div>
+<p>Stejných 100 g vody při ochlazování. Led zabírá větší objem. Celková výška vzroste z 10,00 mm na 10,91 mm. Modrá vrstva představuje kapalinu, světlá led.</p>
+<footer>Blender Cycles · V souboru Teplo.blend spusť animaci od prvního snímku. Tři nádrže přehrávají tentýž záznam s časovým posunem 0, 15 a 30 sekund. Tvar krystalů je ilustrační.</footer>
+</section>
+</main>
+<script>
+const data=@DATA@;
+const $=q=>document.querySelector(q), tabs=[...document.querySelectorAll('nav button')], put=(k,v)=>$('#'+k).textContent=v;
+const fmt=(n,d=2)=>Number(n).toFixed(d).replace('.',','),temp=k=>fmt(k-273.15,2)+' °C',g=n=>fmt(n,3)+' g';
+const palette=['#73e6d3','#ffbd73','#a9b5ff'];
+const charts={
+ equal:['Teplota · °C',32,['water_K','Chladnější dávka'],['body_K','Teplejší dávka']],
+ winter:['Hmotnost · g',100,['liquid_g','Voda'],['ice_g','Led']],
+ closed:['Celkem od začátku · g',2.4,['evap_g','Odpařeno'],['dew_g','Zkondenzovalo'],['return_g','Vráceno']],
+ open:['Celkem od začátku · g',2.4,['evap_g','Odpařeno'],['return_g','Vráceno'],['exit_g','Uniklo']],
+ boil:['Pára · g',.8,['boil_g','Vzniklo varem']]};
+charts.melt=charts.winter;
+const notes={
+ equal:'Tepelná kapacita obou dávek je stejná. Teplo přechází přes společnou stěnu. Izolovaná dvojice se blíží k 20 °C.',
+ winter:'Prvních 30 s odebíráme teplo a dalších 30 s ho vracíme. Během změny skupenství se teplota drží na 0 °C. Průtok se s rostoucím podílem ledu omezuje.',
+ melt:'K roztání 100 g ledu na bodu tání je potřeba 33 355 J. Ve 30. sekundě je dodána přesně polovina. Teplota zůstává stejná.',
+ closed:'Každých šest sekund se na tři sekundy zapne odpařování. Na studeném víku se sráží voda. Po nahromadění 0,1 g se kapka vrátí do nádrže.',
+ open:'Stejné podmínky jako v uzavřené komoře. Část páry odchází větráním a odnáší energii. Přepni mezi komorami a porovnej výsledky ve stejném čase.',
+ boil:'Při 100 °C dodává ohřívač 25 W. Energie se spotřebuje na změnu skupenství. Pára zůstává ve dvou plynových zónách, víko nechladí.'};
+let key='closed',i=240,run,playing=false,stamp,from;
+function stop(){playing=false;put('play','Přehrát')}
+function select(k){
+ stop();key=k;$('#lab').hidden=false;$('#render').hidden=true;$('#reference').setAttribute('aria-pressed',false);
+ tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===key));
+ run=data[key+$('#hz').value];put('explain',notes[key]);put('chartName',charts[key][0]);
+ $('#legend').innerHTML=charts[key].slice(2).map((s,j)=>'<span><i style="background:'+palette[j]+'"></i>'+s[1]+'</span>').join('');
+ show(i)
+}
+function graph(){
+ const c=$('#plot').getContext('2d'),[title,max,...curves]=charts[key];
+ c.clearRect(0,0,1030,360);c.font='24px system-ui';
+ for(let j=0;j<=4;j++){
+  const y=25+j*67;c.fillStyle='#a5c1d3';c.fillText(fmt(max*(1-j/4),max<5?1:0),0,y+8);c.fillStyle='#315167';c.fillRect(77,y,913,2)
+ }
+ c.textAlign='center';c.fillStyle='#a5c1d3';
+ for(let j=0;j<=60;j+=10)c.fillText(j+' s',77+913*j/60,338);
+ c.textAlign='left';const x=77+913*i/600;c.fillStyle='#bedfea';c.fillRect(x,25,2,268);
+ curves.forEach(([field],j)=>{
+ const y=a=>293-268*(a[field]-(field.endsWith('_K')?273.15:0))/max;
+ c.beginPath();run.frames.forEach((a,n)=>c.lineTo(77+913*n/600,y(a)));
+ c.lineWidth=4;c.strokeStyle=c.fillStyle=palette[j];c.stroke();
+ c.beginPath();c.arc(x,y(run.frames[i]),8,0,Math.PI*2);c.fill()
+ })
+}
+function show(frame){
+ i=Math.min(600,Math.max(0,Math.round(frame)));$('#seek').value=i;put('temp',temp(run.frames[i].water_K));
+ $('output').textContent=fmt(i/10,1)+' s';graph();
+ const s=run.frames[i],eq=key==='equal',ice=key==='melt'||key==='winter',cold=key==='closed'||key==='open',vent=key==='open';
+ const visible=(id,yes)=>$('#'+id).style.display=yes?'':'none';
+ visible('pair',eq);visible('chamber',!eq);visible('vapor',!ice);visible('vent',vent);
+ let side=[],metrics=[];
+ const err=Math.abs(s.error_J).toExponential(1).replace('.',',')+' J';
+ if(eq){
+  put('state','Tepelný kontakt');put('leftT',temp(s.water_K));put('rightT',temp(s.body_K));
+  const color=k=>'hsl('+(198-(k-283.15)*8.5)+' 65% 32%)';
+  $('#cold').setAttribute('fill',color(s.water_K));$('#hot').setAttribute('fill',color(s.body_K));
+  put('heat','Přeneseno '+fmt(s.body_J,1)+' J');put('subtitle','Dvě dávky po 100 g　·　počáteční rozdíl 20 °C');
+  metrics=[['Rozdíl',fmt(s.body_K-s.water_K,4)+' °C'],['Přeneseno',fmt(s.body_J,1)+' J']]
+ }else{
+  const total=ice?180*s.level_mm/10.91:92,solid=ice?total*s.ice_mm/s.level_mm:0;
+  for(const [id,y,h] of [['fluid',280-total+solid,total-solid],['solid',280-total,solid],['texture',280-total,solid]]){
+   $('#'+id).setAttribute('y',y);$('#'+id).setAttribute('height',Math.max(0,h))
+  }
+  put('inside',ice?(s.ice_g>68?'':fmt(s.liquid_g,1)+' g vody'):g(s.liquid_g)+' vody');
+  if(ice){
+   put('state',key==='melt'?'Tání':i<300?'Ochlazování':'Ohřev');
+   const cool=key==='winter'&&i<300;
+   put('power',key==='melt'?'+555,92 W':(cool?'−':'+')+'1 216,5 W');
+   $('#heater').setAttribute('fill',cool?'#7dbaf7':'#ffc17b');
+   side=[['Led',fmt(s.ice_g,2)+' g'],['Voda',fmt(s.liquid_g,2)+' g'],['Vrstva ledu',fmt(s.ice_mm)+' mm'],['Volná plocha',fmt(100*s.open_fraction,1)+' %']];
+   put('subtitle','Hmotnost 100 g　·　celková výška '+fmt(s.level_mm)+' mm');
+   metrics=[['Dodané teplo',fmt(s.heater_J,0)+' J'],['Odvedené teplo',fmt(Math.abs(s.ambient_J),0)+' J']]
+  }else{
+   put('state',cold?'Cyklus '+Math.min(10,1+Math.floor(i/60))+' / 10':'Var');
+   put('lid',cold?'Víko · 10 °C':'Bez chlazení');put('air',g(s.vapor_g));
+   put('rh','Nasycení u hladiny '+fmt(s.rh*100,1)+' %');
+   $('#heater').setAttribute('fill',cold?'#28485f':'#ffc17b');
+   put('power',cold?(i<600&&i%60<30?'Odpařování zapnuto':'Odpařování vypnuto'):'+25 W');
+   $('#drops').innerHTML=Array.from({length:7},(_,n)=>'<ellipse cx="'+(51+n*44)+'" cy="47" rx="'+(s.film_g*70)+'" ry="'+(s.film_g*115)+'" fill="#99daff"/>').join('');
+   visible('ripple',run.drips.some(t=>i/10>=t-1e-8&&i/10-t<.4));
+   side=cold?[['Odpařeno',g(s.evap_g)],['Na víku',g(s.film_g)],['Vráceno',g(s.return_g)],['Únik páry',g(s.exit_g)]]:
+    [['Varem vzniklo',g(s.boil_g)],['U hladiny',g(s.near_g)],['U víka',g(s.far_g)],['Příkon','25 W']];
+   put('subtitle',cold?'Vrácené kapky　'+Math.round(s.return_g*10)+' × 0,1 g　·　kondenzace celkem '+g(s.dew_g):'Zásoba páry v celé komoře　'+g(s.vapor_g));
+   metrics=cold?[['Teplo víka',fmt(s.lid_J,1)+' J'],['Únik energie',fmt(s.exit_J,1)+' J']]:[['Ohřívač',fmt(s.heater_J,1)+' J'],['Teplo varu','2 257 kJ/kg']]
+  }
+  $('#side').innerHTML=side.map(([k,v],j)=>'<text x="376" y="'+(46+j*67)+'" class="muted">'+k+'</text><text x="376" y="'+(72+j*67)+'" class="num">'+v+'</text>').join('')
+ }
+ metrics.push(['Chyba bilance',err]);
+ $('#metrics').innerHTML=metrics.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
+}
+function resetClock(){from=i;stamp=performance.now()}
+function animate(now){if(!playing)return;show(from+(now-stamp)*.01*+$('#speed').value);if(i===600)stop();else requestAnimationFrame(animate)}
+tabs.forEach(b=>b.onclick=()=>select(b.dataset.key));
+$('#reference').onclick=()=>{stop();if($('#lab').hidden)return select(key);$('#render').hidden=false;$('#lab').hidden=true;tabs.forEach(b=>b.setAttribute('aria-pressed',false));$('#reference').setAttribute('aria-pressed',true)};
+$('#hz').onchange=()=>select(key);$('#speed').onchange=resetClock;$('#start').onclick=()=>{stop();show(0)};
+$('#play').onclick=()=>{if(playing)return stop();if(i===600)show(0);playing=true;put('play','Pauza');resetClock();requestAnimationFrame(animate)};
+$('#seek').oninput=e=>{stop();show(+e.target.value)};
+$('#plot').onclick=e=>{stop();show((1030*e.offsetX/e.target.clientWidth-77)*600/913)};
+select(key)
+</script>
+</html>

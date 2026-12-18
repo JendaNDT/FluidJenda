@@ -18,7 +18,7 @@ void check(bool ok,const char* message)
 }
 ThermalChamber::Bytes read(const Path& file)
 {
-    check(std::filesystem::file_size(file)==304,"length");
+    check(std::filesystem::file_size(file)==ThermalChamber::StateBytes,"length");
     std::ifstream in(file,std::ios::binary);
     return {std::istreambuf_iterator<char>(in),{}};
 }
@@ -43,7 +43,7 @@ void run(const Path& dir,int mode,int hz,bool resume)
         csv.open(dir/"series.csv");
         events.open(dir/"events.csv");
         events<<"id,tick,time_s,kind,kg,heat_J,impulse_Ns\n"<<std::setprecision(16);
-        csv<<"time_s,water_K,body_K,ice_g,liquid_g,vapor_g,film_g,near_g,far_g,rh,ice_mm,level_mm,open_fraction,"
+        csv<<"time_s,water_K,body_K,ice_g,liquid_g,vapor_g,film_g,mist_g,near_g,far_g,rh,ice_mm,level_mm,open_fraction,"
               "density,viscosity,heater_J,ambient_J,body_J,lid_J,evap_g,boil_g,dew_g,return_g,exit_g,exit_J,"
               "energy_J,error_J,error_kg,throughput_J\n"<<std::setprecision(16);
     }
@@ -64,7 +64,7 @@ void run(const Path& dir,int mode,int hz,bool resume)
         if (step%(hz/10)) continue;
         const auto& b=s.ledger;
         csv<<double(step)/hz<<','<<s.waterK<<','<<s.bodyK<<','<<s.iceKg*1000<<','<<s.liquidKg*1000<<','
-           <<s.vaporKg*1000<<','<<s.filmKg*1000<<','<<s.gasNearKg*1000<<','<<s.gasFarKg*1000<<','<<s.humidity<<','
+           <<s.vaporKg*1000<<','<<s.filmKg*1000<<','<<s.mistKg*1000<<','<<s.gasNearKg*1000<<','<<s.gasFarKg*1000<<','<<s.humidity<<','
            <<s.surface.iceDepthM*1000<<','<<s.surface.levelM*1000<<','<<s.surface.flowFactor<<','<<s.liquid.density
            <<','<<s.liquid.viscosity<<','<<b.heaterJ<<','<<b.ambientJ<<','<<b.bodyToPoolJ<<','<<b.lidJ<<','
            <<b.evaporatedKg*1000<<','<<b.boiledKg*1000<<','<<b.condensedKg*1000<<','<<b.returnedKg*1000<<','
