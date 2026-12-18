@@ -24,6 +24,111 @@ ParticleSettings settings() {
     return s;
 }
 
+struct Tank {
+    Flow grid{90,60,.01};
+    SurfaceWaves waves;
+    SurfaceExchange transfer;
+    ParticleLiquid liquid;
+    ImpactReport result;
+    Tank() {
+        for (auto& c:grid.cells) c.water.h=.12;
+        require(waves.Reset({.9,.6,.12}),"pool");
+        require(liquid.Reset(settings(),{{{.275,.305,.123},{.3,-.4,-2}},
+                                         {{.625,.305,.123},{0,0,-2}},
+                                         {{.40,.305,.123},{0,0,0}}}),"drops");
+    }
+    bool land(std::vector<std::size_t> ids,double efficiency=.25) {
+        return transfer.LandWaves(grid,liquid,ids,waves,result,efficiency);
+    }
+};
+void impacts()
+{
+    Tank t;
+    require(t.land({1,0}),"simultaneous");
+    const auto& r=t.result;
+    require(r.events.size()==2 && r.events[0].particle==0 && r.events[1].particle==1,"canonical order");
+    near(t.grid.Volume(),.064802);
+    near(t.liquid.Volume(),.000001);
+    near(t.liquid.Particles()[0].position.x,.40);
+    near(r.receipt.momentum.z,-.004);
+    near(r.receipt.momentum.x,.0003);
+    near(r.receipt.momentum.y,-.0004);
+    near(r.gridDeltaJ,.5*1000*.54*9.81*r.rise*r.rise+.5*(.0003*.0003+.0004*.0004)/(.1*(.12+r.rise)));
+    const auto& a=t.grid.cells[r.events[0].cell].water;
+    near(a.qx*.1,.0003);near(a.qy*.1,-.0004);
+    near(r.supportMoment.x-.5*a.h*.1*a.qy,.305*(-.004)+.123*.0004);
+    near(r.supportMoment.y+.5*a.h*.1*a.qx,.123*.0003+.9*.002);
+    near(r.supportMoment.z,0);
+    for (const auto& c:t.grid.cells) near(c.water.h,.12+.000002/.54);
+    for (const auto& e:r.events) {
+        PoolReading read;
+        require(t.transfer.ReadPool(t.grid,t.waves,e.position,read) && read.wave.verticalSpeed<0,"two centres");
+        near(read.Height(),.12+r.rise);
+    }
+    Tank u;
+    require(u.land({0,1}),"in order");
+    near(u.waves.EnergyJ(),t.waves.EnergyJ(),0);
+    Tank still;
+    require(still.land({2}),"zero");
+    near(still.waves.EnergyJ(),0);
+    near(still.result.rise,1.e-6/.54);
+    Tank local;
+    ExchangeReceipt receipt;
+    require(local.transfer.Land(local.grid,local.liquid,{1},receipt),"v23");
+    near(local.grid.Volume(),.064801);
+    near(local.grid.cells[30*90+62].water.h,.13);
+}
+
+void impactBudget()
+{
+    Tank t;
+    require(t.waves.Impact(.275,.305,.02,.001),"previous pulse");
+    const double before=t.waves.EnergyJ();
+    require(t.land({0,1},1.e-6),"limited");
+    const auto& r=t.result;
+    require(r.gain>0 && r.gain<1 && r.waveDeltaJ<=r.budgetJ && r.waveDeltaJ>.999*r.budgetJ,"bound");
+    near(t.waves.EnergyJ()-before,r.waveDeltaJ);
+    require(r.events[0].approach<2,"moving surface");
+    const auto start=t.waves.EnergyJ();
+    for (int i=0;i<600;++i) {
+        require(t.waves.Advance(.1),"decay");
+        require(t.waves.EnergyJ()<=start+1.e-12,"passive");
+    }
+    near(t.waves.Time(),60,1.e-9);
+    near(t.grid.MassKg()+1000*t.liquid.Volume(),64.803,1.e-9);
+}
+
+void impactGuards()
+{
+    Tank t;
+    t.result.time=99;
+    require(!t.land({}) && !t.land({0,0}) && !t.land({0,3}) && !t.land({1},NAN),"invalid");
+    require(t.waves.Advance(.001) && !t.land({1}),"clock");
+    near(t.result.time,99);near(t.grid.Volume(),.0648);near(t.liquid.Volume(),3.e-6);
+    for (const auto reason:{PoolStatus::Dry,PoolStatus::Boundary,PoolStatus::Bed,PoolStatus::Depth,
+                            PoolStatus::Amplitude,PoolStatus::Geometry}) {
+        Tank u;
+        if (reason==PoolStatus::Dry) u.grid.cells[10].water.h=0;
+        if (reason==PoolStatus::Boundary) {
+            for (int j=0;j<60;++j) u.grid.cells[j*90+40].east=1;
+            u.grid.cells[50].water.h=0;
+        }
+        if (reason==PoolStatus::Bed) u.grid.cells[10].bed=.01;
+        if (reason==PoolStatus::Depth) u.grid.cells[10].water.h=.04;
+        if (reason==PoolStatus::Amplitude) require(u.waves.AddMode(1,0,.01,0),"large");
+        if (reason==PoolStatus::Geometry) require(u.waves.Reset({}),"other");
+        require(u.land({0}) && u.result.status==reason && !u.waves.Ready(),"fallback");
+        if (reason==PoolStatus::Boundary) near(u.grid.cells[50].water.h,0);
+    }
+    Tank crest;
+    require(crest.waves.AddMode(0,2,-.002,0),"crest");
+    require(crest.liquid.Reset(settings(),{{{.275,.305,.126},{0,0,-1}}}),"above base");
+    require(crest.land({0}) && !crest.land({0}),"once on crest");
+    Tank trough;
+    require(trough.waves.AddMode(0,2,.002,0),"trough");
+    require(!trough.land({0}),"still airborne");
+}
+
 void roundTrip()
 {
     Flow g(2,1,.1);
@@ -187,5 +292,8 @@ int main(int argc,char** argv)
     else if (name=="OilCarry") carry(true,FluidMaterial::Oil());
     else if (name=="HoneyCarry") carry(true,FluidMaterial::Honey());
     else if (name=="Partial") carry(false);
+    else if (name=="Impact") impacts();
+    else if (name=="ImpactBudget") impactBudget();
+    else if (name=="ImpactGuards") impactGuards();
     else return 1;
 }

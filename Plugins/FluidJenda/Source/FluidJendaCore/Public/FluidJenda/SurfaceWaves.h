@@ -30,6 +30,11 @@ public:
     bool Sample(double x,double y,WaveSample& out) const;
     bool Heights(int nx,int ny,std::vector<double>& out) const;
     double EnergyJ() const;
+    const WavePool& Pool() const { return config; }
+    bool Ready() const { return !modes.empty(); }
+    double Time() const { return elapsed; }
+    // Conservative peak envelope, including stored kinetic energy.
+    double AmplitudeBound() const;
     // Undamped angular frequency (rad/s), wavelength 2*pi/k.
     static double Frequency(double k,const WavePool& pool);
 private:
@@ -37,6 +42,7 @@ private:
         double transfer=0, stiffness=0, damping=0;
         double height=0, speed=0;
     };
+    double elapsed=0;
     WavePool config;
     std::vector<Mode> modes;
     bool Contains(double x,double y) const;

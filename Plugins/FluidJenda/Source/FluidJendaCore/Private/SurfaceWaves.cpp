@@ -32,6 +32,7 @@ bool SurfaceWaves::Reset(const WavePool& p)
         m.damping=2*p.fluid.KinematicViscosityM2s()*k*k;
         if (!(m.transfer>0 && std::isfinite(m.transfer*m.stiffness+m.damping*m.damping))) return false;
     }
+    elapsed=0;
     config=p;
     modes.swap(init);
     return true;
@@ -68,7 +69,7 @@ bool SurfaceWaves::Impact(double x,double y,double radius,double impulse)
 }
 bool SurfaceWaves::Advance(double dt)
 {
-    if (modes.empty() || !(dt>=0 && std::isfinite(dt))) return false;
+    if (modes.empty() || !(dt>=0 && std::isfinite(elapsed+dt))) return false;
     if (!dt) return true;
     auto next=modes;
     for (auto& m:next) {
@@ -96,8 +97,18 @@ bool SurfaceWaves::Advance(double dt)
         m.speed=(c-b*s)*m.speed-w2*s*old;
         if (!std::isfinite(m.height) || !std::isfinite(m.speed)) return false;
     }
+    elapsed+=dt;
     modes.swap(next);
     return true;
+}
+double SurfaceWaves::AmplitudeBound() const
+{
+    double bound=0;
+    for (std::size_t n=1;n<modes.size();++n) {
+        const auto& m=modes[n];
+        bound+=std::hypot(m.height,m.speed/std::sqrt(m.transfer*m.stiffness));
+    }
+    return bound;
 }
 double SurfaceWaves::EnergyJ() const
 {

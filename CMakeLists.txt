@@ -11,6 +11,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Viscosity.cpp
     ${plugin_source}/FluidJendaCore/Private/Capillarity.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceWaves.cpp
+    ${plugin_source}/FluidJendaCore/Private/Impact.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
@@ -315,6 +316,9 @@ if(BUILD_TESTING)
     foreach(suite IN ITEMS Dispersion VolumeEnergy Reflection Interference Decay Guards)
         add_test(NAME FluidJenda.SurfaceWaves.${suite} COMMAND SurfaceWaveTests ${suite})
     endforeach()
+    add_executable(ImpactRun Lab/Impact/Run.cpp)
+    target_link_libraries(ImpactRun PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Exchange.Scenarios COMMAND ImpactRun ${CMAKE_CURRENT_BINARY_DIR}/impact)
     add_executable(SurfaceWaveRun Lab/Waves/Run.cpp)
     target_link_libraries(SurfaceWaveRun PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.SurfaceWaves.Scenarios COMMAND SurfaceWaveRun
@@ -350,7 +354,7 @@ if(BUILD_TESTING)
     add_executable(SurfaceExchangeTests Tests/Core/SurfaceExchangeTests.cpp)
     target_include_directories(SurfaceExchangeTests PRIVATE Lab/Hybrid)
     target_link_libraries(SurfaceExchangeTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS RoundTrip Landing Guards Quantum Carry Partial OilCarry HoneyCarry)
+    foreach(suite IN ITEMS RoundTrip Landing Guards Quantum Carry Partial OilCarry HoneyCarry Impact ImpactBudget ImpactGuards)
         add_test(NAME FluidJenda.Exchange.${suite} COMMAND SurfaceExchangeTests ${suite})
     endforeach()
 endif()

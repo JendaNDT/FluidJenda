@@ -24,11 +24,15 @@ FluidJenda.Drainage
 FluidJenda.Exchange.Carry
 FluidJenda.Exchange.Guards
 FluidJenda.Exchange.HoneyCarry
+FluidJenda.Exchange.Impact
+FluidJenda.Exchange.ImpactBudget
+FluidJenda.Exchange.ImpactGuards
 FluidJenda.Exchange.Landing
 FluidJenda.Exchange.OilCarry
 FluidJenda.Exchange.Partial
 FluidJenda.Exchange.Quantum
 FluidJenda.Exchange.RoundTrip
+FluidJenda.Exchange.Scenarios
 FluidJenda.Excursion.Archive
 FluidJenda.Excursion.Fresh
 FluidJenda.FixedAnalysis
