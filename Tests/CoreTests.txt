@@ -2,6 +2,7 @@ FluidJenda.Approach
 FluidJenda.ApproachAnalysis
 FluidJenda.Arrival.Alignment
 FluidJenda.Arrival.Archive
+FluidJenda.Bodies.Capacity
 FluidJenda.Bodies.Guards
 FluidJenda.Bodies.Hull
 FluidJenda.Bodies.Mirror

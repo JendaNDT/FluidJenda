@@ -238,6 +238,70 @@ bool BodyTank::Step(double dt,bool tow)
     return true;
 }
 
+bool SetSubmergedBed(Flow& g,const std::vector<BedEdit>& changes,double rim)
+{
+    // Only a static connected component with no wet/dry transition. The
+    // existing Flow solver owns subsequent motion. No transfer across dams.
+    if (changes.empty() || g.nx<1 || g.ny<1 || g.cells.size()!=std::size_t(g.nx)*g.ny ||
+        g.openEast || !g.westFlux.empty() || !g.westGhost.empty() || !g.sources.empty() ||
+        !(g.dry>=0 && g.dx>0 && std::isfinite(g.dx+rim+g.dry))) return false;
+    const auto first=changes.front().cell;
+    if (first>=g.cells.size()) return false;
+    const double level=g.cells[first].bed+g.cells[first].water.h;
+    std::vector<std::size_t> queue{first};
+    std::vector<bool> visited(g.cells.size());
+    visited[first]=true;
+    double sum=0;
+    for (std::size_t j=0;j<queue.size();++j) {
+        const auto i=queue[j];
+        const auto& c=g.cells[i];
+        if (c.solid || !(c.water.h>g.dry && c.water.qx==0 && c.water.qy==0 &&
+            std::abs(c.bed+c.water.h-level)<1.e-12)) return false;
+        sum+=c.water.h;
+        const auto visit=[&](std::size_t neighbour,double sill) {
+            if (g.cells[neighbour].solid || visited[neighbour]) return;
+            if (sill<level) {
+                visited[neighbour]=true;
+                queue.push_back(neighbour);
+            }
+        };
+        if (i%g.nx) visit(i-1,g.cells[i-1].east);
+        if (i%g.nx+1<std::size_t(g.nx)) visit(i+1,c.east);
+        if (i>=std::size_t(g.nx)) visit(i-g.nx,g.cells[i-g.nx].north);
+        if (i+g.nx<g.cells.size()) visit(i+g.nx,c.north);
+    }
+    auto trial=g.cells;
+    std::vector<bool> changed(g.cells.size());
+    double rise=0;
+    for (const auto& e:changes) {
+        if (e.cell>=trial.size() || !visited[e.cell] || changed[e.cell] ||
+            e.solid || !std::isfinite(e.elevation)) return false;
+        changed[e.cell]=true;
+        rise+=e.elevation-trial[e.cell].bed;
+        trial[e.cell].bed=e.elevation;
+    }
+    const double after=level+rise/queue.size();
+    if (!(after<=rim && std::isfinite(after))) return false;
+    double remaining=0;
+    for (auto i:queue) {
+        auto& c=trial[i];
+        c.water.h=after-c.bed;
+        if (!(c.water.h>g.dry)) return false;
+        remaining+=c.water.h;
+        // A sill that opens or closes needs a transient spill solve.
+        const auto stable=[&](double sill) {
+            return std::isfinite(sill) && (sill<level)==(sill<after);
+        };
+        if ((i%g.nx && !stable(trial[i-1].east)) ||
+            (i%g.nx+1<std::size_t(g.nx) && !stable(c.east)) ||
+            (i>=std::size_t(g.nx) && !stable(trial[i-g.nx].north)) ||
+            (i+g.nx<trial.size() && !stable(c.north))) return false;
+    }
+    if (!std::isfinite(sum+remaining) || std::abs(remaining-sum)>1.e-10*sum) return false;
+    g.cells.swap(trial);
+    return true;
+}
+
 bool SampleHull(const SurfaceWaves& field,double level,const FreeReading& pose,
                 Point3 size,double damping,HullLoad& result)
 {

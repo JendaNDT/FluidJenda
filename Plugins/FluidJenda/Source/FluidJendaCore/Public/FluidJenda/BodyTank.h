@@ -53,6 +53,10 @@ private:
     bool Measure(TankReading& r,const SurfaceWaves& field) const;
 };
 
+// Quasi-static placement/removal in a wet basin at rest. Each edit gives
+// the new absolute bed including the submerged obstacle. No change on failure.
+FLUIDJENDACORE_API bool SetSubmergedBed(Flow& grid,const std::vector<BedEdit>& changes,double rim);
+
 // Independent quadrature for closed box hulls. Do not combine with the
 // particle boundary forces of FreeVessel on the same degrees of freedom.
 struct HullLoad {

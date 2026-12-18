@@ -104,6 +104,25 @@ void mirror()
         require(!a.Step(dt,true),"drive stays off");
     }
 }
+void capacity()
+{
+    Flow g(10,4,.02);
+    for (auto& c:g.cells) c.water.h=.1;
+    for (int i=4;i<40;i+=10) g.cells[i].east=.15;
+    const double initial=g.Volume();
+    require(SetSubmergedBed(g,{{12,.04},{13,.04}},.12),"place");
+    near(g.Volume(),initial);near(g.cells[0].water.h,.104);
+    near(g.cells[12].water.h,.064);near(g.cells[15].water.h,.1,0);
+    require(!SetSubmergedBed(g,{{13,.06}},.104) &&
+            !SetSubmergedBed(g,{{13,.05},{15,.05}},.15) &&
+            !SetSubmergedBed(g,{{13,.2}},.15),"capacity");
+    near(g.cells[13].bed,.04,0);
+    require(SetSubmergedBed(g,{{12,0},{13,0}},.15),"remove");
+    near(g.Volume(),initial);
+    for (const auto& c:g.cells) near(c.water.h,.1);
+    g.cells[0].water.qx=.1;
+    require(!SetSubmergedBed(g,{{13,.04}},.15),"not static");
+}
 void guards()
 {
     TankSetup c;BodyTank t;
@@ -180,6 +199,7 @@ int main(int argc,char** argv)
     if (s=="Passive") passive();
     else if (s=="Stone") stone();
     else if (s=="Mirror") mirror();
+    else if (s=="Capacity") capacity();
     else if (s=="Guards") guards();
     else if (s=="Hull") load();
     else if (s=="Replay") replay();

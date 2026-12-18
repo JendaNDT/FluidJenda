@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<title>FluidJenda · Tělesa ve vodě</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07171f;color:#f2fbff;font:16px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1150px,96%);min-width:880px;margin:2.6vh auto}header,nav,footer,.line{display:flex;align-items:center;gap:12px}
+header,.line{justify-content:space-between}h1{font-size:30px;margin:0;font-weight:600;letter-spacing:-.7px}b{color:#7ee1d2}
+small,.soft{color:#abc6cf}small{font-size:14px}header b{font-size:13px;letter-spacing:2px}
+button,select{background:#12313e;color:inherit;padding:9px 13px;border:1px solid #2d4d58;border-radius:8px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#6ec6c7}button[aria-pressed=true],#play{background:#83e8d4;color:#082630;font-weight:600}
+nav{flex-wrap:wrap;margin:16px 0}#mode{margin-left:auto}article{display:grid;grid-template-columns:1.55fr 1fr;gap:22px}
+canvas{display:block;width:100%;border-radius:8px}#chart{cursor:crosshair}figure{margin:0}aside{background:#0d2530;border:1px solid #20404b;border-radius:12px;padding:17px 20px}
+figcaption{margin-top:8px}aside .line{padding:4px 0}strong{font-size:21px}#events{margin-top:6px;min-height:44px}
+#events button{padding:4px 7px;font-size:14px;margin:2px}footer{margin-top:12px}#play{width:128px}
+input{flex:1;accent-color:#83e8d4}output{min-width:104px;text-align:right;font-size:19px}
+#key{display:inline-block;background:linear-gradient(90deg,#010e25,#10758b,#ffe0a6);width:80px;height:9px;margin:0 6px}
+.gold{color:#ffc480}p{margin:5px 0}#detail{font-size:14px;min-height:40px}#side{margin:6px 0}
+</style>
+<main>
+<header><div><b>FLUIDJENDA　/　59　　 LABORATOŘ VODY</b><h1>Tělesa ve vodě</h1></div>
+<span id="tank" class="soft"></span></header>
+<nav><button>Plovák</button><button>Kámen</button><button>Loď · 55 cm/s</button><button>30 cm/s</button>
+<button>Opačný směr</button><button>Mělčina</button>
+<select aria-label="Vrstva" id="mode"><option>Vlny</option><option>Hladina celkem</option><option>Podélný řez</option></select></nav>
+<article>
+<figure><canvas id="map" width="960" height="640"></canvas>
+<figcaption class="line"><small id="legend"></small><small id="view"></small></figcaption>
+<p id="detail" class="soft"></p></figure>
+<aside>
+<div class="line"><b id="state"></b><span id="speedText"></span></div>
+<canvas id="side" width="640" height="147"></canvas>
+<div class="line">Vzestup průměru<strong id="rise"></strong></div>
+<div class="line">Vytlačený objem<span id="volume"></span></div>
+<div class="line">Energie vln<span id="energy"></span></div>
+<div class="line"><span id="source"></span><span id="value"></span></div>
+<div class="line"><span id="load"></span><span id="force"></span></div>
+<div class="line"><b id="water"></b><b id="a"></b></div>
+<div class="line"><b class="gold" id="other"></b><b class="gold" id="b"></b></div>
+<canvas id="chart" width="640" height="145"></canvas>
+<small id="scale"></small>
+</aside>
+</article>
+<footer><button id="play">Přehrát</button><button id="reset">Začátek</button>
+<input aria-label="Čas" type="range" min="0" max="120" id="seek"><output></output>
+<select aria-label="Rychlost" id="speed"><option value=".1">0,1×</option><option selected value=".4">0,4×</option><option value="1">1×</option></select></footer>
+<p><small>Záznam C++　 /　 600 kroků za sekundu　 /　 Kliknutí do grafu změní čas. Mezerník spustí přehrávání.</small></p>
+</main>
+<script>
+const data=__ROWS__,raw=atob('__BIN__'),bytes=new Uint8Array(raw.length);
+for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+const grid=new Int16Array(bytes.buffer),$=s=>document.querySelector(s),ctx=s=>$(s).getContext('2d'),
+ map=ctx('#map'),side=ctx('#side'),chart=ctx('#chart'),mini=document.createElement('canvas');
+mini.width=96;mini.height=64;
+const pixels=mini.getContext('2d'),img=pixels.createImageData(96,64);
+const num=(v,d=1)=>v.toFixed(d).replace('.',','),mm=v=>num(v*1e3,3)+' mm';
+const put=(key,v)=>$('#'+key).textContent=v,gold='#ffbc78',mint='#7ee1d2';
+let k=2,n=36,playing=false,stamp=0,baseFrame=0,raf=0;
+function text(c,x,y,value,color='#e9ffff',size=20){
+ c.font='600 '+size+'px Segoe UI,sans-serif';c.fillStyle=color;c.fillText(value,x,y);
+}
+function profile(c,r){
+ const wide=c===map,W=c.canvas.width,H=c.canvas.height,Z=wide?310:57,S=wide?2000:670;
+ c.fillStyle='#061d27';c.fillRect(0,0,W,H);
+ const bottom=Z+r.depth_m*S;
+ c.fillStyle='#10566e';c.fillRect(0,Z-r.mean_m*S,W,r.mean_m*S+r.depth_m*S);
+ c.fillStyle='#204452';c.fillRect(0,bottom,W,6);
+ c.fillStyle=gold;
+ const z=Z-(r.z_m-r.depth_m)*S;
+ if(k===1){c.beginPath();c.arc(W*.5,z,.024*S,0,Math.PI*2);c.fill()}
+ else c.fillRect(W*.467,z-.02*S,W*.066,.04*S);
+ if(k>=2){
+  const x=r.hull_m*W/.9;
+  c.fillStyle='#ffefd5';c.fillRect(x-W*.083,Z-S*.021,W*.166,S*.043);
+  c.fillStyle='#ce9060';c.fillRect(x-W*.03,Z-S*.04,W*.06,S*.019);
+ }
+ if(wide){
+  text(c,32,55,'Řez hladinou · výška vln zvětšena 5×',mint,26);
+  text(c,32,95,k>=2?'Podél dráhy trupu, bedna promítnuta do řezu':'Středem nádrže','#c4dbe2');
+  text(c,32,595,'Tělesa a hloubka jsou v nezvětšeném svislém měřítku.');
+ } else text(c,12,23,'Pohled z boku','#c4dbe2',17);
+ c.strokeStyle=mint;c.lineWidth=3;c.beginPath();
+ const row=k>=2?27:32;
+ for(let j=0;j<96;j++){
+  const h=grid[(121*k+n)*6144+row*96+j]/1e6;
+  c.lineTo((j+.5)*W/96,Z-S*(r.mean_m+h*(wide?5:1)));
+ }
+ c.stroke();
+}
+function render(){
+ const idx=k*121+n,r=data[idx],m=$('#mode').selectedIndex,boat=k>=2,stone=k===1;
+ const gain=boat?4:stone?20:2.2;
+ if(m===2)profile(map,r);
+ else{
+  for(let i=0;i<6144;i++){
+   const z=grid[idx*6144+i]/1000+(m===1?r.mean_m*1000:0);
+   const a=Math.sign(z)*Math.sqrt(Math.min(1,Math.abs(z)/gain)),j=(6048-i+2*(i%96))*4;
+   img.data[j]=16+a*(a>0?239:15);img.data[j+1]=117+a*104;img.data[j+2]=139+a*(a>0?27:102);img.data[j+3]=255;
+  }
+  pixels.putImageData(img,0,0);map.drawImage(mini,0,0,960,640);
+  map.save();map.fillStyle=gold;map.lineWidth=3;map.strokeStyle='#372215';
+  if(stone){
+   map.globalAlpha=r.body_m<-.024?.37:1;map.beginPath();map.arc(480,320,26,0,Math.PI*2);map.fill();map.stroke();
+  } else{
+   map.fillRect(448,boat?192:288,64,64);map.strokeRect(448,boat?192:288,64,64);
+  }
+  map.restore();
+  if(boat){
+   map.save();map.translate(r.hull_m*960/.9,368);if(k===4)map.rotate(Math.PI);
+   map.beginPath();map.moveTo(-85,-30);map.lineTo(35,-37);map.lineTo(85,0);map.lineTo(35,37);map.lineTo(-85,30);map.closePath();
+   map.fillStyle='#fff0d4';map.fill();map.strokeStyle='#07171f';map.lineWidth=3;map.stroke();map.fillStyle='#173443';map.fillRect(-42,-21,58,42);
+   map.fillStyle='#f9ad69';map.fillRect(7,-21,9,42);map.restore();
+  }
+ }
+ $('#legend').innerHTML=m===2?'Poloha vůči původní hladině':'−'+gain+' mm <i id="key"></i> +'+gain+' mm · odmocninová stupnice';
+ put('view',m===2?'řez':'pohled shora');profile(side,r);
+ put('tank','90 × 60 cm　 /　 '+num(r.depth_m*100,1)+' cm　 /　 '+num(.54*r.depth_m*1000)+' l');
+ put('state',boat?(n<36?'Loď pod tahem':'Volný dojezd'):stone?(r.z_m<.02401?'Kámen na dně':r.volume_ml>0?'Ponoření':'Volný pád'):'Volný plovák');
+ put('speedText',num((boat?r.speed_m_s:r.v_m_s)*100,2)+' cm/s');
+ put('rise',mm(r.mean_m));put('volume',num(r.volume_ml,2)+' ml');put('energy',num(r.waves_J*1000,4)+' mJ');
+ put('source',boat?'Práce pohonu':stone?'Střed nad dnem':'Zdvih od rovnováhy');
+ put('value',boat?num(r.motor_J*1000,2)+' mJ':mm(stone?r.z_m:r.body_m));
+ put('load',boat?'Síla vody ve směru x':'Svislá síla vody');put('force',num(boat?r.drag_N:r.lift_N,4)+' N');
+ put('water',boat?'Vlna za zádí':stone?'Vlna 20 cm od kamene':'Vlna u plováku');
+ put('other',boat?'Zdvih bedny':stone?'Vlna uprostřed':'Zdvih plováku');
+ const pair=q=>[boat||stone?q.wake_m:q.box_m,stone?q.box_m:q.body_m];
+ put('a',mm(pair(r)[0]));put('b',mm(pair(r)[1]));
+ const max=Math.max(...data.slice(k*121,k*121+121).flatMap(pair).map(Math.abs));
+ chart.fillStyle='#081c25';chart.fillRect(0,0,640,145);chart.fillStyle='#274555';chart.fillRect(0,72,640,1);
+ for(let q=0;q<2;q++){
+  chart.beginPath();chart.strokeStyle=q?gold:mint;chart.lineWidth=3;
+  for(let j=0;j<=120;j++)chart.lineTo(j*639/120,72-66*pair(data[k*121+j])[q]/max);
+  chart.stroke();
+ }
+ chart.fillStyle='white';chart.fillRect(n*637/120,0,3,145);
+ put('scale','0 až 2 s　 /　 rozsah ±'+mm(max));
+ put('detail',boat?'V čase 0,60 s se odpojí tah. Sleduj, jak brázda rozhoupe oranžovou bednu.':stone?'Ponořená koule vytlačí 57,91 ml. Pro pád pod hladinu zvol podélný řez.':'Plovák začíná 4 mm nad rovnováhou. Při návratu předává energii vlnám.');
+ $('#seek').value=n;$('output').textContent=num(r.time_s,3)+' s';
+}
+function pause(){playing=false;cancelAnimationFrame(raf);$('#play').textContent='Přehrát'}
+function jump(i){pause();n=i;render()}
+function scene(i){
+ k=i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ jump([16,9,35,34,35,35][k]);
+}
+function tick(t){
+ if(!playing)return;
+ n=Math.max(0,Math.min(120,baseFrame+Math.floor((t-stamp)*.06*Number($('#speed').value))));
+ render();if(n===120)pause();else raf=requestAnimationFrame(tick);
+}
+$('#play').onclick=()=>{if(playing)return pause();playing=true;$('#play').textContent='Pauza';
+ stamp=performance.now();baseFrame=n===120?0:n;raf=requestAnimationFrame(tick)};
+$('#speed').onchange=()=>{baseFrame=n;stamp=performance.now()};
+$('#seek').oninput=e=>jump(+e.target.value);$('#reset').onclick=()=>jump(0);$('#mode').onchange=render;
+$('#chart').onclick=e=>jump(Math.round(e.offsetX*120/e.target.clientWidth));
+document.querySelectorAll('nav button').forEach((b,j)=>b.onclick=()=>scene(j));
+document.onkeydown=e=>{if(e.code==='Space'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();$('#play').click()}};
+scene(2);
+</script>
+</html>

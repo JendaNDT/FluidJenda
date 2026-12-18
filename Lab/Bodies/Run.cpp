@@ -27,12 +27,12 @@ void obstacle(std::ostream& out)
     for (double height:{0.,.04}) {
         Flow g(100,20,.01);
         g.section=50;
-        for (int j=0;j<20;++j) for (int i=0;i<100;++i) {
-            auto& c=g.cells[j*100+i];
-            if (i>=47 && i<53 && j>=7 && j<13) c.bed=height;
-            c.water.h=.08-c.bed;
-            c.water.qx=c.water.h*.22;
-        }
+        for (auto& cell:g.cells) cell.water.h=.08;
+        std::vector<BedEdit> rock;
+        for (int j=7;j<13;++j) for (int i=47;i<53;++i)
+            rock.push_back({std::size_t(j*100+i),height});
+        check(SetSubmergedBed(g,rock,.12) && std::abs(g.Volume()-.016)<1.e-12,"equal fill");
+        for (auto& cell:g.cells) cell.water.qx=cell.water.h*.22;
         const double initial=g.Volume();
         const auto momentum=[&]() {
             double q=0;

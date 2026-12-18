@@ -319,7 +319,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(BodyTankTests Tests/Core/BodyTankTests.cpp)
     target_link_libraries(BodyTankTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS Passive Stone Mirror Guards Hull Replay)
+    foreach(suite IN ITEMS Passive Stone Mirror Guards Hull Replay Capacity)
         add_test(NAME FluidJenda.Bodies.${suite} COMMAND BodyTankTests ${suite})
     endforeach()
 
