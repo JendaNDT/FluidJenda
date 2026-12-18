@@ -46,6 +46,7 @@ def main():
         run(tool('SpillwayLab'), OUT/'spillway')
         run(tool('MixtureLab'), OUT/'mixtures', '--quick')
         run(tool('ThermalLab'), OUT/'thermal')
+        run(tool('SoundLab'), OUT/'sound', '--ci')
         run(tool('CpuBaseline'), '--operations', OUT/'profile', '--quick')
     if args.measurements:
         for name, folder in (('Placement', 'vlna'), ('Uniform', 'vlna/uniform'),

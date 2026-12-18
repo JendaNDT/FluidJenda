@@ -11,6 +11,8 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/MixtureState.cpp
     ${plugin_source}/FluidJendaCore/Private/Thermal.cpp
     ${plugin_source}/FluidJendaCore/Private/ThermalState.cpp
+    ${plugin_source}/FluidJendaCore/Private/WaterSound.cpp
+    ${plugin_source}/FluidJendaCore/Private/WaterSoundPcm.cpp
     ${plugin_source}/FluidJendaCore/Private/Whitewater.cpp
     ${plugin_source}/FluidJendaCore/Private/Region.cpp
     ${plugin_source}/FluidJendaCore/Private/RegionCodec.cpp
@@ -269,6 +271,14 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
+    add_executable(WaterSoundTests Tests/Core/WaterSoundTests.cpp)
+    target_link_libraries(WaterSoundTests PRIVATE FluidJendaCore)
+    target_include_directories(WaterSoundTests PRIVATE Lab/Sound)
+    foreach(suite IN ITEMS Contact Budget Listener Occlusion Restore Envelope Invalid Heat Independence rain walk stream weir pitcher dive kettle)
+        add_test(NAME FluidJenda.Sound.${suite} COMMAND WaterSoundTests ${suite})
+    endforeach()
+    add_executable(SoundLab EXCLUDE_FROM_ALL Lab/Sound/Run.cpp)
+    target_link_libraries(SoundLab PRIVATE FluidJendaCore)
     add_executable(ThermalTests Tests/Core/ThermalTests.cpp)
     target_link_libraries(ThermalTests PRIVATE FluidJendaCore)
     target_include_directories(ThermalTests PRIVATE Lab/Thermal)
