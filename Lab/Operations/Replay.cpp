@@ -11,14 +11,24 @@
 namespace {
 using namespace Operations;
 using Path=std::filesystem::path;
-constexpr double dt=1./600;
 constexpr int duration=36000;
+struct Settings {
+    int scale=1, modes=24;
+    double step() const { return 1./(600*scale); }
+    Region pool() const {
+        auto water=rain(modes,600*scale);
+        if (modes>24) check(water.ResizeGrid(true),"fine grid");
+        return water;
+    }
+};
 struct Observation {
     double height=0,speed=0,wall=0,z=0,v=0,x=0,u=0,energy=0,bodyEnergy=0,volume=0;
     std::uint64_t last=0;
 };
 struct Run {
-    Region water=rain(),body=boat();
+    Settings cfg;
+    Region water,body;
+    explicit Run(Settings setup={}) : cfg(setup),water(setup.pool()),body(boat(setup.modes)) {}
     Observation sample() const {
         const auto& r=body.tank->Read();
         const auto& w=*water.waves;
@@ -31,7 +41,7 @@ struct Run {
                 water.lastEvents.empty()?0:water.lastEvents.back().id};
     }
     void step() {
-        check(water.Step(dt) && body.Step(dt,body.tick<360),"advance");
+        check(water.Step(cfg.step()) && body.Step(cfg.step(),body.tick<360u*cfg.scale),"advance");
         check(std::abs(water.Volume()-.064802)<1.e-11,"transfer balance");
     }
 };
@@ -63,7 +73,7 @@ struct Difference {
         check(a.last==b.last,"event order");
     }
 };
-void row(std::ostream& log,int run,int n,const Observation& a)
+void row(std::ostream& log,int run,int n,double dt,const Observation& a)
 {
     log<<run<<','<<n<<','<<n*dt<<','<<a.height<<','<<a.speed<<','<<a.wall<<','<<a.z<<','<<a.v
        <<','<<a.x<<','<<a.u<<','<<a.energy<<','<<a.bodyEnergy<<','<<a.volume<<','<<a.last<<'\n';
@@ -102,7 +112,12 @@ void importCheck(const Path& dir)
 int main(int argc,char** argv)
 {
     if (argc==3 && std::string(argv[1])=="--check") {importCheck(argv[2]);return 0;}
-    if (argc!=2) return 1;
+    Settings cfg;
+    if (argc==3 && std::string(argv[2])=="--half") cfg.scale=2;
+    else if (argc==3 && std::string(argv[2])=="--fine") cfg.modes=48;
+    else if (argc!=2) return 1;
+    const int steps=duration*cfg.scale;
+    const double dt=cfg.step();
     const Path dir(argv[1]);
     std::filesystem::create_directories(dir);
     std::ofstream log(dir/"replay.csv"),result(dir/"resume.csv"),events(dir/"events.csv");
@@ -112,39 +127,39 @@ int main(int argc,char** argv)
     // Find the last tick before the first wall signal above 10 micrometres.
     int beforeWall=0;
     {
-        auto scout=rain();
-        for (int i=1;i<=600;++i) {
+        auto scout=cfg.pool();
+        for (int i=1;i<=600*cfg.scale;++i) {
             check(scout.Step(dt),"scout");
             WaveSample q;
             check(scout.waves->Sample(0,.305,q),"wall");
             if (std::abs(q.elevation)>=1.e-5) {beforeWall=i-1;break;}
         }
     }
-    const int starts[]={0,96,150,beforeWall};
-    check(beforeWall>150,"first reflection");
-    std::vector<Observation> reference(beforeWall+duration+1);
+    const int starts[]={0,96*cfg.scale,150*cfg.scale,beforeWall};
+    check(beforeWall>starts[2],"first reflection");
+    std::vector<Observation> reference(beforeWall+steps+1);
     Region::Bytes waterEnd[4],bodyEnd[4];
     for (int j=0;j<=3;++j) {
-        Run run;
+        Run run(cfg);
         const auto file=[&](const char* type,int i){return dir/(type+std::to_string(i)+".fjrg");};
         if (j) {
             restore(run.water,file("water",j),610);restore(run.body,file("body",j),611);
             check(run.water.tick==std::uint64_t(starts[j]) && run.body.tick==run.water.tick,"tick");
         }
         Difference diff;
-        const int stop=(j?starts[j]:beforeWall)+duration;
+        const int stop=(j?starts[j]:beforeWall)+steps;
         for (int i=starts[j];i<=stop;++i) {
             if (i!=starts[j]) run.step();
             if (!j) for (int k=1;k<=3;++k) {
                 if (i==starts[k]) {save(run.water,file("water",k));save(run.body,file("body",k));}
-                if (i==starts[k]+duration) {waterEnd[k]=run.water.Save();bodyEnd[k]=run.body.Save();}
+                if (i==starts[k]+steps) {waterEnd[k]=run.water.Save();bodyEnd[k]=run.body.Save();}
             }
             if (i>starts[j]) for (const auto& e:run.water.lastEvents) if (e.tick==run.water.tick)
                 events<<j<<','<<e.tick<<','<<e.id<<','<<e.time<<','<<e.mass<<','<<e.pressure<<'\n';
-            if (i%10==0 || i==96 || i==beforeWall || i==96+duration || i==beforeWall+duration) {
+            if (i%(10*cfg.scale)==0 || i==starts[1] || i==beforeWall || i==starts[1]+steps || i==beforeWall+steps) {
                 const auto a=run.sample();
                 if (j) diff.observe(reference[i],a); else reference[i]=a;
-                row(log,j,i,a);
+                row(log,j,i,dt,a);
             }
         }
         if (j) {

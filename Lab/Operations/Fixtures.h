@@ -21,20 +21,20 @@ inline Region pool(int modes=24)
     s.detail.farX=modes/2;s.detail.farY=modes/3;
     return s;
 }
-inline Region rain()
+inline Region rain(int modes=24,int rate=600)
 {
-    auto s=pool();
+    auto s=pool(modes);
     ParticleSettings cfg;
     cfg.spacing=.01;cfg.upper={.91,.61,.4};
     s.drops.emplace();
     check(s.drops->Prepare(cfg) && s.QueueDrop({{.275,.305,.3248},{}},0) &&
-          s.QueueDrop({{.625,.305,.1748},{}},600),"flight init");
+          s.QueueDrop({{.625,.305,.1748},{}},rate),"flight init");
     return s;
 }
-inline Region boat()
+inline Region boat(int modes=24)
 {
     TankSetup c;
-    c.pool.modesX=24;c.pool.modesY=16;c.offset=0;c.y=.39;
+    c.pool.modesX=modes;c.pool.modesY=modes*2/3;c.offset=0;c.y=.39;
     c.hull=true;c.hullSpeed=.3;
     Region s;
     s.map=611;s.id=43;s.layer=3;

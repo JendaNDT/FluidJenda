@@ -16,12 +16,12 @@ def table(folder, name):
         return list(csv.DictReader(stream))
 
 
-def validate(folder):
+def validate(folder, rate=600):
     rows = table(folder, 'replay')
     reports = table(folder, 'resume')
     require([int(r['run']) for r in reports] == [1, 2, 3], 'missing replay')
     starts = [0] + [int(r['start_tick']) for r in reports]
-    require(0 < starts[1] < starts[2] < starts[3] < 600, 'invalid checkpoints')
+    require(0 < starts[1] < starts[2] < starts[3] < rate, 'invalid checkpoints')
     for r in reports:
         require(int(r['seconds']) == 60 and int(r['last_id']) == 2 and int(r['same_bytes']) == 1,
                 'incomplete replay')
@@ -36,15 +36,17 @@ def validate(folder):
         key = (run, tick)
         require(key not in recorded and 0 <= run <= 3, 'duplicate or invalid tick')
         require(all(math.isfinite(float(x)) for x in r.values()), 'not finite')
-        require(abs(float(r['time_s'])-tick/600) < 1e-10, 'clock')
+        require(abs(float(r['time_s'])-tick/rate) < 1e-10, 'clock')
         require(abs(float(r['volume_m3'])-.064802) < 1e-11, 'water balance')
         if run:
             require(list(r.values())[1:] == list(recorded[0, tick].values())[1:], 'changed after load')
         recorded[key] = r
+    stride=rate//60
+    duration=rate*60
     for run, first in enumerate(starts):
-        end = (first or starts[-1])+36000
-        expected_ticks = set(range((first+9)//10*10, end+1, 10))
-        expected_ticks.update(t for t in (starts[1], starts[3], starts[1]+36000, starts[3]+36000)
+        end = (first or starts[-1])+duration
+        expected_ticks = set(range((first+stride-1)//stride*stride, end+1, stride))
+        expected_ticks.update(t for t in (starts[1], starts[3], starts[1]+duration, starts[3]+duration)
                               if first <= t <= end)
         require({t for j, t in recorded if j == run} == expected_ticks, 'sampling gap')
     return {t: r for (j, t), r in recorded.items() if j == 0}, events
