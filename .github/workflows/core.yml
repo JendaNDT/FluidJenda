@@ -58,6 +58,7 @@ jobs:
             build/preflight/profile/profile.csv
             build/preflight/spillway/
             build/preflight/mixtures/
+            build/preflight/thermal/
 
   compare:
     name: Compare Windows and Linux recordings
@@ -75,10 +76,12 @@ jobs:
       - name: Load Windows saves in the Linux solver
         run: |
           cmake -S . -B import -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build import --target RegionReplay SpillwayLab MixtureLab --parallel 2
+          cmake --build import --target RegionReplay SpillwayLab MixtureLab ThermalLab --parallel 2
           ./import/RegionReplay --check logs/core-windows-2022/operations
           ./import/SpillwayLab --check logs/core-windows-2022/spillway
           ./import/MixtureLab logs/core-windows-2022/mixtures --check
+          ./import/ThermalLab logs/core-windows-2022/thermal --check
+          python3 Lab/Thermal/compare.py logs/core-windows-2022/thermal logs/core-ubuntu-24.04/thermal
           python3 Lab/Mixtures/compare.py logs/core-windows-2022/mixtures logs/core-ubuntu-24.04/mixtures
           python3 Lab/Spillway/compare.py logs/core-windows-2022/spillway logs/core-ubuntu-24.04/spillway
       - name: Check gauges, trajectories and impact order

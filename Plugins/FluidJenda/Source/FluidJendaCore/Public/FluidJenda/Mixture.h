@@ -72,6 +72,7 @@ struct LayerGrid {
 };
 
 class FLUIDJENDACORE_API Mixture {
+    friend struct ThermalDrying;
 public:
     using Bytes=std::vector<std::uint8_t>;
     // 10 cm square footprint. Oil profile uses a rigid 7 cm lid. Solutions

@@ -9,6 +9,8 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Aeration.cpp
     ${plugin_source}/FluidJendaCore/Private/Mixture.cpp
     ${plugin_source}/FluidJendaCore/Private/MixtureState.cpp
+    ${plugin_source}/FluidJendaCore/Private/Thermal.cpp
+    ${plugin_source}/FluidJendaCore/Private/ThermalState.cpp
     ${plugin_source}/FluidJendaCore/Private/Whitewater.cpp
     ${plugin_source}/FluidJendaCore/Private/Region.cpp
     ${plugin_source}/FluidJendaCore/Private/RegionCodec.cpp
@@ -267,6 +269,14 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
+    add_executable(ThermalTests Tests/Core/ThermalTests.cpp)
+    target_link_libraries(ThermalTests PRIVATE FluidJendaCore)
+    target_include_directories(ThermalTests PRIVATE Lab/Thermal)
+    foreach(suite IN ITEMS Table Equal Winter Melt Transfer Boil Humidity Closed Open Legacy Drying Replay Errors)
+        add_test(NAME FluidJenda.Thermal.${suite} COMMAND ThermalTests ${suite})
+    endforeach()
+    add_executable(ThermalLab EXCLUDE_FROM_ALL Lab/Thermal/Run.cpp)
+    target_link_libraries(ThermalLab PRIVATE FluidJendaCore)
     add_executable(MixtureTests Tests/Core/MixtureTests.cpp)
     target_link_libraries(MixtureTests PRIVATE FluidJendaValley)
     foreach(suite Pairs Rest Exchange Walls Shake Buoyancy Thin Solution Diffusion Dissolution Layers Resume Corrupt Optics)
