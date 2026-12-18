@@ -4,10 +4,10 @@
 namespace {
 using namespace GravityLab;
 
-int simulate(const HeldBlockState& initial, int offsetUm, bool quick, std::ostream& out) {
+int simulate(const HeldBlockState& initial, int offsetUm, int leg, bool quick, std::ostream& out) {
     // At 480 Hz the 150 ms leg has 72 equal steps. The short lattice
     // test changes only the duration, keeping the endpoints and step size.
-    const ReturnLab::Excursion path{offsetUm<0?-1:1,quick?2:9,quick?2:300};
+    const ReturnLab::Excursion path{offsetUm<0?-1:1,leg,quick?2:300};
     const double ratio=std::abs(offsetUm)/2500.;
     Recorder boundary;
     ParticleLiquid water;
@@ -64,7 +64,15 @@ int simulate(const HeldBlockState& initial, int offsetUm, bool quick, std::ostre
 int main(int argc,char** argv) {
     using namespace GravityLab;
     const bool quick=argc==5 && std::string(argv[4])=="lattice";
-    if (argc!=4 && !quick) return 2;
+    // Default and short lattice modes keep the v51 command line intact.
+    int leg=quick?2:9;
+    if (argc==5 && !quick) {
+        const std::string ms=argv[4];
+        if (ms=="150") leg=9;
+        else if (ms=="300") leg=18;
+        else if (ms=="600") leg=36;
+        else return 2;
+    } else if (argc!=4 && !quick) return 2;
     int offset=1;
     for (int value:{0,-500,500,-1000,1000,-2500,2500})
         if (std::to_string(value)==argv[3]) offset=value;
@@ -83,7 +91,7 @@ int main(int argc,char** argv) {
     out<<std::setprecision(std::numeric_limits<double>::max_digits10)
        <<"offset_mm,frame,gap_mm,bottom_N,top_N,bottom_density_N,top_density_N,"
          "water_N,rms_mm_s,below_ml,total_ml\n";
-    const int result=simulate(state,offset,quick,out);
+    const int result=simulate(state,offset,leg,quick,out);
     out.close();
     return out?result:12;
 }
