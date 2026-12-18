@@ -4,6 +4,12 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
+## v57 · Vlnění hladiny
+
+[Stáhnout přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.html) · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.blend) · [Projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v57/FluidJenda-UE5-v57.zip) · [Měření a omezení](docs/protokoly/Vlny-v57.md)
+
+Nový modul jádra počítá malé gravitační a kapilární vlny v nádrži se stálou hloubkou. Osm pokusů ukazuje šíření, skládání, odraz, mělčinu, poryv, útlum a odezvu plováku. Proměnlivou hloubku řeší původní Flow. Prošlo 177 testů mimo Unreal.
+
 ## v56 · Laboratoř kapalin v Blenderu
 
 [Stáhnout přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Makro.html) · [Scény, videa a data](https://github.com/JendaNDT/FluidJenda/releases/tag/v56) · [Výsledky](docs/protokoly/Makro-v56.md)

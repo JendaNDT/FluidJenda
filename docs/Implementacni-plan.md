@@ -1,5 +1,7 @@
 # FluidJenda – implementační plán
 
+**[Vlnění hladiny v57](protokoly/Vlny-v57.md)** · Implementován samostatný lineární modul SurfaceWaves pro pravoúhlou nádrž s rovnoměrnou hloubkou. Laboratoř ověřuje osm pokusů mimo Unreal. Další krok je [sestavení Údolí](Start-UE5-v57.md) a potom porovnání dotazu na výšku s vykreslenou hladinou v testovací nádrži UE5. Před napojením dopadů částic rozdělit svislý impulz mezi vlnu a podložku, zachovat objem a nezdvojovat energii. Zpětný vliv plováku, GPU a oceán zůstávají otevřené.
+
 **[Laboratoř kapalin v56](protokoly/Makro-v56.md)** · Ověřen převod 507 snímků z částic do Blenderu, připraveny referenční záběry a porovnání kaustiky. U nezávislého FLIP se mění objem sítě už před výtokem. Před kalibrací ověřit klidovou nádobu a oddělit objem částic od rekonstrukce. Prioritou zůstává [sestavení Údolí v UE5](Start-UE5-v55.md).
 
 **[Kapky v55](protokoly/Kapky-v55.md)** · Povrchové napětí spojuje blízké kapky a přilnavost mění jejich stopu na vodorovné podložce. Prošlo 170 testů mimo Unreal. Nejbližší krok je [ověřit sestavení Údolí a přenos parametrů v UE5](Start-UE5-v55.md). U kapek potom sjednotit tlumení v čase, ověřit ustálení a kalibrovat kontaktní úhel na změřeném profilu.

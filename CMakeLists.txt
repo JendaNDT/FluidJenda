@@ -10,6 +10,7 @@ add_library(FluidJendaCore STATIC
     ${plugin_source}/FluidJendaCore/Private/Particles.cpp
     ${plugin_source}/FluidJendaCore/Private/Viscosity.cpp
     ${plugin_source}/FluidJendaCore/Private/Capillarity.cpp
+    ${plugin_source}/FluidJendaCore/Private/SurfaceWaves.cpp
     ${plugin_source}/FluidJendaCore/Private/SurfaceExchange.cpp
     ${plugin_source}/FluidJendaCore/Private/Immersion.cpp
     ${plugin_source}/FluidJendaCore/Private/OpenVessel.cpp
@@ -309,6 +310,16 @@ endif()
 add_executable(CarryRuns EXCLUDE_FROM_ALL Lab/Hybrid/Run.cpp)
 target_link_libraries(CarryRuns PRIVATE FluidJendaCore)
 if(BUILD_TESTING)
+    add_executable(SurfaceWaveTests Tests/Core/SurfaceWaveTests.cpp)
+    target_link_libraries(SurfaceWaveTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Dispersion VolumeEnergy Reflection Interference Decay Guards)
+        add_test(NAME FluidJenda.SurfaceWaves.${suite} COMMAND SurfaceWaveTests ${suite})
+    endforeach()
+    add_executable(SurfaceWaveRun Lab/Waves/Run.cpp)
+    target_link_libraries(SurfaceWaveRun PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.SurfaceWaves.Scenarios COMMAND SurfaceWaveRun
+        ${CMAKE_CURRENT_BINARY_DIR}/waves)
+
     add_executable(CapillarityRun Lab/Capillarity/Run.cpp)
     target_link_libraries(CapillarityRun PRIVATE FluidJendaCore)
     add_test(NAME FluidJenda.Capillarity.Scenarios COMMAND CapillarityRun

@@ -1,5 +1,10 @@
 # FluidJenda · První spuštění
 
+## v57 · Vlnění hladiny
+
+- **Bez UE** stáhni [Vlny.html](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.html) a otevři v aktuálním Edge nebo Chromu. Přesuň měřicí bod kliknutím do mapy nebo vyber jiný čas v grafu. [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.mp4) · [Scény pro Blender a výsledky](docs/protokoly/Vlny-v57.md)
+- **Po instalaci UE5** rozbal [projekt v57](https://github.com/JendaNDT/FluidJenda/releases/download/v57/FluidJenda-UE5-v57.zip) a postupuj podle [návodu pro Windows](docs/Start-UE5-v57.md). Údolí zatím používá původní vodní mřížku.
+
 ## v56 · Laboratoř kapalin
 
 - **Bez Blenderu a UE** si stáhni [Makro.html](https://github.com/JendaNDT/FluidJenda/releases/download/v56/Makro.html) a otevři v aktuálním Edge nebo Chromu. Přehrávač pracuje offline.
