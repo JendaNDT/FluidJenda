@@ -1,4 +1,5 @@
 #include "FluidJendaSubsystem.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "FluidJenda/Observations.h"
 #include "FluidJenda/Units.h"
 
@@ -26,6 +27,7 @@ FFluidJendaReading UFluidJendaSubsystem::SampleWater(FVector PositionCm, int32 L
 {
     using namespace FluidJenda;
     using namespace FluidJenda::Units;
+    TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_QueryBase);
     FFluidJendaReading Result;
     const auto Source = Active.Pin();
     if (!Source || Layer<0 || PositionCm.ContainsNaN() || OriginCm.ContainsNaN()) return Result;
@@ -68,6 +70,7 @@ TArray<FFluidJendaDetailedReading> UFluidJendaSubsystem::SampleWaterBatch(
 {
     using namespace FluidJenda;
     using namespace FluidJenda::Units;
+    TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_QueryBatch);
     TArray<FFluidJendaDetailedReading> Output;
     Output.SetNum(PositionsCm.Num());
     if (!IsInGameThread() || Layer<0 || OriginCm.ContainsNaN() ||

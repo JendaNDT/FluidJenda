@@ -55,3 +55,26 @@ jobs:
             build/preflight/results.xml
             build/preflight/operations/*.csv
             build/preflight/profile/profile.csv
+
+  compare:
+    name: Compare Windows and Linux recordings
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: core-*
+          path: logs
+      - name: Check gauges, trajectories and impact order
+        run: |
+          python3 Lab/Operations/compare.py logs/core-windows-2022/operations logs/core-ubuntu-24.04/operations | tee comparison.json
+        shell: bash
+      - uses: actions/upload-artifact@v6
+        with:
+          name: platform-comparison
+          path: comparison.json
+          retention-days: 10

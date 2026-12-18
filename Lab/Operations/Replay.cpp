@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iterator>
+#include <string>
 
 namespace {
 using namespace Operations;

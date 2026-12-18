@@ -5,6 +5,8 @@
 #include "FluidJendaMaterial.h"
 #include "UObject/UObjectGlobals.h"
 #include "FluidJenda/Observations.h"
+#include "FluidJenda/Region.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
@@ -24,6 +26,7 @@ struct FFluidJendaSession final : FFluidJendaSource
 
     bool Save() const
     {
+        TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_SaveValley);
         const auto Bytes = Scene->Encode();
         const TArray<uint8> Data(Bytes.data(), static_cast<int32>(Bytes.size()));
         return FFileHelper::SaveArrayToFile(Data, *(FPaths::ProjectSavedDir()/TEXT("Udoli.fjv")));
@@ -31,6 +34,7 @@ struct FFluidJendaSession final : FFluidJendaSource
 
     bool Load()
     {
+        TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_LoadValley);
         TArray<uint8> Data;
         if (!FFileHelper::LoadFileToArray(Data, *(FPaths::ProjectSavedDir()/TEXT("Udoli.fjv"))) ||
             Data.IsEmpty() || Data.Num()>Lab::Valley::MaxBytes) return false;
@@ -87,6 +91,36 @@ struct FFluidJendaSession final : FFluidJendaSource
     }
 };
 
+// Temporary, world-local v60 fixture. Exercise the same public path as Blueprint.
+struct FFluidJendaWaveProbe final : FFluidJendaSource
+{
+    FluidJenda::Region Area;
+    virtual const FluidJenda::Flow& Field() const override { return *Area.grid; }
+    virtual FluidJenda::WaterView View() const override { return Area.View(); }
+
+    bool Prepare()
+    {
+        Area.grid = std::make_unique<FluidJenda::Flow>(30,20,.03);
+        for (auto& Cell : Area.grid->cells) Cell.water.h=.12;
+        Area.id=42;
+        Area.waves.emplace();
+        return Area.waves->Reset({.9,.6,.12,24,16}) && Area.waves->AddMode(1,1,.001,.02);
+    }
+    bool Verify(UFluidJendaSubsystem& Water)
+    {
+        const FVector Gauge(115.,210.,700.);
+        const auto Before = Water.SampleWaterDetailed(Gauge,0,0,0,EFluidJendaSurface::WithWaves);
+        if (!Before.bHasWaves || Before.RegionId!=42 ||
+            !FMath::IsNearlyEqual(Before.SurfaceZCm,712.075,1.e-7) ||
+            !FMath::IsNearlyEqual(Before.WaveSpeedZCmPerSecond,1.5,1.e-7) ||
+            !FMath::IsNearlyEqual(Water.SampleWater(Gauge,0,0,0).SurfaceZCm,712.,1.e-7)) return false;
+        const auto Saved = Area.Save();
+        if (Saved.empty() || !Area.Step(.01) || !Area.Restore(Saved,Area.map)) return false;
+        const auto After = Water.SampleWaterDetailed(Gauge,0,0,0,EFluidJendaSurface::WithWaves);
+        return Before.SurfaceZCm==After.SurfaceZCm && Before.Revision==After.Revision;
+    }
+};
+
 AFluidJendaGameMode::AFluidJendaGameMode()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -102,7 +136,16 @@ void AFluidJendaGameMode::BeginPlay()
     auto* Water = GetWorld()->GetSubsystem<UFluidJendaSubsystem>();
     if (Water) Water->Attach(Session, FVector::ZeroVector);
     if (FParse::Param(FCommandLine::Get(),TEXT("FluidJendaSmoke"))) {
-        const bool Ok = Water && Session->Smoke(*Water);
+        bool Ok = Water && Session->Smoke(*Water);
+        if (Ok) {
+            const auto Fixture = MakeShared<FFluidJendaWaveProbe>();
+            Ok = Fixture->Prepare();
+            if (Ok) {
+                Water->Attach(Fixture,FVector(100.,200.,700.));
+                Ok = Fixture->Verify(*Water);
+                Water->Attach(Session,FVector::ZeroVector);
+            }
+        }
         UE_LOG(LogTemp, Display, TEXT("FluidJendaSmoke %s"), Ok?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
     }
@@ -136,6 +179,7 @@ void AFluidJendaGameMode::Tick(float DeltaSeconds)
     if (Key(EKeys::V) && V.drive.phase!=Lab::Drive::Moving) S.Profile = 1-S.Profile;
     for (int r=0;r<2;++r)
         if (Key(r?EKeys::G:EKeys::F) && V.StartDrive(r,S.Profile)) S.Clock.running = true;
+    TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_AdvanceValley);
     const bool Step = !S.Clock.running && Key(EKeys::N);
     if (!(Step?V.Tick():S.Clock.Frame(V,DeltaSeconds))) {
         S.Clock.running = false;
@@ -146,6 +190,7 @@ void AFluidJendaGameMode::Tick(float DeltaSeconds)
 void AFluidJendaHUD::DrawHUD()
 {
     Super::DrawHUD();
+    TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_HUD);
     const auto* Game = GetWorld()->GetAuthGameMode<AFluidJendaGameMode>();
     if (!Canvas || !Game || !Game->Session) return;
     const auto& S = *Game->Session;
