@@ -4,7 +4,15 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
-**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · Nejbližší pokus propojí dopad vody, vlny a plovák. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
+**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · Dopad vody, vlny a plovák už fungují v samostatné laboratoři. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
+
+## v58 · Dopad vody na hladinu
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad.blend) · [Měření](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad-data.zip) · [Výsledky](docs/protokoly/Dopad-v58.md)
+
+Stáhni Dopad.html a otevři ho v aktuálním Edge nebo Chromu. Vyber deset zásahů, klikni na číslo dopadu a v nabídce vrstev přepni na bilanci. Sleduj vodu ve vzduchu, přírůstek v nádrži a odezvu plováku. Bez instalace UE5.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v58/FluidJenda-UE5-v58.zip) · [Postup pro Windows](docs/Start-UE5-v58.md) · [Automatické testy jádra](https://github.com/JendaNDT/FluidJenda/actions/workflows/core.yml). Projekt v UE otevírá Údolí. Nová nádrž je zatím samostatná [laboratoř C++](Lab/Impact/README.md).
 
 ## v57 · Vlnění hladiny
 

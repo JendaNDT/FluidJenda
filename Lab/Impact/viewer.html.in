@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<title>FluidJenda · Dopad vody</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07171f;color:#f2fbff;font:16px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1150px,96%);min-width:880px;margin:2.6vh auto}header,nav,footer,.line{display:flex;align-items:center;gap:12px}
+header,.line{justify-content:space-between}h1{font-size:30px;margin:0;font-weight:600;letter-spacing:-.7px}b{color:#7ee1d2}
+small,.soft{color:#abc6cf}small{font-size:14px}header b{font-size:13px;letter-spacing:2px}
+button,select{background:#12313e;color:inherit;padding:9px 16px;border:1px solid #2d4d58;border-radius:8px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#6ec6c7}button[aria-pressed=true],#play{background:#83e8d4;color:#082630;font-weight:600}
+nav{margin:16px 0}#mode{margin-left:auto}article{display:grid;grid-template-columns:1.55fr 1fr;gap:22px}
+canvas{display:block;width:100%;border-radius:8px}#chart{cursor:crosshair}figure{margin:0}aside{background:#0d2530;border:1px solid #20404b;border-radius:12px;padding:17px 20px}
+figcaption{margin-top:8px}aside .line{padding:4px 0}strong{font-size:21px}#events{margin-top:6px;min-height:44px}
+#events button{padding:4px 7px;font-size:14px;margin:2px}footer{margin-top:12px}#play{width:128px}
+input{flex:1;accent-color:#83e8d4}output{min-width:104px;text-align:right;font-size:19px}
+#key{display:inline-block;background:linear-gradient(90deg,#010e25,#10758b,#ffe0a6);width:80px;height:9px;margin:0 6px}
+.gold{color:#ffc480}p{margin:5px 0}#detail{font-size:14px;min-height:40px}#side{margin:6px 0}
+</style>
+<main>
+<header><div><b>FLUIDJENDA　/　58　　 LABORATOŘ VODY</b><h1>Dopad vody a odezva hladiny</h1></div>
+<span class="soft">90 × 60 cm　 /　 hloubka 12 cm　 /　 64,8 l</span></header>
+<nav><button>1 ml · 20 cm</button><button>10 × 1 ml · 6,5–20 cm</button><button>1 ml · 5 cm</button><button>Bez dopadu</button>
+<select aria-label="Vrstva" id="mode"><option>Součet</option><option>Základní hladina</option><option>Vlny</option><option>Bilance</option></select></nav>
+<article>
+<figure><canvas id="map" width="960" height="640"></canvas>
+<figcaption class="line"><small id="legend"></small><small>pohled shora</small></figcaption>
+<div id="events"></div></figure>
+<aside>
+<div class="line"><b id="hits"></b><span id="air"></span></div>
+<canvas id="side" width="600" height="115"></canvas>
+<div class="line"><span>Vzestup střední hladiny</span><strong id="rise"></strong></div>
+<div class="line"><span>Energie vln</span><strong id="energy"></strong></div>
+<div class="line"><b>A</b> místo zásahu<span id="hit"></span></div>
+<div class="line"><b>B</b> levá stěna<span id="wall"></span></div>
+<div class="line"><b>C</b> voda u plováku<span id="buoy"></span></div>
+<div class="line"><b class="gold">Plovák</b><span class="gold" id="body"></span></div>
+<canvas id="chart" width="640" height="165"></canvas>
+<small>Hladina u C a plovák vůči klidu · 0 až 2 s</small>
+<p id="detail" class="soft"></p>
+</aside>
+</article>
+<footer><button id="play">Přehrát</button><button id="reset">Začátek</button>
+<input aria-label="Čas" type="range" min="0" max="120" id="seek"><output></output>
+<select aria-label="Rychlost" id="speed"><option value=".1">0,1×</option><option selected value=".4">0,4×</option><option value="1">1×</option></select></footer>
+<p><small>Záznam C++ · 600 kroků/s · 60 snímků/s　 /　 Mezerník spustí přehrávání. Číslo dopadu přesune čas na první snímek po kontaktu.</small></p>
+</main>
+<script>
+const data=__DATA__,raw=atob('__BIN__'),bytes=new Uint8Array(raw.length);
+for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+const grid=new Float32Array(bytes.buffer),$=s=>document.querySelector(s),ctx=s=>$(s).getContext('2d'),
+ map=ctx('#map'),side=ctx('#side'),chart=ctx('#chart'),mini=document.createElement('canvas');
+mini.width=96;mini.height=64;
+const pixels=mini.getContext('2d'),img=pixels.createImageData(96,64);
+const num=(v,d=1)=>v.toFixed(d).replace('.',','),um=v=>num(v*1e6,2)+' µm';
+let selected=null,k=0,n=22,playing=false,stamp=0,baseFrame=0;
+function text(c,x,y,value,color='#e9ffff',size=20){
+ c.font='600 '+size+'px Segoe UI, sans-serif';c.fillStyle=color;c.fillText(value,x,y);
+}
+function marker(x,y,name,color){
+ map.beginPath();map.arc(x,y,16,0,Math.PI*2);map.fillStyle='#061d27';map.fill();
+ map.strokeStyle=color;map.lineWidth=3;map.stroke();text(map,x-7,y+7,name,color);
+}
+function render(){
+ const idx=k*121+n,r=data.impact[idx],m=$('#mode').selectedIndex,ev=data.events.filter(e=>e.scene===k);
+ const drops=data.air.filter(a=>a.scene===k&&a.frame===n);
+ const gain=m===1?20:500;
+ for(let i=0;i<6144;i++){
+  const z=(m===1?0:grid[idx*6144+i])+(m===2?0:r.base_m);
+  const a=Math.sign(z)*Math.sqrt(Math.min(1,Math.abs(z)*1e6/gain)),j=(6048-i+2*(i%96))*4;
+  img.data[j]=16+a*(a>0?239:15);img.data[j+1]=117+a*104;img.data[j+2]=139+a*(a>0?27:102);img.data[j+3]=255;
+ }
+ pixels.putImageData(img,0,0);map.drawImage(mini,0,0,960,640);
+ marker(293,315,'A','#cffff8');marker(18,315,'B','#cffff8');marker(571,315,'C','#ffc480');
+ if(m===3){
+  map.fillStyle='#0c2431';map.fillRect(0,0,960,640);
+  text(map,55,76,'Bilance přidané vody', '#f0faff',37);
+  const total=ev.length;
+  text(map,55,150,'Ve vzduchu   '+num(r.air_ml,0)+' ml','#96dafa',27);
+  text(map,500,150,'V nádrži navíc   '+r.hits+' ml','#7ee1d2',27);
+  map.fillStyle='#183d4b';map.fillRect(55,180,850,42);
+  if(total){map.fillStyle='#96dafa';map.fillRect(55,180,850*r.air_ml/total,42);
+    map.fillStyle='#7ee1d2';map.fillRect(905-850*r.hits/total,180,850*r.hits/total,42)}
+  text(map,55,301,'Celkem v soustavě     '+num(64.8+total/1000,3)+' l','#fff',33);
+  text(map,55,368,'Největší odchylka hmotnosti     '+r.error_kg.toExponential(2)+' kg');
+  text(map,55,441,'Vlnění má nulový průměr. Objem určuje základní hladina.','#7ee1d2',23);
+  text(map,55,510,'Přírůstek energie vln při posledním nárazu     '+num((ev[r.hits-1]?.wave_J||0)*1e6,2)+' µJ');
+  text(map,55,558,'Dostupný rozpočet nárazu     '+num((ev[r.hits-1]?.budget_J||0)*1e6,2)+' µJ');
+ }
+ $('#legend').innerHTML=m===3?'Uzavřená soustava · bez odtoku':'−'+gain+' µm <i id="key"></i> +'+gain+' µm · odmocninová stupnice';
+ side.fillStyle='#081c25';side.fillRect(0,0,600,115);
+ text(side,13,26,'Pád z boku','#aac5ce',18);
+ side.fillStyle='#4db7c8';side.fillRect(0,102,600,13);
+ for(const a of drops){side.beginPath();side.arc(a.x_m*667,102-a.z_m*455,5,0,2*Math.PI);side.fillStyle='#b9eaff';side.fill()}
+ side.fillStyle='#ffae54';side.fillRect(344,88,26,23);
+ $('#hits').textContent='Dopady　'+r.hits+' / '+ev.length;$('#air').textContent=num(r.air_ml,0)+' ml ve vzduchu';
+ $('#rise').textContent=um(r.base_m);$('#energy').textContent=num(r.energy_J*1e6,2)+' µJ';
+ for(const [id,key] of [['hit','hit_m'],['wall','wall_m'],['buoy','float_m']])
+   $('#'+id).textContent=um(r.base_m+r[key]);
+ $('#body').textContent=um(r.body_m);
+ chart.fillStyle='#081c25';chart.fillRect(0,0,640,165);chart.fillStyle='#274555';chart.fillRect(0,82,640,1);
+ for(const body of [false,true]){
+   chart.beginPath();chart.strokeStyle=body?'#ffc480':'#7ee1d2';chart.lineWidth=3;
+   for(let j=0;j<=120;j++){const q=data.impact[k*121+j];chart.lineTo(j*639/120,82-190000*(body?q.body_m:q.base_m+q.float_m))}
+   chart.stroke();
+ }
+ chart.fillStyle='white';chart.fillRect(n*637/120,0,3,165);
+ if(selected){
+  if(m!==3)marker(selected.x_m*960/.9,(.6-selected.y_m)*640/.6,String(selected.id),'#fff');
+  $('#detail').textContent='Dopad #'+selected.id+' · '+num(selected.time_s,4)+' s · '+num(selected.approach_m_s,3)+' m/s · energie vln Δ '+num(selected.wave_J*1e6,2)+' µJ. Počítadlo zahrnuje celý snímek.';
+ } else $('#detail').textContent='Měrky A–C ukazují součet vůči klidové hladině. Plovák zatím vodu zpětně nerozvlní.';
+ $('#seek').value=n;$('output').textContent=num(r.time_s,3)+' s';
+ document.querySelectorAll('#events button').forEach((b,j)=>b.setAttribute('aria-pressed',j===(selected?selected.id:r.hits)-1));
+}
+function pause(){playing=false;$('#play').textContent='Přehrát'}
+function jump(i,event=null){pause();selected=event;n=i;render()}
+function scene(i){
+ k=i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('#events').replaceChildren();
+ for(const e of data.events.filter(e=>e.scene===i)){
+  const b=document.createElement('button');b.textContent='#'+e.id;b.title=num(e.time_s,4)+' s · '+num(e.approach_m_s,3)+' m/s';
+  b.onclick=()=>jump(Math.ceil(e.time_s*60-1e-8),e);$('#events').append(b);
+ }
+ jump([24,23,19,0][k]);
+}
+function tick(t){
+ if(!playing)return;
+ n=Math.min(120,baseFrame+Math.floor((t-stamp)*.06*Number($('#speed').value)));
+ render();if(n===120)pause();else requestAnimationFrame(tick);
+}
+$('#play').onclick=()=>{if(playing)return pause();selected=null;playing=true;$('#play').textContent='Pauza';
+ stamp=performance.now();baseFrame=n===120?0:n;requestAnimationFrame(tick)};
+$('#speed').onchange=()=>{baseFrame=n;stamp=performance.now()};
+$('#seek').oninput=e=>jump(+e.target.value);$('#reset').onclick=()=>jump(0);$('#mode').onchange=render;
+$('#chart').onclick=e=>jump(Math.round(e.offsetX*120/e.target.clientWidth));
+document.querySelectorAll('nav button').forEach((b,j)=>b.onclick=()=>scene(j));
+document.onkeydown=e=>{if(e.code==='Space'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();$('#play').click()}};
+scene(0);
+</script>
+</html>

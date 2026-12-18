@@ -120,6 +120,17 @@ void impactGuards()
         require(u.land({0}) && u.result.status==reason && !u.waves.Ready(),"fallback");
         if (reason==PoolStatus::Boundary) near(u.grid.cells[50].water.h,0);
     }
+    Tank dry;
+    dry.grid.cells[10].water.h=0;
+    require(dry.waves.AddMode(1,0,.001,0),"wave before wall");
+    PoolReading dryReading;
+    require(dry.transfer.ReadPool(dry.grid,dry.waves,{.105,.005,0},dryReading) &&
+            dryReading.status==PoolStatus::Dry && dryReading.Height()==0,"no displaced dry surface");
+    Tank mismatch;
+    WavePool oil{.9,.6,.12};
+    oil.fluid=FluidMaterial::Oil();
+    require(mismatch.waves.Reset(oil) && !mismatch.land({0}),"material");
+    near(mismatch.liquid.Volume(),3.e-6);
     Tank crest;
     require(crest.waves.AddMode(0,2,-.002,0),"crest");
     require(crest.liquid.Reset(settings(),{{{.275,.305,.126},{0,0,-1}}}),"above base");

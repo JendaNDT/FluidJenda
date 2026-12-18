@@ -84,6 +84,8 @@ void replay() {
     std::vector<double> expected;
     for (int fps:{30,60,120}) {
         Trial t(10,.2,1);
+        std::vector<double> restoredHistory;
+        double restoredZ=0,restoredEnergy=0;
         for (int frame=0;frame<fps;++frame) {
             for (int j=0;j<600/fps;++j) t.step(1./600,0,nullptr);
             if (frame+1==fps/10) {
@@ -91,11 +93,14 @@ void replay() {
                 for (int j=0;j<540;++j) restored.step(1./600,0,nullptr);
                 restored.balance();
                 check(restored.hits==10,"restored impacts");
-                t.history.push_back(restored.z);
-                t.history.push_back(restored.waves.EnergyJ());
+                restoredHistory=restored.history;
+                restoredZ=restored.z;
+                restoredEnergy=restored.waves.EnergyJ();
             }
         }
-        check(t.hits==10 && t.z==t.history[0] && t.waves.EnergyJ()==t.history[1],"restore");
+        check(t.hits==10 && t.history==restoredHistory && t.z==restoredZ && t.waves.EnergyJ()==restoredEnergy,"restore");
+        t.history.push_back(t.z);
+        t.history.push_back(t.waves.EnergyJ());
         if (expected.empty()) expected=t.history;
         check(t.history==expected,"frame rate");
     }

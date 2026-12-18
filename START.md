@@ -1,5 +1,13 @@
 # FluidJenda · První spuštění
 
+## v58 · Dopad vody na hladinu
+
+**[Přehrávač pro PC](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad.html)** · [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad.mp4) · [Blender](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad.blend) · [Měření](https://github.com/JendaNDT/FluidJenda/releases/download/v58/Dopad-data.zip) · [Výsledky](docs/protokoly/Dopad-v58.md)
+
+Stáhni Dopad.html a otevři ho v aktuálním Edge nebo Chromu. Vyber deset zásahů, klikni na číslo dopadu a v nabídce vrstev přepni na bilanci. Sleduj vodu ve vzduchu, přírůstek v nádrži a odezvu plováku. Bez instalace UE5.
+
+[Zdrojový projekt pro UE5](https://github.com/JendaNDT/FluidJenda/releases/download/v58/FluidJenda-UE5-v58.zip) · [Postup pro Windows](docs/Start-UE5-v58.md) · [Automatické testy jádra](https://github.com/JendaNDT/FluidJenda/actions/workflows/core.yml). Projekt v UE otevírá Údolí. Nová nádrž je zatím samostatná [laboratoř C++](Lab/Impact/README.md).
+
 ## v57 · Vlnění hladiny
 
 - **Bez UE** stáhni [Vlny.html](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.html) a otevři v aktuálním Edge nebo Chromu. Přesuň měřicí bod kliknutím do mapy nebo vyber jiný čas v grafu. [Video](https://github.com/JendaNDT/FluidJenda/releases/download/v57/Vlny.mp4) · [Scény pro Blender a výsledky](docs/protokoly/Vlny-v57.md)
