@@ -1,5 +1,6 @@
 """Portable preflight for a source checkout or either FluidJendaLab archive."""
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -18,12 +19,23 @@ def main():
     parser.add_argument('--measurements', action='store_true', help='audit the full archive without simulating again')
     parser.add_argument('--web', action='store_true', help='requires ziglang, playwright and Chromium')
     parser.add_argument('--benchmark', action='store_true', help='measure the CPU kernel on this machine')
+    parser.add_argument('--inventory', action='store_true', help='check the CI test manifest and write JUnit results')
     args = parser.parse_args()
     run('cmake', '-S', '.', '-B', OUT, '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=ON',
         '-DPython3_EXECUTABLE='+sys.executable)
     build = ('cmake', '--build', OUT, '--config', 'Release', '--parallel', '2')
     run(*build)
-    run('ctest', '--test-dir', OUT, '-C', 'Release', '--output-on-failure')
+    ctest = ['ctest', '--test-dir', OUT, '-C', 'Release']
+    if args.inventory:
+        info = subprocess.check_output([*ctest, '--show-only=json-v1'], cwd=ROOT, encoding='utf-8')
+        names = sorted(t['name'] for t in json.loads(info)['tests'])
+        (OUT/'tests.txt').write_text('\n'.join(names)+'\n', encoding='utf-8')
+        expected = (ROOT/'Tests/CoreTests.txt').read_text(encoding='utf-8').splitlines()
+        if names != expected or not names or len(set(names)) != len(names):
+            parser.error(f'CTest inventory mismatch. Missing {set(expected)-set(names)}, '
+                         f'new {set(names)-set(expected)}. Check build/preflight/tests.txt.')
+        ctest += ['--output-junit', OUT/'results.xml', '--no-tests=error']
+    run(*ctest, '--output-on-failure')
     if args.measurements:
         for name, folder in (('Placement', 'vlna'), ('Uniform', 'vlna/uniform'),
                              ('Approach', 'pristup'), ('Fixed', 'pevny-krok')):

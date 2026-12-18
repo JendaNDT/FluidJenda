@@ -1,0 +1,54 @@
+name: FluidJenda Core
+on:
+  push:
+    branches: [main, 'dev/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Core / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      CTEST_PARALLEL_LEVEL: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure MSVC
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          'CL=/utf-8' >> $env:GITHUB_ENV
+          'CMAKE_GENERATOR=Visual Studio 17 2022' >> $env:GITHUB_ENV
+      - name: Toolchain
+        run: |
+          python --version
+          cmake --version
+          ctest --version
+      - name: Build and verify standalone core
+        run: python Tools/verify.py --inventory
+      - name: Collect diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-${{ matrix.os }}
+          retention-days: 10
+          path: |
+            build/preflight/CMakeCache.txt
+            build/preflight/CMakeFiles/CMakeConfigureLog.yaml
+            build/preflight/tests.txt
+            build/preflight/Testing/Temporary/*.log
+            build/preflight/results.xml
