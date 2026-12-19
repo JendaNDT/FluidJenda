@@ -1,5 +1,21 @@
 # FluidJenda · První spuštění
 
+**[Nádrž v69](docs/Nadrz-v69.md)** · [Údolí](docs/Udoli-3D.md) · [Plán po v69](docs/Plan-3D.md#dva-rezimy) · [Čeština pluginu](docs/Cestina-pluginu.md)
+
+**Pokračování s asistentem** · [Společná pravidla](AGENTS.md) · [ChatGPT a Codex](docs/asistenti/ChatGPT-Codex.md) · [Claude Code](docs/asistenti/Claude-Code.md) · [Google Antigravity](docs/asistenti/Google-Antigravity.md) · [Kontrola připojení](docs/asistenti/Pripojeni.md)
+
+## Aktuální projekt v UE 5.9
+
+Pokud už máš sestavený projekt, otevři [návod k nádrži](docs/Nadrz-v69.md). První sestavení na Windows vyžaduje Unreal Engine 5.9 a Visual Studio s nástroji pro vývoj her v C++ a sadou Windows SDK. Ve složce se souborem `FluidJendaLab.uproject` otevři PowerShell. Před sestavením ověř, že v editoru nezůstala neuložená práce ani spuštěná hra využívající tyto knihovny.
+
+```powershell
+$ue = '<CESTA_KE_SLOZCE_UE_5.9>'
+.\Tools\Start-FluidJenda.ps1 -UnrealRoot $ue
+.\Tools\Play-Tank69.ps1 -UnrealRoot $ue
+```
+
+Zástupnou hodnotu nahraď cestou ke složce obsahující adresář `Engine`. První skript sestaví editorovou část a spustí základní zkoušku bez grafiky. Další příkaz použij až po úspěchu. V nádrži mezerník spustí vodu a `C` ukáže řez. Pro Údolí použij místo druhého skriptu následující postup. Starší balíčky níže mají vlastní ovládání.
+
 **[Údolí ve 3D pro UE 5.9](docs/Udoli-3D.md)** · Spuštění z tohoto repozitáře, volný let a pozorování vody od hráze až k brodu.
 
 ## v64 · Zvuk vody
@@ -310,7 +326,7 @@ V podjezdu a kolejích se ukládají parametry a u podjezdu také čas. Výpoče
 
 ## Nový počítač s Windows a UE 5
 
-Připravený [projekt](FluidJendaLab.uproject) používá vestavěnou mapu `/Engine/Maps/Entry` a vlastní pohled shora. Potřebuješ Unreal Engine 5 s komponentami C++ a Visual Studio s nástroji pro vývoj her v C++ a Windows SDK odpovídajícími instalované verzi UE. Přesná verze enginu zatím není určena. Sestavení na Windows, Unreal Header Tool, spuštění hry a balení je potřeba poprvé ověřit na tomto počítači.
+[Projekt](FluidJendaLab.uproject) používá pro Údolí vestavěnou mapu `/Engine/Maps/Entry` a pro nádrž samostatnou mapu `/Game/Tank69/Tank69`. Aktuální postup pro UE 5.9 je nahoře. Následující pokyny popisují spuštění Údolí z archivu. Na novém počítači ověř sestavení, běh a případné balení zvlášť.
 
 1. Rozbal malý nebo plný ZIP například do `C:\Dev`. Otevři PowerShell v adresáři `FluidJenda`, ve kterém leží soubor `FluidJendaLab.uproject`.
 2. Pro jednu standardní instalaci z Epic Games Launcheru spusť následující příkaz. Skript vyhledá UE, vypíše verzi, sestaví cíl editoru a spustí zkoušku hry bez grafiky. Při úspěchu otevře hru v okně.
@@ -319,7 +335,7 @@ Připravený [projekt](FluidJendaLab.uproject) používá vestavěnou mapu `/Eng
 .\Tools\Start-FluidJenda.ps1 -Play
 ```
 
-Při více instalacích nebo jiném umístění přidej `-UnrealRoot` s cestou ke složce, která obsahuje adresář `Engine`. Sestavení můžeš zahájit také vytvořením projektových souborů z místní nabídky `.uproject` a sestavením `Development Editor | Win64` ve Visual Studiu.
+Při více instalacích nebo jiném umístění přidej `-UnrealRoot` s cestou ke složce, která obsahuje adresář `Engine`. Sestavení můžeš zahájit také vytvořením projektových souborů z místní nabídky `.uproject` a volbou `Development Editor | Win64` ve Visual Studiu. Jde o vývojové sestavení editoru pro 64bitová Windows.
 
 3. [Skript](Tools/Start-FluidJenda.ps1) kontroluje měrku nádrže 240 cm, odmítnutí nesprávné vrstvy a starého vzorku, průtok, bilanci a krok po obnově. Úspěch vyžaduje návratový kód 0 a řádek `FluidJendaSmoke PASS` v novém souboru `Saved/Logs/Smoke-*.log`. Při chybě sestavení ulož první chybu překladače včetně jména souboru a verze UE. Test ukončí svůj proces, pokud po deseti minutách stále čeká.
 4. V okně spusť výpust, zastav, ulož, projeď brodem, znovu načti a projeď objížďkou. Zopakuj v editoru a ve hře zabalené příkazem `.\Tools\Start-FluidJenda.ps1 -Package`. Výstup směřuje do `build/Win64`. Zapiš verzi UE, OS, CPU, GPU, ovladače, časy otevření tras a případné chyby.

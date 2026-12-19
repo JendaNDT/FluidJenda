@@ -1,5 +1,11 @@
 # FluidJenda
 
+**[Nádrž v69](docs/Nadrz-v69.md)** · [Údolí](docs/Udoli-3D.md) · [Plán po v69](docs/Plan-3D.md#dva-rezimy) · [Čeština pluginu](docs/Cestina-pluginu.md)
+
+**Pokračování s asistentem** · [Společná pravidla](AGENTS.md) · [ChatGPT a Codex](docs/asistenti/ChatGPT-Codex.md) · [Claude Code](docs/asistenti/Claude-Code.md) · [Google Antigravity](docs/asistenti/Google-Antigravity.md) · [Kontrola připojení](docs/asistenti/Pripojeni.md)
+
+V aktuální pracovní verzi můžeš otevřít stavidlo, sledovat proud v řezu a obnovit uložený stav. [Začni tady](START.md). Vlastní rozhraní FluidJendy má být celé česky i v anglickém editoru. Část popisků a chyb zatím čeká na překlad. Starší záznamy níže popisují stav při vydání příslušné verze.
+
 **[v68 · Kontakt s vodou a zachycený vzduch](docs/protokoly/Kontakt-v68.md)** · [Porovnání s měřením MARIN](docs/protokoly/v68-kontakt/marin.html) · [Laboratoř](Lab/Volume3D/README.md) · Na sítích 2,78 a 2,5 cm splňují impulsy P1 i P7 mez 15 % v oknech nárazu. Krátké tlakové špičky zůstávají nadhodnocené.
 
 **[v67 · Tlaková projekce na CPU](docs/protokoly/Projekce-v67.md)** · [Minuta klidné vody](docs/protokoly/v67/D02.csv) · [Dvě oddělené dutiny](docs/protokoly/v67/D03.csv) · [Spuštění zkoušek](Lab/Volume3D/README.md)
@@ -14,7 +20,7 @@ FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzi
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**
 
-**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · V samostatné laboratoři lze měřit i odezvu těles a brázdu. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) má přednost, jakmile bude k dispozici Unreal Engine.
+**[Plán vývoje v58 až v64](docs/Plan-v58-v64.md)** · V samostatné laboratoři lze měřit i odezvu těles a brázdu. [První sestavení na Windows](docs/Plan-v58-v64.md#ue) popisuje původní postup pro tyto verze.
 
 ## v64 · Zvuk vody
 

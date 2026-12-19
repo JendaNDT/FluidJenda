@@ -1,6 +1,6 @@
 # Údolí ve 3D · UE 5.9
 
-Z kořene projektu v PowerShellu spusť `.\Tools\Start-FluidJenda.ps1 -UnrealRoot "$env:USERPROFILE\Epic Games\UE_5.9" -Play`. Pokud je engine jinde, uprav cestu. Scéna vzniká až po spuštění hry na mapě Entry. Prohlídka funguje i při pozastavené simulaci.
+Z kořene projektu v PowerShellu spusť `.\Tools\Start-FluidJenda.ps1 -UnrealRoot "$env:USERPROFILE\Epic Games\UE_5.9" -Play`. Parametr `-UnrealRoot` určuje instalační složku a `-Play` po sestavení a zkoušce spustí hru. Pokud je engine jinde, uprav cestu. Scéna vzniká až po spuštění hry na mapě Entry. Prohlídka funguje i při pozastavené simulaci.
 
 ## První prohlídka
 
@@ -27,7 +27,7 @@ Jádro dál řeší mělkou vodu ve dvou vodorovných rozměrech. Stromy, skály
 
 ## Kontrola scény
 
-Spusť UnrealEditor.exe s cestou k FluidJendaLab.uproject a parametry `-game -ValleyTour -RenderOffscreen -Unattended -NoSound -windowed -ResX=1280 -ResY=800`. Průlet připraví ve složce Saved/Screenshots snímky Valley-93, Valley-138, Valley-183 a Valley-228 a skončí. Při prvním spuštění může kompilace shaderů dočasně skrýt některé povrchy. Automatická zkouška `-FluidJendaSmoke` běží bez scény a kontroluje fyzikální část.
+Spusť UnrealEditor.exe s cestou k FluidJendaLab.uproject a parametry `-game -ValleyTour -RenderOffscreen -Unattended -NoSound -windowed -ResX=1280 -ResY=800`. Jde o automatický průlet bez zvuku a obsluhy s vykreslením mimo obrazovku v rozlišení 1 280 × 800. Průlet připraví ve složce Saved/Screenshots snímky Valley-93, Valley-138, Valley-183 a Valley-228 a skončí. Při prvním spuštění může příprava programů pro vykreslování povrchů (shaderů) dočasně skrýt některé povrchy. Automatická zkouška `-FluidJendaSmoke` běží bez scény a kontroluje fyzikální část.
 
 ## Materiály
 

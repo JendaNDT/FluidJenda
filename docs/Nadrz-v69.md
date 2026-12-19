@@ -1,6 +1,6 @@
 # Nádrž 01 · v69
 
-Po sestavení FluidJendaLabEditor spusť v PowerShellu `.\Tools\Play-Tank69.ps1`. V editoru otevři `/Game/Tank69/Tank69` a stiskni Play. Dvě statické hladiny slouží pouze pro náhled před Play. Výchozí mapa a Údolí zůstávají beze změny. Skript `Tools/Tank69.py` popisuje jednorázovou tvorbu mapy pro prázdnou složku obsahu.
+Po [sestavení projektu](../START.md) spusť v PowerShellu `.\Tools\Play-Tank69.ps1`. Druhou možností je otevřít v editoru `/Game/Tank69/Tank69` a stisknout `Play` (spustit hru). Dvě statické hladiny ukazují výchozí stav před spuštěním. Výchozí mapa a Údolí zůstávají beze změny. Skript `Tools/Tank69.py` je určen pro jednorázovou tvorbu mapy v prázdné složce obsahu.
 
 ## Ovládání
 
