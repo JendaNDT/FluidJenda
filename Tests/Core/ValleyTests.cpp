@@ -1,4 +1,6 @@
 #include "Channel.h"
+#include "ValleyClock.h"
+#include <string_view>
 #include <limits>
 #include <cmath>
 #include <cstdlib>
@@ -275,8 +277,79 @@ void road()
 }
 }
 
-int main()
+void atomicTick()
 {
+    Lab::Valley start(2);
+    require(start.SetRoad(60,true) && start.StartDrive(0,0),"rollback setup");
+    start.field.cells[72*start.field.nx+134].water.h=1;
+    start.initial+=.25;
+    start.Ramp(1);
+    auto control=start;
+    int total=0;
+    require(control.Tick([&](const auto&){++total;return true;}) && total>=3,"substeps");
+    require(control.pipeVolume<0 && control.drive.y>start.drive.y && control.gate>0,"moving controls");
+    auto partial=start;
+    int observed=0;
+    using Decision=Lab::Valley::Observation;
+    using Result=Lab::Valley::TickResult;
+    require(partial.TickObserved([&](const auto&){++observed;return Decision::StopSampling;})
+            ==Result::Accepted && observed==1 && partial.Encode()==control.Encode(),"stop only sampling");
+    for (int fail:{1,total/2,total}) {
+        auto v=start;
+        const auto* originalCells=v.field.cells.data();
+        int calls=0;
+        require(!v.Tick([&](const auto& f){
+            require(&f==&v.field && f.time>0,"observer sees live substep");
+            return ++calls!=fail;
+        }),"observer rejection");
+        require(calls==fail && originalCells==v.field.cells.data() && v.Encode()==start.Encode() && v.field.time==0 &&
+                v.field.lastDt==0 && !v.field.evaluations && v.gaugeA==start.gaugeA &&
+                v.ford==start.ford && v.bypass==start.bypass,"entire tick rolled back");
+        require(v.Tick() && v.Encode()==control.Encode(),"same retry");
+    }
+    Lab::Valley dam;
+    dam.Breach();
+    const int bank=32*dam.field.nx+dam.field.section-1;
+    require(!dam.Tick([](const auto& f){return f.time<.1;}) &&
+            dam.field.cells[bank].east==3 && dam.field.time==0,"restore dam geometry");
+    auto failure=start;
+    auto& grid=failure.field;
+    grid.sectionFlux.resize(grid.ny);
+    grid.sectionFlux.front().volume=9;
+    grid.westGhost.resize(grid.ny);
+    grid.westGhost.front().water.h=.01;
+    // A large but finite source turns on after two committed CFL substeps.
+    // Its next stable dt cannot advance the clock in double precision.
+    grid.sources.push_back({.04,.08,1.e70,1.e70,5});
+    const auto before=failure.Encode();
+    int tentative=0;
+    require(failure.TickObserved([&](const auto&){++tentative;return Decision::Continue;})
+            ==Result::FlowFailed && tentative>=2,"late solver failure");
+    require(failure.Encode()==before && grid.time==0 && grid.WestExchange().empty() &&
+            grid.sectionFlux.front().volume==9 && !grid.evaluations,"no published transfers");
+    grid.sources.clear();
+    grid.sectionFlux.clear();
+    grid.westGhost.clear();
+    require(failure.Tick() && failure.Encode()==control.Encode(),"recovery after failed solver");
+    Lab::Valley broken;
+    broken.Pulse();
+    broken.drive.phase=Lab::Drive::Moving;
+    broken.drive.route=3;
+    const auto original=broken.Encode();
+    Lab::ValleyClock clock{.1,true};
+    require(!clock.Frame(broken,0) && clock.pending==.1 && broken.Encode()==original &&
+            broken.field.time==0,"failed drive retains clock debt");
+    broken.drive={};
+    Lab::Valley good;
+    good.Pulse();
+    require(clock.Frame(broken,0) && !clock.pending && good.Tick() &&
+            broken.Encode()==good.Encode(),"pending tick consumed once");
+}
+
+int main(int argc,char** argv)
+{
+    if (argc==2 && std::string_view(argv[1])=="AtomicTick") {atomicTick();return 0;}
+    if (argc!=1) return 2;
     orifice();
     channel();
     inheritedBed();

@@ -3,6 +3,11 @@ project(FluidJenda LANGUAGES CXX)
 
 set(plugin_source Plugins/FluidJenda/Source)
 add_library(FluidJendaCore STATIC
+    ${plugin_source}/FluidJendaCore/Private/Volume/MacGrid.cpp
+    ${plugin_source}/FluidJendaCore/Private/Volume/DomainWorld.cpp
+    ${plugin_source}/FluidJendaCore/Private/Volume/VolumeStep.cpp
+    ${plugin_source}/FluidJendaCore/Private/Volume/Projection.cpp
+    ${plugin_source}/FluidJendaCore/Private/Volume/Advection.cpp
     ${plugin_source}/FluidJendaCore/Private/KnownLevel.cpp
     ${plugin_source}/FluidJendaCore/Private/Observations.cpp
     ${plugin_source}/FluidJendaCore/Private/WaterView.cpp
@@ -46,8 +51,50 @@ add_library(FluidJendaValley STATIC
 target_include_directories(FluidJendaValley PUBLIC Source/FluidJendaLab/Public)
 target_link_libraries(FluidJendaValley PUBLIC FluidJendaCore)
 
+add_executable(VolumeLab Lab/Volume3D/Run.cpp)
+add_executable(SurfaceLab Lab/Volume3D/SurfaceLab.cpp)
+target_link_libraries(SurfaceLab PRIVATE FluidJendaCore)
+add_executable(ProjectionLab Lab/Volume3D/ProjectionLab.cpp)
+target_link_libraries(ProjectionLab PRIVATE FluidJendaCore)
+target_link_libraries(VolumeLab PRIVATE FluidJendaCore)
+if(MSVC)
+    target_compile_options(VolumeLab PRIVATE /utf-8)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(TankTests Tests/Core/TankTests.cpp)
+    target_include_directories(TankTests PRIVATE Source/FluidJendaLab/Public)
+    target_link_libraries(TankTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Volume.Tank69 COMMAND TankTests)
+    add_executable(TransportTests Tests/Core/TransportTests.cpp)
+    target_link_libraries(TransportTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Periodic Momentum Viscosity Guards Gates Rigid Wall Impact Air Film)
+        add_test(NAME FluidJenda.Transport.${suite} COMMAND TransportTests ${suite})
+    endforeach()
+    add_test(NAME FluidJenda.Transport.Translate COMMAND SurfaceLab translate 20 500 1)
+    add_test(NAME FluidJenda.Transport.Rotate COMMAND SurfaceLab rotate 20 500 1)
+    add_test(NAME FluidJenda.Transport.MinuteRotate COMMAND SurfaceLab rotate 20 500 60)
+    add_test(NAME FluidJenda.Transport.MinuteTranslate COMMAND SurfaceLab translate 20 500 60)
+    add_test(NAME FluidJenda.Transport.Fall COMMAND SurfaceLab fall 20 4000 165)
+    add_test(NAME FluidJenda.Transport.Jet COMMAND SurfaceLab jet 20 1000 35)
+    add_test(NAME FluidJenda.Transport.Channel COMMAND SurfaceLab channel 20 2000 115)
+    add_test(NAME FluidJenda.Transport.PBF COMMAND SurfaceLab pbf 10 1000 115)
+
+    add_executable(ProjectionTests Tests/Core/ProjectionTests.cpp)
+    target_link_libraries(ProjectionTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Cavities Column Failure Irregular Limits Precision Sources Zero)
+        add_test(NAME FluidJenda.Projection.${suite} COMMAND ProjectionTests ${suite})
+    endforeach()
+    add_test(NAME FluidJenda.Projection.Rest COMMAND ProjectionLab 20 60 60)
+
+    add_executable(VolumeTests Tests/Core/VolumeTests.cpp)
+    target_include_directories(VolumeTests PRIVATE Lab)
+    target_link_libraries(VolumeTests PRIVATE FluidJendaCore)
+    foreach(suite IN ITEMS Invalid Budget Layout Masks Probes Schedule Transaction Hydrostatic Sweep)
+        add_test(NAME FluidJenda.Volume.${suite} COMMAND VolumeTests ${suite})
+    endforeach()
+
     add_executable(FluidJendaTests Tests/Core/KnownLevelTests.cpp)
     target_link_libraries(FluidJendaTests PRIVATE FluidJendaCore)
     target_include_directories(FluidJendaTests PRIVATE
@@ -60,6 +107,7 @@ if(BUILD_TESTING)
 
     add_executable(FlowTests Tests/Core/FlowTests.cpp)
     target_link_libraries(FlowTests PRIVATE FluidJendaCore)
+    add_test(NAME FluidJenda.Flow.DryMomentum COMMAND FlowTests DryMomentum)
     foreach(suite IN ITEMS Breach Rotated Lakes Sources Sinks Shores Terrain)
         add_test(NAME FluidJenda.${suite} COMMAND FlowTests ${suite})
     endforeach()
@@ -68,6 +116,10 @@ if(BUILD_TESTING)
     target_include_directories(ValleyTests PRIVATE Lab)
     target_link_libraries(ValleyTests PRIVATE FluidJendaValley)
     add_test(NAME FluidJenda.Valley COMMAND ValleyTests)
+    add_test(NAME FluidJenda.Valley.AtomicTick COMMAND ValleyTests AtomicTick)
+    add_executable(Audit3D EXCLUDE_FROM_ALL Tests/Reference/Audit3D.cpp)
+    target_include_directories(Audit3D PRIVATE Lab/Operations)
+    target_link_libraries(Audit3D PRIVATE FluidJendaValley)
     add_executable(ValleyRuns EXCLUDE_FROM_ALL Tests/Reference/ValleyRuns.cpp Lab/Channel.cpp)
     target_include_directories(ValleyRuns PRIVATE Lab)
     target_link_libraries(ValleyRuns PRIVATE FluidJendaValley)
@@ -139,6 +191,12 @@ if(BUILD_TESTING)
     # The full minute of departures takes several minutes of CPU time.
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME FluidJenda.Transport.Sampling
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WallSampling.py"
+                $<TARGET_FILE:SurfaceLab>)
+        add_test(NAME FluidJenda.Volume.Export
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/VolumeExport.py"
+                $<TARGET_FILE:VolumeLab>)
         add_test(NAME FluidJenda.WaveAnalysis
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WaveTests.py")
         set(wave_root "${CMAKE_CURRENT_BINARY_DIR}/wave")
@@ -305,7 +363,7 @@ if(BUILD_TESTING)
     add_executable(RegionTests Tests/Core/RegionTests.cpp)
     target_include_directories(RegionTests PRIVATE Lab/Operations)
     target_link_libraries(RegionTests PRIVATE FluidJendaValley)
-    foreach(suite IN ITEMS Readings Wall Sources Detail Corrupt Transfer Render)
+    foreach(suite IN ITEMS Readings Wall Sources Detail Corrupt Transfer Render DropConflict)
         add_test(NAME FluidJenda.Region.${suite} COMMAND RegionTests ${suite})
     endforeach()
     add_executable(RegionReplay Lab/Operations/Replay.cpp)

@@ -1,5 +1,8 @@
 #pragma once
 
+#if defined(UE_MODULE_NAME)
+#include "HAL/Platform.h" // DLLIMPORT and DLLEXPORT for FLUIDJENDACORE_API without a PCH.
+#endif
 #include <cstddef>
 #include <cstdint>
 #include <optional>

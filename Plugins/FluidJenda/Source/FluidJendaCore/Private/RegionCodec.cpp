@@ -89,7 +89,7 @@ class RegionCodec {
         template<class T> void cell(T& c) {
             auto& w=c.water;
             io(c.bed,c.east,c.north,c.solid,w.h,w.qx,w.qy);
-            validate(w.h>=0 && (!c.solid || w.h==0) && (w.h>0 || (w.qx==0 && w.qy==0)) &&
+            validate(c.Valid() &&
                   std::isfinite(c.bed+w.h) && (w.h==0 || std::isfinite(w.qx/w.h+w.qy/w.h)));
         }
         template<class State> void flow(State& s) {
@@ -192,8 +192,9 @@ class RegionCodec {
                 io(d.id,d.dueTick);particle(d.particle);
                 validate(d.id>last && d.id<s.nextId && d.dueTick>=due);
                 last=d.id;due=d.dueTick;
-                validate(s.CanReceive(d.particle));
+                validate(d.dueTick!=UINT64_MAX && s.ValidDropSite(d.particle));
             });
+            if (ok) validate(s.ReservationsSeparated());
             validate(s.particleIds.size()==(s.drops?s.drops->state.size():0) &&
                   s.pending.size()+s.particleIds.size()<=100000);
             last=0;

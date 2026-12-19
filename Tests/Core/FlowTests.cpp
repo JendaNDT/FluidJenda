@@ -1,4 +1,7 @@
 #include "FluidJenda/Flow.h"
+#include "FluidJenda/Observations.h"
+#include "FluidJenda/SurfaceExchange.h"
+#include "FluidJenda/Region.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -25,6 +28,46 @@ void channel(Flow& f)
 {
     for (int y=0;y<f.ny;++y) for (int x=0;x<f.nx;++x)
         f.cells[y*f.nx+x].water.h = (f.nx>f.ny ? x<f.nx/2 : y<f.ny/2) ? 1 : 0;
+}
+void dryMomentum()
+{
+    for (double q:{-1.,1.}) for (bool y:{false,true}) {
+        const State invalid{0,y?0:q,y?q:0};
+        Flow f(2,2,1);
+        f.cells[0].water.h=1;
+        f.cells[2].water=invalid;
+        require(!f.Step(.01) && f.badCell==2,"reject dry momentum at offending index");
+        RejectedStep diag;
+        require(!f.DiagnosticStep(.01,diag,true) && diag.failedCell==2,"reverse validation");
+        require(f.time==0 && !f.steps && !f.evaluations && f.Volume()==1 &&
+                f.cells[2].water.qx==invalid.qx && f.cells[2].water.qy==invalid.qy,"unchanged");
+        require(!f.EditTerrain({{0,.5}},1) && f.cells[0].bed==0,"terrain guard");
+        std::vector<double> rates{42};
+        require(!f.Discharges(1,rates) && rates.size()==1 && rates[0]==42,"no partial rates");
+        require(!ReadWaterBudget(f,1) && SampleFlow(f,{.5,1.5,0,0,0}).Status==WaterStatus::Invalid,
+                "readers agree");
+        std::size_t index=0;
+        double height=0;
+        require(!SurfaceExchange{}.Column(f,{.5,1.5,0},index,height),"invalid column");
+        Region area;
+        area.grid=std::make_unique<Flow>(f);
+        require(area.Save().empty() && !area.ResizeGrid(false),"invalid import");
+        Flow other(2,2,1);
+        InterfaceTransfer receipt;
+        receipt.forward=3;
+        require(!other.StepCoupled(f,.01,receipt) && !f.StepCoupled(other,.01,receipt) &&
+                receipt.forward==3 && !other.steps && !f.steps,"joined rollback");
+        other.westGhost.resize(2);
+        other.westGhost[1].water=invalid;
+        require(!other.Step(.01) && other.badCell==2 && other.WestExchange().empty(),"ghost row");
+        Flow channel(2,1,1);
+        channel.cells[1].water=invalid;
+        require(!channel.StepMuscl(.01) && !channel.steps && channel.badCell==1,"MUSCL validation");
+    }
+    Flow film(1,1,1);
+    film.cells[0].water={film.dry*.5,film.dry,0};
+    require(film.Step(.01) && film.cells[0].water.h==film.dry*.5 &&
+            film.cells[0].water.qx==0,"positive film remains valid");
 }
 void breach()
 {
@@ -249,6 +292,7 @@ int main(int argc,char** argv)
     if (argc!=2) return 2;
     std::string_view s(argv[1]);
     if (s=="Breach") breach();
+    else if (s=="DryMomentum") dryMomentum();
     else if (s=="Rotated") rotated();
     else if (s=="Lakes") lakes();
     else if (s=="Sources") sources();

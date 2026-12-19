@@ -71,9 +71,14 @@ public:
     bool StartDrive(int route, int profile);
     // A passive test vehicle samples the same four cells as the live drive.
     bool CheckWheels(Drive& car) const;
-    // One tenth of a second. Sample only after all water transfers in a substep.
+    // One tenth of a second. Observers read tentative substeps and must stage
+    // external outputs until success. Returning false rejects the whole tick.
     using Observer=std::function<bool(const FluidJenda::Flow&)>;
     bool Tick(const Observer& observe={});
+    enum class Observation { Continue, StopSampling, Reject };
+    enum class TickResult { Accepted, ObserverRejected, FlowFailed, DriveFailed };
+    using StepObserver=std::function<Observation(const FluidJenda::Flow&)>;
+    TickResult TickObserved(const StepObserver& observe);
     std::vector<std::uint8_t> Encode() const;
     static std::unique_ptr<Valley> Decode(const std::vector<std::uint8_t>& bytes,
                                           int maxResolution=MaxResolution);
@@ -81,6 +86,6 @@ private:
     void UpdateBreach();
     double Depth(double x, double y) const;
     void Measure();
-    void MoveWater(double dt);
+    void MoveWater(double dt,double opening,double& pipeTotal);
 };
 }

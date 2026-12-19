@@ -17,15 +17,15 @@ struct HeatEvent {
 struct WaterProperties {
     double density=0,viscosity=0,conductivity=0; // kg/m³, Pa s, W/(m K)
 };
-struct FLUIDJENDACORE_API WaterHeat {
+struct WaterHeat {
     // SI. Zero enthalpy is liquid water at melting point.
     static constexpr double MeltK=273.15, BoilK=373.15, ReferenceK=293.15, PressurePa=101325;
     static constexpr double LiquidCp=4180, IceCp=2100, GasCp=1860, Fusion=333550, Vaporization=2257000;
     static constexpr double IceDensity=917, IceConductivity=2.2, GasConductivity=.025;
     static constexpr double AtBoil=100*LiquidCp;
     static constexpr double SteamH(double k) { return AtBoil+Vaporization+GasCp*(k-BoilK); }
-    static bool Liquid(double kelvin,WaterProperties& out);
-    static double SaturationKgM3(double kelvin);
+    static FLUIDJENDACORE_API bool Liquid(double kelvin,WaterProperties& out);
+    static FLUIDJENDACORE_API double SaturationKgM3(double kelvin);
 };
 
 struct HeatSetup {

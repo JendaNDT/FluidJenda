@@ -186,14 +186,14 @@ void Valley::Measure()
     }
 }
 
-void Valley::MoveWater(double dt)
+void Valley::MoveWater(double dt,double opening,double& pipeTotal)
 {
     auto& f=field;
     const double area=f.dx*f.dx;
-    if (gate>0) for (int j=0;j<f.ny;++j) {
+    if (opening>0) for (int j=0;j<f.ny;++j) {
         if (std::abs((j+.5)*f.dx-32)>3) continue;
         const int idx=j*f.nx+f.section-1;
-        f.crossed+=Outlet(f.cells[idx],f.cells[idx+1],f.dx,gate*.85,dt,area,0);
+        f.crossed+=Outlet(f.cells[idx],f.cells[idx+1],f.dx,opening*.85,dt,area,0);
     }
     // The opening beneath the raised road has its own cross section. Surface
     // overtopping stays in the grid. Port pairs span 3 m at every resolution.
@@ -202,7 +202,7 @@ void Valley::MoveWater(double dt)
         if (y<35 || y>=38) continue;
         auto& l=f.cells[j*f.nx+static_cast<int>(63/f.dx)-1];
         auto& r=f.cells[j*f.nx+static_cast<int>(67/f.dx)];
-        pipeVolume+=Outlet(l,r,f.dx,.40,dt,area,std::max(l.bed,r.bed));
+        pipeTotal+=Outlet(l,r,f.dx,.40,dt,area,std::max(l.bed,r.bed));
     }
 }
 
@@ -223,27 +223,48 @@ void ApplyBreach(FluidJenda::Flow& f,double elapsed)
 
 bool Valley::Tick(const Observer& observe)
 {
+    if (!observe) return TickObserved({})==TickResult::Accepted;
+    return TickObserved([&](const FluidJenda::Flow& f){
+        return observe(f)?Observation::Continue:Observation::Reject;
+    })==TickResult::Accepted;
+}
+
+Valley::TickResult Valley::TickObserved(const StepObserver& observe)
+{
     auto& f=field;
+    FluidJenda::Flow::StepGuard transaction(f);
+    auto car=drive;
+    double nextGate=gate,pipeTotal=pipeVolume;
+    bool sampling=bool(observe);
     const double end=(tick+1)*.1;
     const double before=f.crossed, pipeBefore=pipeVolume;
     const double start=f.time, opening=gate, startY=drive.y;
     while (f.time<end) {
         const double old=f.time;
         UpdateBreach();
-        if (!f.Step(end)) return false;
+        if (!f.Step(end)) return TickResult::FlowFailed;
         const double change=.5*(f.time-start);
-        gate=opening+std::clamp(target-opening,-change,change);
-        if (std::abs(gate-target)<1.e-12) gate=target;
-        MoveWater(f.time-old);
-        if (observe && !observe(f)) return false;
-        if (!drive.Advance(startY,start,end,f.time,f.dx,[&]() { return CheckWheels(drive); })) return false;
+        nextGate=opening+std::clamp(target-opening,-change,change);
+        if (std::abs(nextGate-target)<1.e-12) nextGate=target;
+        MoveWater(f.time-old,nextGate,pipeTotal);
+        if (sampling) {
+            const auto action=observe(f);
+            if (action==Observation::Reject) return TickResult::ObserverRejected;
+            sampling=action==Observation::Continue;
+        }
+        if (!car.Advance(startY,start,end,f.time,f.dx,[&]() { return CheckWheels(car); }))
+            return TickResult::DriveFailed;
     }
+    transaction.Commit();
+    drive=car;
+    gate=nextGate;
+    pipeVolume=pipeTotal;
     ++tick;
     UpdateBreach();
     if (closeAt && tick>=closeAt) Open(0);
     discharge=(f.crossed-before)/.1;
     pipeFlow=(pipeVolume-pipeBefore)/.1;
     Measure();
-    return true;
+    return TickResult::Accepted;
 }
 }

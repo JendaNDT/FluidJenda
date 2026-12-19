@@ -114,7 +114,7 @@ bool Aeration::Update(const Flow& g,double dt,const std::vector<FoamInput>& sour
     for (std::size_t i=0;i<patches.size();++i) {
         auto& p=patches[i];
         const auto& c=g.cells[i];const auto& w=c.water;
-        if (!(w.h>=0 && std::isfinite(w.h+c.bed+c.east+c.north+w.qx+w.qy))) return false;
+        if (!c.Valid() || !std::isfinite(w.h+c.bed+c.east+c.north+w.qx+w.qy)) return false;
         if (!wet(g,i)) {balance.dried+=p.area;p={};continue;}
         const double x=dt*w.qx/(dx*w.h),y=dt*w.qy/(dx*w.h);
         if (!(std::abs(x)+std::abs(y)<=1.000000000001)) return false;

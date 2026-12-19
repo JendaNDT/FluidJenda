@@ -1,0 +1,25 @@
+import height_m=0 position_m=0 speed_m_s=0 volume_m3=0 energy_J=0
+import 0 area_cm2 30.7802 returned_ml 90
+import 1 area_cm2 29.3016 returned_ml 90
+import 2 area_cm2 30.8149 returned_ml 90
+{
+  "common_ticks": 3641,
+  "gauge_m": 0.0,
+  "wall_m": 0.0,
+  "z_m": 0.0,
+  "hull_m": 0.0,
+  "speed_m_s": 0.0,
+  "v_m_s": 0.0,
+  "u_m_s": 0.0,
+  "volume_m3": 0.0,
+  "event_ticks": 0
+}
+0 landed_ml 0.0
+0 flying_ml 0.0
+0 foam_cm2 0.0
+1 landed_ml 0.0
+1 flying_ml 0.0
+1 foam_cm2 0.0
+2 landed_ml 0.0
+2 flying_ml 0.0
+2 foam_cm2 0.0

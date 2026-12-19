@@ -6,6 +6,6 @@ public class FluidJendaCore : ModuleRules
     {
         PCHUsage = PCHUsageMode.NoPCHs;
         bUseUnity = false;
-        PrivateDependencyModuleNames.Add("Core");
+        PublicDependencyModuleNames.Add("Core");
     }
 }

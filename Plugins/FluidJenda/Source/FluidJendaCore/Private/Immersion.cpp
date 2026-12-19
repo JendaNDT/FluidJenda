@@ -8,9 +8,7 @@ namespace {
 constexpr double Gravity=9.81;
 bool usable(const Cell& c)
 {
-    const auto& w=c.water;
-    return !c.solid && std::isfinite(c.bed) && w.h>=0 && std::isfinite(w.h) &&
-        std::isfinite(w.qx) && std::isfinite(w.qy) && (w.h>0 || (w.qx==0 && w.qy==0));
+    return !c.solid && c.Valid();
 }
 bool finiteReading(const VesselReading& r)
 {

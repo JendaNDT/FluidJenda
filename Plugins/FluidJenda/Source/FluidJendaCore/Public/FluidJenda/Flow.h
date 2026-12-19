@@ -1,5 +1,6 @@
 #pragma once
 #include "FluidJenda/FluidMaterial.h"
+#include <cmath>
 #include <cstddef>
 #include <vector>
 
@@ -7,6 +8,11 @@ namespace FluidJenda
 {
 struct State {
     double h = 0, qx = 0, qy = 0; // m, m²/s, m²/s
+    // The dry threshold regularizes velocity only. A positive film still owns water.
+    bool Valid() const {
+        return h>=0 && std::isfinite(h) && std::isfinite(qx) && std::isfinite(qy) &&
+               (h>0 || (qx==0 && qy==0));
+    }
 };
 struct Cell {
     State water;
@@ -14,6 +20,10 @@ struct Cell {
     // Crest elevations on the positive x/y faces. Lower than any modelled bed by default.
     double east = -1.e100, north = -1.e100;
     bool solid = false;
+    bool Valid() const {
+        return water.Valid() && (!solid || water.h==0) &&
+               std::isfinite(bed) && std::isfinite(east) && std::isfinite(north);
+    }
 };
 // Incoming flux per metre of a vertical face. Positive x points east.
 // Normal momentum includes the pressure and receiving-side bed correction.
@@ -60,6 +70,7 @@ FLUIDJENDACORE_API bool Allocate(std::vector<Transfer>& jobs, const std::vector<
 class FLUIDJENDACORE_API Flow
 {
 public:
+    class StepGuard;
     Flow(int columns, int rows, double cellSize, FluidMaterial fluid={});
     const int nx, ny;
     const double dx;
@@ -116,5 +127,24 @@ private:
     void Commit(double end, double dt, const Budget& budget, bool publish);
     std::vector<State> next, eastDelta;
     std::vector<FaceFlux> trialExchange, exchange;
+    std::vector<Cell> undoCells; // StepGuard scratch, allocated only on first transaction
+};
+
+// Group multiple Step calls into one transaction. Covers cell edits, published
+// fluxes and solver counters. Configuration and sources stay fixed throughout.
+class FLUIDJENDACORE_API Flow::StepGuard {
+public:
+    explicit StepGuard(Flow& grid);
+    StepGuard(const StepGuard&)=delete;
+    StepGuard& operator=(const StepGuard&)=delete;
+    ~StepGuard();
+    void Commit() { committed=true; }
+private:
+    Flow& grid;
+    std::vector<Cell> cells;
+    std::vector<FaceFlux> sectionFlux,exchange;
+    double lastDt,time,added,lost,crossed;
+    std::size_t steps,evaluations,retries,badCell;
+    bool committed=false;
 };
 }

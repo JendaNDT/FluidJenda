@@ -123,6 +123,7 @@ std::unique_ptr<Valley> Valley::Decode(const Bytes& bytes,int maxResolution)
         w.h=r.number(0,100);
         w.qx=r.number(-100*w.h,100*w.h);
         w.qy=r.number(-100*w.h,100*w.h);
+        if (!c.Valid()) return {};
     }
     if (!r.ok || std::abs(f.Volume()+f.lost-v.initial)>1.e-6) return {};
     v.UpdateBreach();

@@ -7,6 +7,6 @@ public class FluidJendaLab : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         bUseUnity = false;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "FluidJendaCore", "FluidJendaRuntime" });
-        PrivateDependencyModuleNames.Add("InputCore");
+        PrivateDependencyModuleNames.AddRange(new[] { "InputCore", "ProceduralMeshComponent" });
     }
 }

@@ -1,0 +1,3 @@
+overlap: first=1 second=0 save_bytes=36293 step=1 retry=1 tick=2
+dry_with_flux: column=0 step=0 depth_after_m=0
+observer_refusal: tick_result=0 field_s=0 tick=0 crossed_m3=0

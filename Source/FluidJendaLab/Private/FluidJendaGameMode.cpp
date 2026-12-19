@@ -1,10 +1,12 @@
 #include "FluidJendaGameMode.h"
+#include "TankView.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "FluidJendaSubsystem.h"
 #include "FluidJendaMaterial.h"
 #include "UObject/UObjectGlobals.h"
 #include "FluidJenda/Observations.h"
+#include "FluidJenda/Volume3D.h"
 #include "FluidJenda/Region.h"
 #include "FluidJenda/Whitewater.h"
 #include "FluidJendaMixtureComponent.h"
@@ -20,11 +22,13 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "ValleyClock.h"
+#include "ValleyView.h"
 
 struct FFluidJendaSession final : FFluidJendaSource
 {
     std::unique_ptr<Lab::Valley> Scene = std::make_unique<Lab::Valley>(2);
     Lab::ValleyClock Clock;
+    TUniquePtr<FValleyView> View3D;
     std::unique_ptr<SoundLab::Rig> Experiment;
     double SoundPending = 0;
     int32 NextExperiment = 0;
@@ -157,6 +161,94 @@ struct FFluidJendaWaveProbe final : FFluidJendaSource
     }
 };
 
+static bool VerifyVolumeTransport()
+{
+    struct Drop final : FluidJenda::VolumeSeed {
+        FluidJenda::VolumeCell Cell(int i,int j,int k,FluidJenda::VolumeCell Value) const override
+        {
+            Value.alpha=(i>=2 && i<6 && j>=2 && j<6 && k==5) ? 1. : 0.;
+            return Value;
+        }
+    } Seed;
+    FluidJenda::VolumeConfig Tank;
+    Tank.id=1;
+    Tank.nx=Tank.ny=Tank.nz=8;
+    Tank.dx=.125;
+    FluidJenda::DomainWorld World;
+    if (!World.Prepare({{Tank,&Seed}})) return false;
+    const auto Before=World.AcquireSnapshot();
+    FluidJenda::VolumeTrial Trial;
+    FluidJenda::VolumeInputs Inputs;
+    Inputs.mode=FluidJenda::VolumeMode::FreeSurface;
+    Inputs.revision=Before->revision;
+    Inputs.walls={{1,FluidJenda::MacAxis::Z,3,3,0}};
+    if (!World.TryAdvance(.03,Inputs,Trial) || !World.Commit(Trial)) return false;
+    const auto After=World.AcquireSnapshot();
+    const auto* Grid=After->Find(1);
+    return Grid && Grid->Transport().sweeps==2 && Grid->Transport().remaps>0
+        && Grid->Projection().walls[0].impulsePaS==0 && Grid->Cell(3,3,4)->alpha>0
+        && Before->Find(1)->Cell(3,3,4)->alpha==0
+        && FMath::Abs(Grid->MassKg()-Before->Find(1)->MassKg())<1.e-9;
+}
+
+static bool VerifyVolumeAir()
+{
+    struct Piston final : FluidJenda::VolumeSeed {
+        FluidJenda::VolumeCell Cell(int,int,int k,FluidJenda::VolumeCell Value) const override
+        {
+            Value.alpha=k==2 ? 1. : 0.;
+            return Value;
+        }
+        FluidJenda::VolumeFace Face(FluidJenda::MacAxis Axis,int,int,int,FluidJenda::VolumeFace Value) const override
+        {
+            if (Axis==FluidJenda::MacAxis::Z && Value.areaM2) Value.speed=-.2;
+            return Value;
+        }
+    } Seed;
+    FluidJenda::VolumeConfig Tank;
+    Tank.id=1; Tank.nx=Tank.ny=4; Tank.nz=5; Tank.dx=.1; Tank.gravity=0;
+    FluidJenda::DomainWorld World;
+    if (!World.Prepare({{Tank,&Seed}})) return false;
+    FluidJenda::VolumeTrial Trial;
+    FluidJenda::VolumeInputs Inputs;
+    Inputs.mode=FluidJenda::VolumeMode::FreeSurface;
+    Inputs.revision=World.AcquireSnapshot()->revision;
+    Inputs.walls={{1,FluidJenda::MacAxis::Z,2,2,0}};
+    if (!World.TryAdvance(.001,Inputs,Trial) || !World.Commit(Trial)) return false;
+    const auto* Grid=World.AcquireSnapshot()->Find(1);
+    const double Expected=.2/(.2/(.001*Tank.airBulkPa)+.001/100.);
+    return Grid && Grid->Projection().maxPockets==1
+        && FMath::Abs(Grid->Projection().walls[0].gasImpulsePaS-.001*Expected)<1.e-6;
+}
+
+static bool VerifyVolumeProjection()
+{
+    FluidJenda::DomainWorld World;
+    FluidJenda::VolumeConfig Tank;
+    Tank.id=1;
+    Tank.nx=Tank.ny=Tank.nz=20;
+    Tank.dx=.05;
+    Tank.depthM=.5;
+    if (!World.Prepare(Tank)) return false;
+    auto Before=World.AcquireSnapshot();
+    FluidJenda::VolumeTrial Trial;
+    FluidJenda::VolumeInputs Inputs{Before->revision,FluidJenda::VolumeMode::Dynamics,{{.01,1,1}}};
+    Inputs.walls={{1,FluidJenda::MacAxis::Z,10,10,0}};
+    if (!World.TryAdvance(.02,Inputs,Trial) || !World.Commit(Trial)) return false;
+    auto After=World.AcquireSnapshot();
+    World.Reset();
+    FluidJenda::VolumeProbe Reading;
+    const auto* Grid=After->Find(1);
+    if (!Grid || !Grid->Projection().hasFloor || Grid->Projection().steps!=2 ||
+        Grid->Projection().residual>1.e-7 || Grid->Projection().peakSpeed>=.001 ||
+        FMath::Abs(Grid->Projection().minFloorPa-4905.)>.01 ||
+        FMath::Abs(Grid->Projection().walls[0].impulsePaS-98.1)>.001 ||
+        Before->Find(1)->Cell(0,0,0)->pressurePa!=0.) return false;
+    return Before->time==0 && After->events.size()==1 && After->Probe({.5,.5,.1},Reading)
+        && Reading.time==.02 && Reading.cell.alpha==1 && After->Find(1)
+        && FMath::Abs(After->Find(1)->MassKg()-500.)<1.e-9 && !World.Commit(Trial);
+}
+
 AFluidJendaGameMode::AFluidJendaGameMode()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -169,11 +261,24 @@ AFluidJendaGameMode::AFluidJendaGameMode()
 void AFluidJendaGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    if(GetWorld()->GetMapName().EndsWith(TEXT("Tank69"))) {
+        Tank=MakeShared<FTankView>();
+        Tank->Start(*this);
+        return;
+    }
     Session = MakeShared<FFluidJendaSession>();
     auto* Water = GetWorld()->GetSubsystem<UFluidJendaSubsystem>();
     if (Water) Water->Attach(Session, FVector::ZeroVector);
     if (FParse::Param(FCommandLine::Get(),TEXT("FluidJendaSmoke"))) {
-        bool Ok = Water && Session->Smoke(*Water);
+        const bool VolumeOk=VerifyVolumeProjection();
+        UE_LOG(LogTemp, Display, TEXT("FluidJendaVolume67 %s"), VolumeOk?TEXT("PASS"):TEXT("FAIL"));
+        const bool TransportOk=VerifyVolumeTransport();
+        UE_LOG(LogTemp, Display, TEXT("FluidJendaVolume68 %s"), TransportOk?TEXT("PASS"):TEXT("FAIL"));
+        const bool AirOk=VerifyVolumeAir();
+        UE_LOG(LogTemp, Display, TEXT("FluidJendaVolume68Air %s"), AirOk?TEXT("PASS"):TEXT("FAIL"));
+        const bool TankOk=FTankView::Smoke(*GetWorld());
+        UE_LOG(LogTemp, Display, TEXT("FluidJendaTank69 %s"), TankOk?TEXT("PASS"):TEXT("FAIL"));
+        bool Ok = VolumeOk && TransportOk && AirOk && TankOk && Water && Session->Smoke(*Water);
         if (Ok) {
             const auto Fixture = MakeShared<FFluidJendaWaveProbe>();
             Ok = Fixture->Prepare();
@@ -185,11 +290,19 @@ void AFluidJendaGameMode::BeginPlay()
         }
         UE_LOG(LogTemp, Display, TEXT("FluidJendaSmoke %s"), Ok?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
+    if (auto* PC = GetWorld()->GetFirstPlayerController(); PC && PC->IsLocalController())
+    {
+        Session->View3D = MakeUnique<FValleyView>();
+        if (!Session->View3D->Start(*GetWorld(), *PC, *Session->Scene))
+            Session->View3D.Reset();
     }
 }
 
 void AFluidJendaGameMode::EndPlay(const EEndPlayReason::Type Reason)
 {
+    Tank.Reset();
     Session.Reset();
     Super::EndPlay(Reason);
 }
@@ -197,6 +310,7 @@ void AFluidJendaGameMode::EndPlay(const EEndPlayReason::Type Reason)
 void AFluidJendaGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(Tank) { Tank->Tick(DeltaSeconds); return; }
     if (!Session) return;
     auto& S = *Session;
     auto* PC = GetWorld()->GetFirstPlayerController();
@@ -238,6 +352,16 @@ void AFluidJendaGameMode::Tick(float DeltaSeconds)
     if (Key(EKeys::K)) S.Message = S.Save()?TEXT("Uloženo"):TEXT("Chyba zápisu");
     if (Key(EKeys::L)) S.Message = S.Load()?TEXT("Načteno"):TEXT("Uložení chybí nebo je neplatné");
     auto& V = *S.Scene;
+    if (S.View3D && S.View3D->Tour)
+    {
+        const int Frame=S.View3D->Tour;
+        if (Frame==100) V.Pulse();
+        if (Frame>=100 && Frame<190)
+            for (int I=0; I<2; ++I) if (!V.Tick()) UE_LOG(LogTemp,Error,TEXT("Valley tour step failed"));
+        if (Frame==190) V.Breach();
+        if (Frame>=190 && Frame<225)
+            for (int I=0; I<2; ++I) if (!V.Tick()) UE_LOG(LogTemp,Error,TEXT("Valley breach step failed"));
+    }
     if (Key(EKeys::SpaceBar)) S.Clock.running = !S.Clock.running;
     if (Key(EKeys::P)) { V.Pulse(); S.Clock.running = true; }
     if (Key(EKeys::B)) { V.Breach(); S.Clock.running = true; }
@@ -251,6 +375,8 @@ void AFluidJendaGameMode::Tick(float DeltaSeconds)
         S.Clock.running = false;
         S.Message = TEXT("Chyba kroku vody. R obnoví scénu.");
     }
+    if (S.View3D && PC)
+        S.View3D->Frame(*PC,V,DeltaSeconds,Key(EKeys::R) || Key(EKeys::L));
 }
 
 void AFluidJendaHUD::DrawHUD()
@@ -258,10 +384,33 @@ void AFluidJendaHUD::DrawHUD()
     Super::DrawHUD();
     TRACE_CPUPROFILER_EVENT_SCOPE(FluidJenda_HUD);
     const auto* Game = GetWorld()->GetAuthGameMode<AFluidJendaGameMode>();
+    if(Canvas && Game && Game->Tank) {
+        Game->Tank->Draw(*this,Canvas->SizeX,Canvas->SizeY);
+        return;
+    }
     if (!Canvas || !Game || !Game->Session) return;
     const auto& S = *Game->Session;
     const auto& V = *S.Scene;
     const auto& F = V.field;
+    if (S.View3D && !S.View3D->Map)
+    {
+        if (!S.View3D->Overlay) return;
+        const float Zoom=FMath::Clamp(Canvas->SizeX/1440.f,.65f,1.35f);
+        const FLinearColor Ink(.92f,.96f,.98f),Mint(.35f,.95f,.8f);
+        const float Bottom=Canvas->SizeY-78*Zoom;
+        DrawRect(FLinearColor(.006f,.015f,.018f,.74f),20,20,488*Zoom,65*Zoom);
+        DrawText(FString::Printf(TEXT("ÚDOLÍ    /    %s    %.1f s     •     %.2f m³/s"),S.Clock.running?TEXT("BĚŽÍ"):TEXT("PAUZA"),
+            F.time,V.discharge),Mint,34,20+10*Zoom,nullptr,1.25f*Zoom);
+        DrawText(FString::Printf(TEXT("Nádrž  %.2f m      Brod  %.1f cm      Objížďka  %.1f cm"),
+            V.gaugeA,V.ford*100,V.bypass*100),Ink,34,20+36*Zoom,nullptr,1.06f*Zoom);
+        DrawRect(FLinearColor(.006f,.015f,.018f,.74f),20,Bottom,840*Zoom,60*Zoom);
+        DrawText(TEXT("WASD  let     Myš  pohled     Q/E  výška     Shift  rychle     1–4  stanoviště     M  mapa     Tab  skrýt"),
+            Ink,34,Bottom+9*Zoom,nullptr,1.08f*Zoom);
+        DrawText(TEXT("P  výpust     B  průrva     Mezerník  pauza     R  obnovit     J/H  zvuk     K/L  uložit / načíst"),
+            Mint,34,Bottom+33*Zoom,nullptr,1.08f*Zoom);
+        if (!S.Message.IsEmpty()) DrawText(S.Message,Ink,34,Bottom-26*Zoom,nullptr,Zoom);
+        return;
+    }
     const float Scale = FMath::Max(.25f,FMath::Min((Canvas->SizeX-40.f)/128.f,(Canvas->SizeY-190.f)/64.f));
     const float X = (Canvas->SizeX-128*Scale)*.5f,Y = 65.f;
     const FLinearColor Ink(.88f,.95f,.96f),Mint(.21f,.9f,.7f),Sand(.98f,.7f,.28f);
@@ -304,5 +453,5 @@ void AFluidJendaHUD::DrawHUD()
         TEXT("Přelévání"),TEXT("Ponor"),TEXT("Var")};
     const FString SoundStatus = S.Experiment ?
         FString::Printf(TEXT("%s   %.1f s"),Sounds[S.Experiment->mode],S.Experiment->step/120.) : FString();
-    Label(FString(TEXT("J   Další zvukový pokus       H   Zastavit zvuk       "))+SoundStatus,Bottom+75,Mint);
+    Label(FString(TEXT("M   Zpět do 3D       J   Další zvukový pokus       H   Zastavit zvuk       "))+SoundStatus,Bottom+75,Mint);
 }

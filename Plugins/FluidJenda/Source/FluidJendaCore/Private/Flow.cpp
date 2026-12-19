@@ -8,16 +8,6 @@ namespace
 {
 constexpr double g = 9.81;
 double pressure(double h) { return g*h*h/2; }
-bool valid(State s)
-{
-    return s.h >= 0 && std::isfinite(s.h) && std::isfinite(s.qx) && std::isfinite(s.qy);
-}
-bool validCell(const Cell& c)
-{
-    const auto w=c.water;
-    return valid(w) && (!c.solid || (w.h==0 && w.qx==0 && w.qy==0)) &&
-           std::isfinite(c.bed) && std::isfinite(c.east) && std::isfinite(c.north);
-}
 double speed(double q, double h, double dry) { return h > dry ? q/h : 0; }
 
 // Hydrostatic reconstruction; normal momentum needs a separate bed correction on each side.
@@ -97,6 +87,36 @@ Flow::Flow(int columns, int rows, double size, FluidMaterial fluid)
     : nx(columns), ny(rows), dx(size),
       cells(nx > 0 && ny > 0 ? static_cast<std::size_t>(nx)*ny : 0), material(fluid), next(cells.size()) {}
 
+Flow::StepGuard::StepGuard(Flow& f)
+    : grid(f), sectionFlux(f.sectionFlux), exchange(f.exchange),
+      lastDt(f.lastDt), time(f.time), added(f.added), lost(f.lost), crossed(f.crossed),
+      steps(f.steps), evaluations(f.evaluations), retries(f.retries), badCell(f.badCell)
+{
+    cells.swap(grid.undoCells);
+    cells=grid.cells;
+}
+
+Flow::StepGuard::~StepGuard()
+{
+    grid.undoCells.swap(cells);
+    if (committed) return;
+    // Step never resizes cells. Preserve the addresses borrowed by the host.
+    if (grid.cells.size()==grid.undoCells.size())
+        std::copy(grid.undoCells.begin(),grid.undoCells.end(),grid.cells.begin());
+    else grid.cells.swap(grid.undoCells);
+    grid.sectionFlux.swap(sectionFlux);
+    grid.exchange.swap(exchange);
+    grid.lastDt=lastDt;
+    grid.time=time;
+    grid.added=added;
+    grid.lost=lost;
+    grid.crossed=crossed;
+    grid.steps=steps;
+    grid.evaluations=evaluations;
+    grid.retries=retries;
+    grid.badCell=badCell;
+}
+
 double Flow::Volume() const
 {
     double sum = 0;
@@ -108,26 +128,29 @@ bool Flow::Discharges(int stride, std::vector<double>& rates) const
 {
     if (stride<1 || stride>=nx || ny<1 || !(dx>0) || !std::isfinite(dx) ||
         !std::isfinite(dry) || dry<0 || cells.size()!=static_cast<std::size_t>(nx)*ny) return false;
-    rates.assign((nx-1)/stride,0.);
+    std::vector<double> trial((nx-1)/stride);
     for (int j=0;j<ny;++j) {
         const auto row=static_cast<std::size_t>(j)*nx;
-        for (std::size_t k=0;k<rates.size();++k) {
+        for (std::size_t k=0;k<trial.size();++k) {
             const auto i=row+(k+1)*stride;
             const auto& a=cells[i-1];
             const auto& b=cells[i];
-            if (!validCell(a) || !validCell(b)) return false;
+            if (!a.Valid() || !b.Valid()) return false;
             State l{},r{};
-            rates[k]+=dx*face<false>(a,b,l,r,dry,1.);
+            trial[k]+=dx*face<false>(a,b,l,r,dry,1.);
         }
     }
-    return std::all_of(rates.begin(),rates.end(),[](double q){return std::isfinite(q);});
+    if (!std::all_of(trial.begin(),trial.end(),[](double q){return std::isfinite(q);})) return false;
+    rates.swap(trial);
+    return true;
 }
 
 bool Flow::EditTerrain(const std::vector<BedEdit>& edits, double maxReceiverDepth)
 {
     if (!std::isfinite(dx) || dx<=0 || !std::isfinite(maxReceiverDepth) || maxReceiverDepth < 0 ||
         nx <= 0 || ny <= 0 || cells.size()!=static_cast<std::size_t>(nx)*ny) return false;
-    if (!std::all_of(cells.begin(),cells.end(),validCell)) return false;
+    for (std::size_t i=0;i<cells.size();++i)
+        if (!cells[i].Valid()) {badCell=i;return false;}
     auto trial = cells;
     std::vector<bool> changed(cells.size());
     std::vector<std::size_t> displaced;
@@ -203,7 +226,7 @@ bool Flow::Limits(double& end,double& ax,double& ay,bool flowX)
         for (std::size_t j=0;j<westGhost.size();++j) {
             const auto& a=westGhost[j];
             const auto& b=cells[j*nx];
-            if (!validCell(a) || !validCell(b)) return false;
+            if (!a.Valid() || !b.Valid()) {badCell=j*nx;return false;}
             const auto& w=a.water;
             ax=std::max(ax,std::abs(speed(w.qx,w.h,dry))+std::sqrt(g*w.h));
             const auto q=received(a,b,dry);
@@ -214,7 +237,7 @@ bool Flow::Limits(double& end,double& ax,double& ay,bool flowX)
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const auto& c = cells[i];
         const auto w = c.water;
-        if (!validCell(c)) {
+        if (!c.Valid()) {
             badCell = i;
             return false;
         }
@@ -315,7 +338,7 @@ Flow::Trial Flow::Evaluate(double dt,Budget& budget,bool joinedWest,bool joinedE
             w.qx /= b;
             w.qy /= b;
         }
-        if (!valid(w)) {
+        if (!w.Valid()) {
             badCell = i;
             if (!std::isfinite(w.h) || w.h >= 0) return Trial::Invalid;
             return Trial::Retry;

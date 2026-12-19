@@ -13,7 +13,6 @@ double minmod(double a, double b)
     return std::copysign(0.5*std::min(std::abs(a),std::abs(b)),a);
 }
 double velocity(State a) { return a.h > 1e-10 ? a.qx/a.h : 0; }
-bool good(State a) { return a.h >= 0 && std::isfinite(a.h) && std::isfinite(a.qx); }
 
 double slopes(const std::vector<State>& u, std::vector<State>& delta)
 {
@@ -55,7 +54,10 @@ bool Flow::StepMuscl(double end)
     std::vector<State> u(nx), f(nx), f2(nx);
     for (int i=0; i<nx; ++i) {
         u[i] = cells[i].water;
-        if (cells[i].solid || !good(u[i]) || u[i].qy != 0 || cells[i].bed != 0 || cells[i].east > 0) return false;
+        if (cells[i].solid || !cells[i].Valid() || u[i].qy != 0 || cells[i].bed != 0 || cells[i].east > 0) {
+            badCell=i;
+            return false;
+        }
     }
     const double a = slopes(u,f);
     ++evaluations;
@@ -64,7 +66,7 @@ bool Flow::StepMuscl(double end)
         if (!(time+dt > time)) return false;
         for (int i=0; i<nx; ++i) {
             next[i] = {u[i].h-dt/dx*f[i].h,u[i].qx-dt/dx*f[i].qx,0};
-            if (!good(next[i])) return false;
+            if (!next[i].Valid()) {badCell=i;return false;}
         }
         const double a2 = slopes(next,f2);
         ++evaluations;
@@ -75,8 +77,9 @@ bool Flow::StepMuscl(double end)
         }
         for (int i=0; i<nx; ++i) {
             const State w{next[i].h-dt/dx*f2[i].h,next[i].qx-dt/dx*f2[i].qx,0};
-            if (!good(w)) return false;
+            if (!w.Valid()) {badCell=i;return false;}
             next[i] = {(u[i].h+w.h)/2,(u[i].qx+w.qx)/2,0};
+            if (!next[i].Valid()) {badCell=i;return false;}
         }
         for (int i=0; i<nx; ++i) cells[i].water = next[i];
         lastDt = dt;

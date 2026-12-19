@@ -50,8 +50,7 @@ bool ParticleLiquid::Inject(LiquidParticle particle,const ParticleBoundary* wall
     if (!nx || state.size()>=1000000 || !finite3(particle.velocity)) return false;
     auto p=particle.position;
     if (!Constrain(p,wall) || (p-particle.position).SquaredLength()>1.e-24) return false;
-    const double gap=.96*cfg.spacing;
-    for (const auto& a:state) if ((p-a.position).SquaredLength()<gap*gap) return false;
+    for (const auto& a:state) if (InjectionOverlap(p,a.position)) return false;
     state.push_back(particle);
     ResizeWork();
     return true;

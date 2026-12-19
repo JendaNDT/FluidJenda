@@ -1,8 +1,10 @@
 #include "FluidJenda/Region.h"
 #include "FluidJenda/SurfaceExchange.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <utility>
 
 namespace FluidJenda {
@@ -22,7 +24,7 @@ double Region::Volume() const
     return total;
 }
 
-bool Region::CanReceive(const LiquidParticle& p) const
+bool Region::ValidDropSite(const LiquidParticle& p) const
 {
     if (!grid || !waves || tank || !drops || !drops->nx ||
         !std::isfinite(p.position.SquaredLength()+p.velocity.SquaredLength())) return false;
@@ -37,11 +39,60 @@ bool Region::CanReceive(const LiquidParticle& p) const
     return true;
 }
 
+bool Region::CanReceive(const LiquidParticle& p,std::uint64_t due) const
+{
+    if (!ValidDropSite(p) || !nextId || nextId==UINT64_MAX || revision==UINT64_MAX ||
+        due<tick || due==UINT64_MAX || (!pending.empty() && due<pending.back().dueTick) ||
+        pending.size()+drops->Particles().size()>=100000) return false;
+    for (auto it=pending.rbegin();it!=pending.rend() && it->dueTick==due;++it)
+        if (drops->InjectionOverlap(p.position,it->particle.position)) return false;
+    if (due==tick) {
+        for (const auto& a:drops->Particles())
+            if (drops->InjectionOverlap(p.position,a.position)) return false;
+    }
+    return true;
+}
+
+// Codec preflight for a sorted queue. Only simultaneous reservations conflict
+// permanently. Active particles may move away before a future reservation.
+bool Region::ReservationsSeparated() const
+{
+    if (pending.size()<2) return true;
+    if (!drops) return false;
+    std::map<std::array<int,3>,std::vector<Point3>> bins;
+    auto due=pending.front().dueTick;
+    for (const auto& d:pending) {
+        if (d.dueTick!=due) {bins.clear();due=d.dueTick;}
+        const auto p=d.particle.position;
+        // ValidDropSite and ParticleLiquid::Configure bound the local indices.
+        const auto q=(p-drops->Lower())*(1./drops->Spacing());
+        const int x=int(q.x),y=int(q.y),z=int(q.z);
+        for (int k=z-1;k<=z+1;++k) for (int j=y-1;j<=y+1;++j)
+            for (int i=x-1;i<=x+1;++i) {
+                const auto it=bins.find({i,j,k});
+                if (it!=bins.end()) for (auto other:it->second)
+                    if (drops->InjectionOverlap(p,other)) return false;
+            }
+        bins[{x,y,z}].push_back(p);
+    }
+    return true;
+}
+
+bool Region::DelayPendingFrom(std::uint64_t firstId,std::uint64_t ticks)
+{
+    if (!ticks || pending.empty() || revision==UINT64_MAX ||
+        ticks>=UINT64_MAX-pending.back().dueTick) return false;
+    const auto first=std::find_if(pending.begin(),pending.end(),
+        [firstId](const PendingDrop& d){return d.id==firstId;});
+    if (first==pending.end()) return false;
+    for (auto it=first;it!=pending.end();++it) it->dueTick+=ticks;
+    ++revision;
+    return true;
+}
+
 bool Region::QueueDrop(LiquidParticle p,std::uint64_t due)
 {
-    if (!CanReceive(p) || !nextId || nextId==UINT64_MAX || revision==UINT64_MAX ||
-        due<tick || (!pending.empty() && due<pending.back().dueTick) ||
-        pending.size()+drops->Particles().size()>=100000) return false;
+    if (!CanReceive(p,due)) return false;
     pending.push_back({nextId++,due,p});
     ++revision;
     return true;
@@ -164,8 +215,9 @@ bool Region::StepSpillway(Region& upper,const std::vector<Point3>& sites,double 
     return true;
 }
 
-bool Region::StepDrops(double dt)
+bool Region::StepDrops(double dt,std::uint64_t* blockedId)
 {
+    if (blockedId) *blockedId=0;
     if (!grid || !waves || tank || !drops || tick==UINT64_MAX || revision==UINT64_MAX ||
         drops->Particles().size()!=particleIds.size() || grid->Material()!=drops->Material() ||
         SurfaceExchange::Classify(*grid,*waves)!=PoolStatus::Coupled ||
@@ -187,7 +239,10 @@ bool Region::StepDrops(double dt)
     std::size_t consumed=0;
     for (const auto& d:pending) {
         if (d.dueTick>tick) break;
-        if (d.dueTick!=tick || !fluid.Inject(d.particle)) return false;
+        if (d.dueTick!=tick || !fluid.Inject(d.particle)) {
+            if (blockedId) *blockedId=d.id;
+            return false;
+        }
         ids.push_back(d.id);++consumed;
     }
     if (!fluid.Step(dt) || !field.Advance(dt)) return false;
@@ -323,8 +378,7 @@ bool Region::ResizeGrid(bool refine)
     for (const auto& c:f.cells) {
         const auto& w=c.water;
         if (c.solid || c.east!=-1.e100 || c.north!=-1.e100 || c.bed!=f.cells.front().bed ||
-            !(w.h>=0 && std::isfinite(c.bed+w.h+w.qx+w.qy)) ||
-            (w.h==0 && (w.qx!=0 || w.qy!=0))) return false;
+            !c.Valid() || !std::isfinite(c.bed+w.h+w.qx+w.qy)) return false;
     }
     for (int y=0;y<ny;++y) for (int x=0;x<nx;++x) {
         auto& dst=next->cells[y*nx+x];

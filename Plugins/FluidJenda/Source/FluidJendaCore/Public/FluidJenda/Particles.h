@@ -1,17 +1,10 @@
 #pragma once
 #include "FluidJenda/Capillarity.h"
+#include "FluidJenda/Point3.h"
 #include <cstddef>
 #include <vector>
 
 namespace FluidJenda {
-
-struct Point3 {
-    double x=0, y=0, z=0;
-    Point3 operator+(Point3 b) const { return {x+b.x,y+b.y,z+b.z}; }
-    Point3 operator-(Point3 b) const { return {x-b.x,y-b.y,z-b.z}; }
-    Point3 operator*(double k) const { return {k*x,k*y,k*z}; }
-    double SquaredLength() const { return x*x+y*y+z*z; }
-};
 
 struct LiquidParticle {
     Point3 position;  // m
@@ -92,6 +85,11 @@ public:
         for (auto& sample : state) sample.velocity = {};
     }
     double Spacing() const { return cfg.spacing; }
+    // Same exclusion distance for scheduled drops, transfers and actual injection.
+    bool InjectionOverlap(Point3 a,Point3 b) const {
+        const double gap=.96*cfg.spacing;
+        return (a-b).SquaredLength()<gap*gap;
+    }
     Point3 Gravity() const { return cfg.gravity; }
     Point3 Lower() const { return cfg.lower; }
     Point3 Upper() const { return cfg.upper; }

@@ -20,7 +20,7 @@ PoolStatus classifyPool(const Flow& g,const SurfaceWaves& w)
     const auto& first=g.cells.front();
     for (const auto& c:g.cells) {
         const auto& s=c.water;
-        if (!(s.h>=0 && std::isfinite(s.h+s.qx+s.qy+c.bed+c.east+c.north))) return PoolStatus::Invalid;
+        if (!c.Valid() || !std::isfinite(s.h+s.qx+s.qy+c.bed+c.east+c.north)) return PoolStatus::Invalid;
         if (c.solid || c.east>c.bed || c.north>c.bed) return PoolStatus::Boundary;
         if (s.h<=g.dry) return PoolStatus::Dry;
         if (c.bed!=first.bed) return PoolStatus::Bed;

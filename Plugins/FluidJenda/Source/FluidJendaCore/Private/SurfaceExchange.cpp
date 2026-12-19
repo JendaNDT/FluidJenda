@@ -78,8 +78,7 @@ bool SurfaceExchange::Column(const Flow& g,Point3 p,std::size_t& index,double& s
     const auto& c=g.cells[i];
     const auto& w=c.water;
     const double z=origin.z+c.bed+w.h;
-    if (c.solid || !std::isfinite(z) || !(w.h>=0) || !std::isfinite(w.qx) ||
-        !std::isfinite(w.qy) || (w.h==0 && (w.qx!=0 || w.qy!=0))) return false;
+    if (c.solid || !c.Valid() || !std::isfinite(z)) return false;
     index=i;
     surface=z;
     return true;

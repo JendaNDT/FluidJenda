@@ -115,6 +115,83 @@ void details()
     auto w=q.grid->cells[0].water;
     near(w.h,.25);near(w.qx,.015);near(w.qy,-.0075);
 }
+void dropConflict()
+{
+    const LiquidParticle a{{.275,.305,.3248},{}};
+    auto empty=pool();
+    ParticleSettings cfg;
+    cfg.spacing=.01;
+    cfg.upper={.91,.61,.4};
+    empty.drops.emplace();
+    check(empty.drops->Prepare(cfg),"init drops");
+    const auto init=empty.Save();
+    check(!init.empty() && empty.QueueDrop(a,0),"first drop");
+    const auto prior=empty.Save();
+    check(!empty.CanReceive(a) && !empty.QueueDrop(a,0) && empty.Save()==prior,"duplicate reservation");
+    auto b=a;
+    b.position.y+=.959*cfg.spacing;
+    check(!empty.QueueDrop(b,0) && empty.nextId==2,"near duplicate");
+    b.position.y=a.position.y+.961*cfg.spacing;
+    check(empty.QueueDrop(b,0) && empty.pending.back().id==2,"outside exclusion");
+    check(empty.Step(.001) && empty.particleIds.size()==2,"compatible batch");
+    const auto flight=empty.Save();
+    check(!flight.empty() && !empty.QueueDrop(a,empty.tick) && empty.Save()==flight,"active conflict");
+    check(empty.Restore(prior,610) && empty.Step(.001),"isolated flight");
+    const auto donor=empty.Save();
+    Region receiver;
+    check(receiver.Restore(init,610) && receiver.Step(.001),"aligned receiver");
+    receiver.id=84;
+    const auto incoming=empty.drops->Particles().front();
+    check(receiver.CanReceive(incoming,2) && receiver.QueueDrop(a,2),"reserve destination");
+    const auto before=receiver.Save();
+    check(!empty.MoveDropTo(receiver,1,2) && empty.Save()==donor &&
+          receiver.Save()==before,"no donor loss");
+    check(empty.MoveDropTo(receiver,1,500) && empty.particleIds.empty(),"transfer later");
+    Region edge;
+    check(edge.Restore(init,610),"edge setup");
+    LiquidParticle c=a;
+    c.position.x=.96*cfg.spacing;
+    check(edge.QueueDrop(c,0),"edge first");
+    c.position.x*=2;
+    check(edge.QueueDrop(c,0) && !edge.Save().empty() && edge.Step(.001),"exact injection gap");
+    check(empty.Restore(prior,610) && empty.QueueDrop(a,500),"same site later");
+    const auto saved=empty.Save();
+    Region resumed;
+    check(!saved.empty() && resumed.Restore(saved,610),"restore separated times");
+    // Reproduce a v2 file accepted by the former writer. The final pending
+    // record ends with dueTick, XYZ and velocity, then zero events and checksum.
+    auto legacy=saved;
+    check(legacy.size()>=64 && legacy[legacy.size()-64]==(500&255),"v2 due offset");
+    std::fill_n(legacy.end()-64,8,0);
+    std::uint32_t hash=2166136261u;
+    for (std::size_t i=0;i<legacy.size()-4;++i) hash=(hash^legacy[i])*16777619u;
+    for (int i=0;i<4;++i) legacy[legacy.size()-4+i]=std::uint8_t(hash>>(8*i));
+    check(!resumed.Restore(legacy,610) && resumed.Save()==saved,"conflicting v2 rollback");
+    empty.pending.back().dueTick=0;
+    check(empty.Save().empty(),"codec rejects simultaneous destinations");
+    const double volume=resumed.Volume();
+    std::uint64_t last=0;
+    for (int i=0;i<800;++i) {
+        check(resumed.Step(.001),"scheduled flight");
+        for (const auto& event:resumed.lastEvents) if (event.tick==resumed.tick)
+            check(event.id==++last,"one impact per id");
+    }
+    check(last==2 && resumed.pending.empty() && resumed.particleIds.empty(),"two impacts");
+    near(resumed.Volume(),volume);
+    check(resumed.Restore(prior,610) && resumed.QueueDrop(a,1) && resumed.Step(.001),"future overlap");
+    const auto waiting=resumed.Save();
+    std::uint64_t blocked=0;
+    check(!waiting.empty() && resumed.Restore(waiting,610) &&
+          !resumed.StepDrops(.001,&blocked) && blocked==2 && resumed.Save()==waiting,"identify blocked id");
+    check(!resumed.DelayPendingFrom(1,1) && !resumed.DelayPendingFrom(2,UINT64_MAX) &&
+          resumed.Save()==waiting,"invalid delay rollback");
+    check(resumed.DelayPendingFrom(blocked,499) && resumed.pending.front().dueTick==500 &&
+          resumed.nextId==3 && resumed.StepDrops(.001,&blocked) && blocked==0,"reschedule with same id");
+    for (int i=2;i<800;++i) check(resumed.Step(.001),"recovered flight");
+    check(resumed.lastEvents.size()==1 && resumed.lastEvents[0].id==2 &&
+          resumed.pending.empty() && resumed.particleIds.empty(),"delayed arrival");
+    near(resumed.Volume(),volume);
+}
 void transfer()
 {
     auto a=rain(),b=pool();
@@ -208,6 +285,7 @@ int main(int argc,char** argv)
     if (argc!=2) return 1;
     const std::string_view s=argv[1];
     if (s=="Readings") readings();
+    else if (s=="DropConflict") dropConflict();
     else if (s=="Wall") wall();
     else if (s=="Sources") sources();
     else if (s=="Detail") details();

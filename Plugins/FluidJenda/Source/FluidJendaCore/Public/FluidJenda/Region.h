@@ -47,15 +47,20 @@ public:
 
     WaterView View() const;
     double Volume() const;
-    bool CanReceive(const LiquidParticle& particle) const;
+    // Check an immediate reservation, or one for a specified future tick.
+    bool CanReceive(const LiquidParticle& particle) const { return CanReceive(particle,tick); }
+    bool CanReceive(const LiquidParticle& particle,std::uint64_t dueTick) const;
     bool QueueDrop(LiquidParticle p,std::uint64_t dueTick);
+    // A previous flight can still occupy a site when a later reservation comes due.
+    // Postpone the blocked drop and its successors, preserving order, IDs and mass.
+    bool DelayPendingFrom(std::uint64_t firstId,std::uint64_t ticks);
     // Uniform, reproducible XY within the central half of the receiving pool.
     bool QueueRain(double heightAboveBed,std::uint64_t dueTick);
     // Stable source ID. The destination assigns its own ID, once, on acceptance.
     bool MoveDropTo(Region& destination,std::uint64_t particleId,std::uint64_t dueTick);
     bool Step(double dt,bool tow=false);
     // Closed, flat receiving pool. No external forcing. Commits once per tick.
-    bool StepDrops(double dt);
+    bool StepDrops(double dt,std::uint64_t* blockedId=nullptr);
     // Prescribed reservoir velocity, flat receiving pool. The emitter supplies
     // sampling sites in the receiving frame. Both regions commit together.
     bool RestoreSpillway(Region& upper,const Bytes& poolState,const Bytes& upperState,
@@ -69,5 +74,9 @@ public:
     bool ResizeGrid(bool refine);
     [[nodiscard]] Bytes Save() const;
     bool Restore(const Bytes& bytes,std::uint32_t expectedMap);
+private:
+    friend class RegionCodec;
+    bool ValidDropSite(const LiquidParticle& particle) const;
+    bool ReservationsSeparated() const;
 };
 }

@@ -1,5 +1,15 @@
 # FluidJenda
 
+**[v68 · Kontakt s vodou a zachycený vzduch](docs/protokoly/Kontakt-v68.md)** · [Porovnání s měřením MARIN](docs/protokoly/v68-kontakt/marin.html) · [Laboratoř](Lab/Volume3D/README.md) · Na sítích 2,78 a 2,5 cm splňují impulsy P1 i P7 mez 15 % v oknech nárazu. Krátké tlakové špičky zůstávají nadhodnocené.
+
+**[v67 · Tlaková projekce na CPU](docs/protokoly/Projekce-v67.md)** · [Minuta klidné vody](docs/protokoly/v67/D02.csv) · [Dvě oddělené dutiny](docs/protokoly/v67/D03.csv) · [Spuštění zkoušek](Lab/Volume3D/README.md)
+
+**[v66 · Objemová mřížka a testy](docs/protokoly/Objem-v66.md)** · [Řez nádrží a profil tlaku](docs/protokoly/v66/section.svg) · [Spuštění laboratoře](Lab/Volume3D/README.md)
+
+**[v65 · Opravy fyzikálního jádra a výsledky testů](docs/protokoly/Jadro-v65.md)** · 255 testů, kontrola obnovy a průlet Údolím v UE 5.9 na Windows.
+
+**[Audit fyzikálního jádra v64](docs/protokoly/Audit-jadra-v64.md)** · **[Plán prostorové simulace v65–v76](docs/Plan-3D.md)** · [Ovládání 3D Údolí](docs/Udoli-3D.md)
+
 FluidJenda je vyvíjený doplněk pro Unreal Engine 5. Cílem je společná fyzika vody pro libovolnou hru. Grand Tour Pilsen, rallye a budovatelská strategie slouží jako příklady použití. Samostatné jádro lze sestavit bez Unrealu.
 
 **[Číst dokument na GitHubu](docs/FluidJenda.md)** · **[Otevřít PDF se schématy a grafem](docs/FluidJenda.pdf)** · **[Stáhnout PDF](https://github.com/JendaNDT/FluidJenda/raw/refs/heads/main/docs/FluidJenda.pdf)**

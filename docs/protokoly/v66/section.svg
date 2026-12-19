@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="642" viewBox="0 0 1000 642" role="img" aria-labelledby="title desc">
+<title id="title">FluidJenda | Hydrostatika v uzavřené nádrži</title>
+<desc id="desc">Analytická počáteční data. Voda do poloviny nádrže, přetlak roste lineárně s hloubkou.</desc>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#17334a;font-size:15px}.small{font-size:13px;fill:#446479}.label{font-size:13px;font-weight:bold;letter-spacing:1.6px;fill:#006d71}.number{font-size:20px;font-weight:bold}</style>
+<rect width="1000" height="642" fill="#f7fafb"/>
+<text x="54" y="40" class="label">FLUIDJENDA   /   V66     ·     D02     /     ANALYTICKÝ POČÁTEČNÍ STAV</text>
+<text x="54" y="86" style="font-size:32px;font-weight:600">Tlak pod hladinou</text>
+<text x="945" y="83" text-anchor="end" class="small">t = 0 s   ·   ρ = 1 000 kg/m³   ·   g = 9,81 m/s²</text>
+<text x="88" y="130" class="label">ŘEZ XZ</text>
+<text x="488" y="130" text-anchor="end" class="small">20 × 20   /   y = 0.525 m</text>
+<text x="596" y="130" class="label">PŘETLAK V OSE NÁDRŽE</text>
+<text x="932" y="130" text-anchor="end" class="small">Pa</text>
+<rect x="88" y="154" width="400" height="400" fill="#eaf1f5"/>
+<rect x="88" y="534" width="400" height="20" fill="hsl(197,75%,31.25%)"/>
+<circle cx="896.2" cy="544" r="3.5" fill="#007b84"><title>0.025 m · 4659.75 Pa</title></circle>
+<rect x="88" y="514" width="400" height="20" fill="hsl(197,75%,35.75%)"/>
+<circle cx="864.6" cy="524" r="3.5" fill="#007b84"><title>0.075 m · 4169.25 Pa</title></circle>
+<rect x="88" y="494" width="400" height="20" fill="hsl(197,75%,40.25%)"/>
+<circle cx="833" cy="504" r="3.5" fill="#007b84"><title>0.125 m · 3678.75 Pa</title></circle>
+<rect x="88" y="474" width="400" height="20" fill="hsl(197,75%,44.75%)"/>
+<circle cx="801.4" cy="484" r="3.5" fill="#007b84"><title>0.175 m · 3188.25 Pa</title></circle>
+<rect x="88" y="454" width="400" height="20" fill="hsl(197,75%,49.25%)"/>
+<circle cx="769.8" cy="464" r="3.5" fill="#007b84"><title>0.225 m · 2697.75 Pa</title></circle>
+<rect x="88" y="434" width="400" height="20" fill="hsl(197,75%,53.75%)"/>
+<circle cx="738.2" cy="444" r="3.5" fill="#007b84"><title>0.275 m · 2207.25 Pa</title></circle>
+<rect x="88" y="414" width="400" height="20" fill="hsl(197,75%,58.25%)"/>
+<circle cx="706.6" cy="424" r="3.5" fill="#007b84"><title>0.325 m · 1716.75 Pa</title></circle>
+<rect x="88" y="394" width="400" height="20" fill="hsl(197,75%,62.75%)"/>
+<circle cx="675" cy="404" r="3.5" fill="#007b84"><title>0.375 m · 1226.25 Pa</title></circle>
+<rect x="88" y="374" width="400" height="20" fill="hsl(197,75%,67.25%)"/>
+<circle cx="643.4" cy="384" r="3.5" fill="#007b84"><title>0.425 m · 735.75 Pa</title></circle>
+<rect x="88" y="354" width="400" height="20" fill="hsl(197,75%,71.75%)"/>
+<circle cx="611.8" cy="364" r="3.5" fill="#007b84"><title>0.475 m · 245.25 Pa</title></circle>
+<circle cx="596" cy="344" r="3.5" fill="#007b84"><title>0.525 m · 0 Pa</title></circle>
+<circle cx="596" cy="324" r="3.5" fill="#007b84"><title>0.575 m · 0 Pa</title></circle>
+<circle cx="596" cy="304" r="3.5" fill="#007b84"><title>0.625 m · 0 Pa</title></circle>
+<circle cx="596" cy="284" r="3.5" fill="#007b84"><title>0.675 m · 0 Pa</title></circle>
+<circle cx="596" cy="264" r="3.5" fill="#007b84"><title>0.725 m · 0 Pa</title></circle>
+<circle cx="596" cy="244" r="3.5" fill="#007b84"><title>0.775 m · 0 Pa</title></circle>
+<circle cx="596" cy="224" r="3.5" fill="#007b84"><title>0.825 m · 0 Pa</title></circle>
+<circle cx="596" cy="204" r="3.5" fill="#007b84"><title>0.875 m · 0 Pa</title></circle>
+<circle cx="596" cy="184" r="3.5" fill="#007b84"><title>0.925 m · 0 Pa</title></circle>
+<circle cx="596" cy="164" r="3.5" fill="#007b84"><title>0.975 m · 0 Pa</title></circle>
+<path fill="none" stroke="#17334a" stroke-opacity=".13" d="M108 154v400M88 174h400M128 154v400M88 194h400M148 154v400M88 214h400M168 154v400M88 234h400M188 154v400M88 254h400M208 154v400M88 274h400M228 154v400M88 294h400M248 154v400M88 314h400M268 154v400M88 334h400M288 154v400M88 354h400M308 154v400M88 374h400M328 154v400M88 394h400M348 154v400M88 414h400M368 154v400M88 434h400M388 154v400M88 454h400M408 154v400M88 474h400M428 154v400M88 494h400M448 154v400M88 514h400M468 154v400M88 534h400"/>
+<rect x="88" y="154" width="400" height="400" stroke="#17334a" fill="none" stroke-width="2"/>
+<path d="M88 354H488" stroke="#006d71" stroke-width="2"/>
+<path d="M488 154H944M488 354H944M488 554H944" stroke="#7993a3" stroke-dasharray="4 5"/>
+<path d="M596 154V354L912 554" stroke="#007b84" stroke-width="1.5" fill="none"/>
+<g text-anchor="end"><text x="72" y="159">1 m</text><text x="72" y="359">0,5</text><text x="72" y="559">0</text></g>
+<text x="288" y="256" text-anchor="middle" class="number">Vzduch</text>
+<text x="288" y="455" text-anchor="middle" class="number" style="fill:white">Voda · 500 kg</text>
+<text x="623" y="252">0 Pa</text>
+<text x="623" y="338">Hladina</text>
+<text x="912" y="473" text-anchor="end" class="number">4905 Pa</text>
+<text x="912" y="496" text-anchor="end" class="small">na dně</text>
+<circle cx="912" cy="554" r="5" fill="#f7fafb" stroke="#007b84" stroke-width="2"/>
+<text x="88" y="582" class="small">0</text><text x="488" y="582" text-anchor="end" class="small">1 m</text>
+<text x="54" y="617" class="small">Body ukazují hodnoty ve středech buněk. Čára znázorňuje analytický vztah p = ρgh. Rychlost je ve všech buňkách nulová.</text>
+</svg>
