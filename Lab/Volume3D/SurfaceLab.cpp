@@ -11,7 +11,113 @@
 namespace {
 using namespace FluidJenda;
 
+using Section=std::array<double,10>;
+using ProbeSet=std::array<WallReading,ProjectionStats::MaxProbes>;
+// Kontrolní objem tvoří sloupce celé nad horní stěnou. Směrem od
+// zásobníku postupuje čelo v záporném X. Zrcadlíme druhou půlku.
+struct Balance {
+    double before=0,after=0,front=0,rear=0,out=0,back=0,sideNs=0;
+};
+double inventory(const MacGrid& grid,int first,int last,int rows,int level)
+{
+    const auto& c=grid.Config();
+    double water=0;
+    for (int k=level;k<c.nz;++k) for (int j=0;j<rows;++j) for (int i=first;i<last;++i) {
+        const auto& cell=*grid.Cell(i,j,k);
+        water+=cell.alpha*cell.beta;
+    }
+    return 2.*water*c.dx*c.dx*c.dx*c.experimentalYScale;
+}
+struct Reading {
+    double h1=0,h2=0,volume=0,peak=0,residual=0,maxGas=0;
+    std::size_t pockets=0;
+    double raw1=0,raw7=0,trace=0,base=0;
+    int gap=-1;
+    Section cut{};
+};
+
+struct Slice {
+    double start=0,end=0;
+    Reading state;
+    ProbeSet walls{};
+    Balance flux;
+};
+
+// Pro jeden pokus ukládáme jen měřené veličiny. Při půlení neúspěšného
+// pokusu se rozpracovaný konec smaže, už přijatá část bloku zůstane.
+struct Recorder final : VolumeStepObserver {
+    const VolumeInputs& in;
+    bool track;
+    std::vector<Slice> slices;
+    ProbeSet previous{};
+    int first=0,last=0,rows=0;
+    double shift=0;
+    double phase=0;
+    Balance pending;
+    bool measured=false;
+    void ObserveTransfer(const MacGrid& grid,const VolumeTransfers& flux) override
+    {
+        if (!rows) return;
+        const auto& c=grid.Config();
+        pending={};
+        const int level=in.walls[1].k;
+        pending.before=inventory(grid,first,last,rows,level);
+        for (int k=level;k<c.nz;++k) {
+            for (int j=0;j<rows;++j) {
+                pending.front-=2.*flux.ThroughM3(MacAxis::X,last,j,k);
+                pending.rear-=2.*flux.ThroughM3(MacAxis::X,first,j,k);
+            }
+            for (int i=first;i<last;++i) {
+                const double amount=2.*flux.ThroughM3(MacAxis::Y,i,rows,k);
+                pending.out+=std::max(0.,amount);
+                pending.back+=std::max(0.,-amount);
+                pending.sideNs+=std::max(0.,amount)*grid.Face(MacAxis::Y,i,rows,k)->speed*
+                                c.experimentalYScale*c.material.DensityKgM3();
+            }
+        }
+        measured=true;
+    }
+    bool balance(double t,const WallReading* walls) const
+    {
+        Balance b;
+        double error=0;
+        for (const auto& step:slices) {
+            const auto& s=step.flux;
+            if (!std::isfinite(s.after)) return false;
+            b.front+=s.front;
+            b.rear+=s.rear;
+            b.out+=s.out;
+            b.back+=s.back;
+            b.sideNs+=s.sideNs;
+            error=std::max(error,std::abs(s.after-s.before-s.front+s.rear+s.out-s.back));
+            // Příspěvek ve stejném podkroku jako smáčení. Seskupení podle
+            // posledního vzorku v bloku by přisoudilo celý náraz jedné fázi.
+            const auto& w=step.walls[1];
+            std::cerr<<"smaceni,"<<step.start<<','<<step.end<<','<<w.wetFraction
+                     <<','<<w.impulsePaS<<','<<w.unweightedImpulsePaS<<'\n';
+        }
+        std::cerr<<"bok,"<<t<<','<<(slices.empty() ? 0. : slices.back().flux.after)
+                 <<','<<b.front<<','<<b.rear<<','<<b.out<<','<<b.back<<','<<b.sideNs<<','<<error;
+        for (int j=0;j<rows;++j) std::cerr<<','<<walls[5+j].impulsePaS;
+        std::cerr<<'\n';
+        return error<1.e-11;
+    }
+    explicit Recorder(const VolumeInputs& inputs,bool trace):in(inputs),track(trace) {}
+    Reading read(const MacGrid& grid) const;
+    void Observe(const MacGrid& grid,double start,double end) override;
+};
+
+void addImpulse(WallReading& to,const WallReading& part,double weight)
+{
+    to.impulsePaS+=weight*part.impulsePaS;
+    to.unweightedImpulsePaS+=weight*part.unweightedImpulsePaS;
+    to.gasImpulsePaS+=weight*part.gasImpulsePaS;
+    to.filmImpulsePaS+=weight*part.filmImpulsePaS;
+    to.dropImpulsePaS+=weight*part.dropImpulsePaS;
+}
+
 struct Run {
+    Recorder* recorder=nullptr;
     WallReading walls[ProjectionStats::MaxProbes]{};
     std::size_t pockets=0;
     double maxGas=0,gasImpulse=0,filmImpulse=0;
@@ -23,9 +129,12 @@ struct Run {
         if (!depth) for (auto& wall:walls) wall={};
         const auto base=world.AcquireSnapshot();
         inputs.revision=base->revision;
+        const auto mark=recorder ? recorder->slices.size() : 0;
+        if (recorder) { recorder->previous={}; recorder->measured=false; }
         VolumeTrial trial;
         const auto result=world.TryAdvance(end,inputs,trial);
         if (!result) {
+            if (recorder) recorder->slices.resize(mark);
             if (!retries) std::cerr<<"first_retry="<<result.reason<<" at "<<base->time<<"\n";
             ++retries;
             if (result.status==StepStatus::RetrySmallerDt && depth<12) {
@@ -52,11 +161,7 @@ struct Run {
         filmImpulse+=g.Projection().walls[1].filmImpulsePaS;
         for (std::size_t q=0;q<inputs.walls.size();++q) {
             const auto& w=g.Projection().walls[q];
-            walls[q].impulsePaS+=w.impulsePaS;
-            walls[q].unweightedImpulsePaS+=w.unweightedImpulsePaS;
-            walls[q].gasImpulsePaS+=w.gasImpulsePaS;
-            walls[q].filmImpulsePaS+=w.filmImpulsePaS;
-            walls[q].dropImpulsePaS+=w.dropImpulsePaS;
+            addImpulse(walls[q],w,1.);
             walls[q].wetFraction=w.wetFraction;
             walls[q].pressurePa=w.pressurePa;
             walls[q].peakPa=std::max(walls[q].peakPa,w.peakPa);
@@ -92,13 +197,17 @@ VolumeConfig box(int n,int nx,int ny,int nz,int hz)
 
 struct Channel final : VolumeSeed {
     bool marin=false,cut=false;
+    int halfEnd=0;
+    double span(int j) const { return halfEnd && (!j || j==halfEnd) ? .5 : 1.; }
     VolumeObstacle obstacle;
+    double lengthCells=0;
+    double width(int i) const { return lengthCells ? std::clamp(lengthCells-i,0.,1.) : 1.; }
     int plane=0;
     double dx=0,dy=0;
     VolumeCell Cell(int i,int j,int k,VolumeCell cell) const override
     {
         const double x=(i+.5)*dx,y=(j+.5)*dy,z=(k+.5)*dx;
-        if (cut) cell.beta=1.-obstacle.Solid(i,j,k);
+        if (cut) cell.beta=width(i)*span(j)-obstacle.Solid(i,j,k);
         else if (marin && x>=.67 && x<.83 && y<.2 && z<.16) return {0,0,0};
         const bool reservoir=marin ? i>=plane : i<plane;
         if (reservoir) cell.alpha=std::clamp((marin ? .55 : .5)/dx-k,0.,1.);
@@ -106,8 +215,9 @@ struct Channel final : VolumeSeed {
     }
     VolumeFace Face(MacAxis a,int i,int j,int k,VolumeFace face) const override
     {
-        if (cut) face.areaM2*=1.-obstacle.Solid(i,j,k,int(a));
-        if (a==MacAxis::X && i==plane) face.areaM2=0;
+        if (cut) face.areaM2*=(a==MacAxis::Y ? 1. : span(j))-obstacle.Solid(i,j,k,int(a));
+        if (lengthCells && a!=MacAxis::X) face.areaM2*=width(i);
+        if (!halfEnd && a==MacAxis::X && i==plane) face.areaM2=0;
         return face;
     }
 };
@@ -136,7 +246,7 @@ double pressure(const MacGrid& grid,double x,double y,double z,int axis)
 
 // Řez v rovině čidel. Zapisujeme polohu rozlišené vody, ne dráhu
 // jednotlivé částice. Sestup přes rovinu nad hranou ještě není kontakt.
-void section(const MacGrid& grid,const VolumeInputs& in,const Run& run,double t)
+Section section(const MacGrid& grid,const VolumeInputs& in,double offset)
 {
     const auto& c=grid.Config();
     const auto& p=in.walls[1];
@@ -146,7 +256,7 @@ void section(const MacGrid& grid,const VolumeInputs& in,const Run& run,double t)
     double bottom=0,bottomU=0,bottomW=0;
     for (int i=0;i<c.nx;++i) {
         const double x=centre(i);
-        if (x<.5 || x>.95) continue;
+        if (x<.5+offset || x>.95+offset) continue;
         const auto u=[&](int k) {
             return .5*(grid.Face(MacAxis::X,i,p.j,k)->speed+grid.Face(MacAxis::X,i+1,p.j,k)->speed);
         };
@@ -164,42 +274,242 @@ void section(const MacGrid& grid,const VolumeInputs& in,const Run& run,double t)
         const double w=face.speed;
         const int from=w>0 ? level-1 : level;
         const double flux=w*grid.Cell(i,p.j,from)->alpha*face.areaM2/c.dx;
-        if (flux>0 && x>=.75) {
+        if (flux>0 && x>=.75+offset) {
             up+=flux;
             upX+=flux*u(from);
             upZ+=flux*w;
         }
-        if (flux<0 && x<=.83) {
+        if (flux<0 && x<=.83+offset) {
             down-=flux;
             downX-=flux*x;
         }
     }
-    std::cerr<<"rez,"<<t<<','<<peakX<<','<<peak<<','<<up<<','<<(up ? upX/up : 0.)
-             <<','<<(up ? upZ/up : 0.)<<','<<bottom<<','<<bottomU<<','<<bottomW
-             <<','<<down<<','<<(down ? downX/down : 0.);
-    for (int idx:{2,3,1,4}) std::cerr<<','<<run.walls[idx].impulsePaS<<','<<run.walls[idx].wetFraction;
-    std::cerr<<'\n';
+    return {peakX,peak,up,up ? upX/up : 0.,up ? upZ/up : 0.,bottom,bottomU,bottomW,
+            down,down ? downX/down : 0.};
 }
 
-bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=false,bool refine=false,bool spray=false,bool cut=false,bool deposit=false,bool track=false,bool plume=false,bool flight=false)
+Reading Recorder::read(const MacGrid& grid) const
 {
+    const auto& c=grid.Config();
+    const auto& p=in.walls[1];
+    Reading r;
+    r.h1=height(grid,1.);
+    r.h2=height(grid,2.66);
+    r.volume=grid.VolumeM3();
+    r.peak=grid.Projection().peakSpeed;
+    r.residual=grid.Projection().residual;
+    r.pockets=grid.Projection().maxPockets;
+    r.maxGas=grid.Projection().maxAbsGasPa;
+    const double y=.026/c.experimentalYScale+phase*c.dx;
+    r.raw1=pressure(grid,.831+shift,-y,.025,0);
+    r.raw7=pressure(grid,.733+shift,y,.165,2);
+    r.base=grid.Cell(p.i,p.j,p.k)->alpha;
+    for (int k=p.k;k<c.nz;++k) {
+        const auto* cell=grid.Cell(p.i,p.j,k);
+        if (cell->alpha>=.1) { r.gap=k-p.k; break; }
+        r.trace+=cell->alpha*c.dx*cell->beta;
+    }
+    if (track) r.cut=section(grid,in,shift);
+    return r;
+}
+
+void Recorder::Observe(const MacGrid& grid,double start,double end)
+{
+    auto& part=slices.emplace_back();
+    if (rows) {
+        part.flux=pending;
+        part.flux.after=measured ? inventory(grid,first,last,rows,in.walls[1].k) : NAN;
+        measured=false;
+    }
+    part.start=start;
+    part.end=end;
+    if (!rows) part.state=read(grid);
+    for (std::size_t q=0;q<in.walls.size();++q) {
+        const auto& w=grid.Projection().walls[q];
+        part.walls[q]=w;
+        addImpulse(part.walls[q],previous[q],-1.);
+        previous[q]=w;
+    }
+}
+
+// Okamžitá geometrie pochází z posledního dokončeného podkroku.
+// Tlak je konstantní v podkroku. Integrály dělíme podle překryvu
+// časových úseků, takže ani dlouhý podkrok nezapočítáme dvakrát.
+struct Monitor {
+    Reading current;
+    std::size_t pockets=0;
+    double maxGas=0;
+    bool spray,deposit,track;
+    double factor;
+    void write(double t,const WallReading* w) const
+    {
+        const auto& r=current;
+        std::cout<<t<<','<<r.h1<<','<<r.h2<<','<<w[0].pressurePa<<','<<w[1].pressurePa<<','<<factor*r.volume
+                 <<','<<r.peak<<','<<r.residual<<','<<w[0].impulsePaS<<','<<w[1].impulsePaS
+                 <<','<<w[0].peakPa<<','<<w[1].peakPa<<','<<r.raw1<<','<<r.raw7
+                 <<','<<w[0].wetFraction<<','<<w[1].wetFraction
+                 <<','<<w[0].unweightedImpulsePaS<<','<<w[1].unweightedImpulsePaS
+                 <<','<<w[0].gasImpulsePaS<<','<<w[1].gasImpulsePaS
+                 <<','<<w[0].filmImpulsePaS<<','<<w[1].filmImpulsePaS
+                 <<','<<pockets<<','<<maxGas;
+        if (spray) std::cout<<','<<r.gap<<','<<r.trace<<','<<r.base;
+        if (deposit) std::cout<<','<<w[1].dropImpulsePaS;
+        if (track) {
+            std::cerr<<"rez,"<<t;
+            for (double value:r.cut) std::cerr<<','<<value;
+            for (int idx:{2,3,1,4}) std::cerr<<','<<w[idx].impulsePaS<<','<<w[idx].wetFraction;
+            std::cerr<<'\n';
+        }
+        std::cout<<'\n';
+    }
+    void detail(const Recorder& recorder,int block)
+    {
+        for (int tick=10*block-9;tick<=10*block;++tick) {
+            const double lo=(tick-1)/1000.,hi=tick/1000.;
+            ProbeSet bins{};
+            for (const auto& step:recorder.slices) {
+                const double overlap=std::min(hi,step.end)-std::max(lo,step.start);
+                if (overlap<=0) continue;
+                if (step.end<=hi) {
+                    current=step.state;
+                    pockets=std::max(pockets,current.pockets);
+                    maxGas=std::max(maxGas,current.maxGas);
+                }
+                for (std::size_t q=0;q<recorder.in.walls.size();++q) {
+                    auto& dst=bins[q];
+                    const auto& w=step.walls[q];
+                    addImpulse(dst,w,overlap/(step.end-step.start));
+                    dst.peakPa=std::max(dst.peakPa,w.pressurePa);
+                    dst.pressurePa=w.pressurePa;
+                    dst.wetFraction=w.wetFraction;
+                }
+            }
+            write(hi,bins.data());
+        }
+    }
+};
+
+// Řez přijatým stavem. Rozlišenou větev vážeme přes otevřené stěny
+// k vodě na dně zásobníku. Stopu kapek vedeme zvlášť. Jde o odhad
+// z okamžité rychlosti a náplně dárce, nikoli o skutečný tok VOF za krok.
+void branch(const MacGrid& grid,const VolumeInputs& in,double t)
+{
+    const auto& c=grid.Config();
+    const int plane=c.nx*c.ny;
+    std::vector<unsigned char> seen(std::size_t(plane)*c.nz);
+    std::vector<int> queue;
+    const auto visit=[&](int i,int j,int k) {
+        const int id=k*plane+j*c.nx+i;
+        if (!seen[id] && grid.Cell(i,j,k)->alpha>=.1) {
+            seen[id]=1;
+            queue.push_back(id);
+        }
+    };
+    for (int j=0;j<c.ny;++j) for (int i=int(2./c.dx);i<c.nx;++i) visit(i,j,0);
+    for (std::size_t m=0;m<queue.size();++m) {
+        const int id=queue[m],i=id%c.nx,j=id/c.nx%c.ny,k=id/plane;
+        for (int a=0;a<3;++a) for (int dir:{-1,1}) {
+            const int x=(a==0),y=(a==1),z=(a==2);
+            if (grid.Face(MacAxis(a),i+(dir>0)*x,j+(dir>0)*y,k+(dir>0)*z)->areaM2)
+                visit(i+dir*x,j+dir*y,k+dir*z);
+        }
+    }
+    const auto& p=in.walls[1];
+    const int level=p.k+1;
+    const double scale=2*c.experimentalYScale;
+    std::cerr<<"list,"<<t<<','<<level*c.dx;
+    for (double x:{.83,.733}) {
+        const int i=int(std::lround(x/c.dx));
+        double q=0,z=0,u=0,w=0,other=0;
+        for (int j=0;j<c.ny && j*c.dx*c.experimentalYScale<.2;++j) {
+            const double span=std::clamp(.2/(c.dx*c.experimentalYScale)-j,0.,1.);
+            for (int k=level;k<c.nz;++k) {
+                const auto& face=*grid.Face(MacAxis::X,i,j,k);
+                if (face.speed>=0) continue;
+                const double flux=-face.speed*face.areaM2*grid.Cell(i,j,k)->alpha*scale*span;
+                if (!seen[k*plane+j*c.nx+i]) { other+=flux; continue; }
+                q+=flux;
+                u+=flux*face.speed;
+                w+=flux*.5*(grid.Face(MacAxis::Z,i,j,k)->speed+grid.Face(MacAxis::Z,i,j,k+1)->speed);
+                z+=flux*(k+.5)*c.dx;
+            }
+        }
+        std::cerr<<','<<i*c.dx<<','<<q<<','<<z<<','<<u<<','<<w<<','<<other;
+    }
+    double down=0,downX=0,downW=0,other=0;
+    for (int j=0;j<c.ny;++j) for (int i=0;i<c.nx;++i) {
+        const double span=std::clamp(.2/(c.dx*c.experimentalYScale)-j,0.,1.);
+        const double lo=std::max(.67,i*c.dx),hi=std::min(.83,(i+1)*c.dx);
+        if (hi<=lo || !span) continue;
+        const auto& face=*grid.Face(MacAxis::Z,i,j,level);
+        if (face.speed>=0) continue;
+        const double q=-face.speed*face.areaM2*grid.Cell(i,j,level)->alpha*scale*span*(hi-lo)/c.dx;
+        if (!seen[level*plane+j*c.nx+i]) { other+=q; continue; }
+        down+=q;
+        downX+=q*.5*(lo+hi);
+        downW+=q*face.speed;
+    }
+    std::cerr<<','<<down<<','<<downX<<','<<downW<<','<<other<<'\n';
+}
+
+struct Features {
+    bool refine=false,spray=false,cut=false,deposit=false,track=false,plume=false,flight=false;
+    bool compact=false,exact=false,capture=false,isolated=false,edge=false,contact=false,momentum=false;
+    bool branches=false,sides=false,corners=false,rim=false;
+};
+
+bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent,const Features& options,
+             double shift=0.,bool half=false)
+{
+    const auto& [refine,spray,cut,deposit,track,plume,flight,compact,exact,capture,isolated,edge,contact,momentum,
+                 branches,sides,corners,rim]=options;
     if (n%2) return false;
     // Alespoň pět buněk přes průřez překážky v rovině proudu.
     // Příčný krok i počet buněk napříč polovinou nádrže zůstávají.
     const int across=n;
-    if (refine) n=std::max(n,int(std::ceil(5./.16)));
+    constexpr double obstacleHeight=.16;
+    if (refine) n=std::max(n,int(std::ceil(5./obstacleHeight)));
     Channel seed;
     seed.dx=1./n; seed.dy=1./across; seed.marin=marin;
     seed.cut=cut;
-    seed.obstacle={{.67*n,0,0},{.83*n,.2*across,.16*n}};
+    const double rearX=.67+shift,frontX=.83+shift,probeX=.733+shift;
+    const double phase=half ? .5 : 0.;
+    seed.obstacle={{rearX*n,phase,0},{frontX*n,.2*across+phase,obstacleHeight*n}};
+    if (shift) std::cerr<<"posun_m="<<shift<<" ";
     seed.plane=marin ? 2*n : n;
     // The empty headspace above z=1 prevents a rigid lid at the open rim.
-    auto c=box(n,marin ? int(std::round(3.22*n)) : 4*n,marin || full ? across/2 : 1,
+    if (exact) seed.lengthCells=3.22*n;
+    auto c=box(n,exact ? int(std::ceil(seed.lengthCells)) : marin ? int(std::round(3.22*n)) : 4*n,marin || full ? across/2 : 1,
                marin ? n+n/4 : n,hz);
+    if (half) {
+        // Půl buňky na obou koncích zachová šířku, rovinu symetrie
+        // i souřadnice všech stěn. Stavidlo má být v čase 0 plně
+        // otevřené, proto ho v krajních řezech zadáme rovnou otevřené.
+        seed.halfEnd=c.ny++;
+        std::cerr<<"faze_y=0.5 ";
+    }
     c.experimentalSpray=spray;
     c.experimentalCuts=cut;
     c.experimentalDeposition=deposit;
     c.experimentalYScale=double(n)/across;
+    c.experimentalCompact=compact;
+    c.experimentalCapture=capture;
+    c.experimentalIsolated=isolated;
+    c.experimentalEdgeLoss=edge;
+    c.experimentalContact=contact;
+    c.experimentalMomentum=momentum;
+    c.experimentalCorners=corners;
+    if (rim) {
+        c.experimentalRimHeightM=obstacleHeight;
+        std::cerr<<"rim=1 coarse_rim="<<int(c.CoarseRim())<<" ";
+    }
+    if (corners) std::cerr<<"corners=1 ";
+    if (momentum) std::cerr<<"momentum=1 ";
+    if (contact) std::cerr<<"contact=1 ";
+    if (edge) std::cerr<<"edge=1 ";
+    if (isolated) std::cerr<<"isolated=1 ";
+    if (capture) std::cerr<<"capture=1 ";
+    if (compact) std::cerr<<"compact=1 ";
     if (flight) {
         c.experimentalFlight=true;
         std::cerr<<"flight=1 ";
@@ -215,7 +525,7 @@ bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=fa
     if (!run.world.Prepare({{c,&seed}})) return false;
     VolumeInputs in;
     in.mode=VolumeMode::FreeSurface;
-    in.gates={{1,seed.plane,c.nz}};
+    if (!half) in.gates={{1,seed.plane,c.nz}};
     if (marin) {
         const auto& g=*run.world.AcquireSnapshot()->Find(1);
         int front=0,top=0;
@@ -226,7 +536,7 @@ bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=fa
         double solid=0;
         if (cut) {
             for (int k=0;k<c.nz;++k) for (int j=0;j<c.ny;++j) for (int i=0;i<c.nx;++i)
-                solid+=1.-g.Cell(i,j,k)->beta;
+                solid+=seed.width(i)*seed.span(j)-g.Cell(i,j,k)->beta;
             solid*=2*seed.dx*seed.dx*seed.dy;
             if (std::abs(solid-.16*.16*.4)>1.e-12) return false;
             std::cerr<<std::setprecision(12)<<"cut=1 solid_m3="<<solid<<" ";
@@ -234,20 +544,21 @@ bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=fa
         if (deposit) std::cerr<<"deposit=1 ";
         std::cerr<<std::setprecision(12)<<"grid="<<c.nx<<"x"<<c.ny<<"x"<<c.nz
                  <<" cells_per_m="<<n<<","<<across<<","<<n<<" crest_m="<<(cut ? .16 : top*c.dx)
-                 <<" front_m="<<(cut ? .83 : front*c.dx)<<" layers="<<top<<(spray ? " spray=1" : "")<<"\n";
-        const int j=int(.026*across), z=int(.025*n), x=int(.733*n);
-        in.walls={{1,MacAxis::X,front,j,z,.026*across-j-.5,.025*n-z-.5},
-                  {1,MacAxis::Z,x,j,top,.733*n-x-.5,.026*across-j-.5}};
+                 <<" front_m="<<(cut ? frontX : front*c.dx)<<" layers="<<top<<(spray ? " spray=1" : "")<<"\n";
+        const double probeY=.026*across+phase;
+        const int j=int(probeY), z=int(.025*n), x=int(probeX*n);
+        in.walls={{1,MacAxis::X,front,j,z,probeY-j-.5,.025*n-z-.5},
+                  {1,MacAxis::Z,x,j,top,probeX*n-x-.5,probeY-j-.5}};
         if (track) {
             // P5 a P8 mohou zasáhnout roh. V krajní buňce chybí uzavřená
             // dolní stěna, proto uvádíme i souřadnice dostupných sond.
-            const int first=int(std::ceil(.67*n)),last=int(std::floor(.83*n))-1;
+            const int first=int(std::ceil(rearX*n)),last=int(std::floor(frontX*n))-1;
             if (last<first) return false;
-            std::cerr<<"section_z="<<(top+1)*c.dx<<" section_y="<<(j+.5)/across<<" probes_x=";
-            for (double pos:{.806,.769,.696}) {
+            std::cerr<<"section_z="<<(top+1)*c.dx<<" section_y="<<(j+.5-phase)/across<<" probes_x=";
+            for (double pos:{.806+shift,.769+shift,.696+shift}) {
                 const int i=std::clamp(int(pos*n),first,last);
                 const double offset=i==int(pos*n) ? pos*n-i-.5 : 0.;
-                in.walls.push_back({1,MacAxis::Z,i,j,top,offset,.026*across-j-.5});
+                in.walls.push_back({1,MacAxis::Z,i,j,top,offset,probeY-j-.5});
                 std::cerr<<(i+.5+offset)*c.dx<<',';
             }
             std::cerr<<"\n";
@@ -255,48 +566,58 @@ bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=fa
     }
     const double factor=marin ? 2.*c.experimentalYScale : full ? 1. : .5*n;
     const double initial=run.world.AcquireSnapshot()->Find(1)->VolumeM3();
+    if (exact) {
+        std::cerr<<"reservoir_m3="<<factor*initial<<" last_dx_m="<<seed.width(c.nx-1)*c.dx<<"\n";
+        if (std::abs(factor*initial-1.22*.55)>1.e-12) return false;
+    }
     std::vector<double> times;
     std::cout<<"time_s,h1_m,h2_m,p1_Pa,p7_Pa,volume_m3,peak_m_s,residual";
     if (marin) std::cout<<",i1_Pa_s,i7_Pa_s,peak1_Pa,peak7_Pa,cell1_Pa,cell7_Pa,wet1,wet7,raw1_Pa_s,raw7_Pa_s,gas1_Pa_s,gas7_Pa_s,film1_Pa_s,film7_Pa_s,maxPockets,maxGas_Pa";
     if (spray) std::cout<<",gap7_cells,trace7_m,base7_alpha";
     if (deposit) std::cout<<",drop7_Pa_s";
     std::cout<<'\n';
+    Recorder recorder(in,track);
+    recorder.shift=shift;
+    recorder.phase=phase;
+    if (sides) {
+        recorder.first=int(std::ceil(rearX*n));
+        recorder.last=int(std::floor(frontX*n));
+        recorder.rows=across/5;
+        const auto p=in.walls[1];
+        for (int j=0;j<recorder.rows;++j) in.walls.push_back({1,MacAxis::Z,p.i,j,p.k,probeX*n-p.i-.5,0.});
+    }
+    if (in.walls.size()>recorder.previous.size()) return false;
+    if (marin && (rate==1000 || sides)) {
+        run.recorder=&recorder;
+        in.observer=&recorder;
+    }
+    Monitor monitor{{},0,0,spray,deposit,track,factor};
+    // Blok výpočtu trvá 10 ms pro oba intervaly záznamu. Omezení
+    // stability a půlení při opakování pokusu jsou výhradně věcí řešiče.
     for (int tick=0;tick<=samples;++tick) {
-        const double t=double(tick)/rate;
+        const double t=double(tick)/100;
+        recorder.slices.clear();
         const auto start=std::chrono::steady_clock::now();
         if (tick && !run.advance(t,in)) return false;
         if (tick) times.push_back(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count());
         const auto& grid=*run.world.AcquireSnapshot()->Find(1);
-        const double first=height(grid,marin ? 1. : 1.5);
-        const double second=height(grid,marin ? 2.66 : 2.5);
-        if (!marin && tick==115 && !(first>.01 && second>.01)) return false;
-        const double p1=run.walls[0].pressurePa,p7=run.walls[1].pressurePa;
-        std::cout<<t<<','<<first<<','<<second<<','<<p1<<','<<p7<<','<<factor*grid.VolumeM3()
-                 <<','<<grid.Projection().peakSpeed<<','<<grid.Projection().residual;
-        if (marin) std::cout<<','<<run.walls[0].impulsePaS<<','<<run.walls[1].impulsePaS
-                            <<','<<run.walls[0].peakPa<<','<<run.walls[1].peakPa
-                            <<','<<pressure(grid,.831,-.026/c.experimentalYScale,.025,0)<<','<<pressure(grid,.733,.026/c.experimentalYScale,.165,2)
-                            <<','<<run.walls[0].wetFraction<<','<<run.walls[1].wetFraction
-                           <<','<<run.walls[0].unweightedImpulsePaS<<','<<run.walls[1].unweightedImpulsePaS
-                           <<','<<run.walls[0].gasImpulsePaS<<','<<run.walls[1].gasImpulsePaS
-                           <<','<<run.walls[0].filmImpulsePaS<<','<<run.walls[1].filmImpulsePaS
-                           <<','<<run.pockets<<','<<run.maxGas;
-        if (spray) {
-            // Řez ve sloupci středu čidla. -1 značí chybějící hladinu.
-            const auto& p=in.walls[1];
-            int gap=-1;
-            double trace=0;
-            for (int k=p.k;k<c.nz;++k) {
-                const double fill=grid.Cell(p.i,p.j,k)->alpha;
-                if (fill>=.1) { gap=k-p.k; break; }
-                trace+=fill*c.dx*grid.Cell(p.i,p.j,k)->beta;
-            }
-            std::cout<<','<<gap<<','<<trace<<','<<grid.Cell(p.i,p.j,p.k)->alpha;
-        }
-        if (deposit) std::cout<<','<<run.walls[1].dropImpulsePaS;
-        if (track) section(grid,in,run,t);
-        std::cout<<std::endl;
         if (std::abs(grid.VolumeM3()-initial)>1.e-6*initial) return false;
+        if (branches) branch(grid,in,t);
+        if (marin) {
+            if (sides && !recorder.balance(t,run.walls)) return false;
+            if (tick && rate==1000) monitor.detail(recorder,tick);
+            else {
+                monitor.current=recorder.read(grid);
+                monitor.pockets=run.pockets;
+                monitor.maxGas=run.maxGas;
+                monitor.write(t,run.walls);
+            }
+        } else {
+            const double first=height(grid,1.5),second=height(grid,2.5);
+            if (tick==115 && !(first>.01 && second>.01)) return false;
+            std::cout<<t<<','<<first<<','<<second<<",0,0,"<<factor*grid.VolumeM3()
+                     <<','<<grid.Projection().peakSpeed<<','<<grid.Projection().residual<<'\n';
+        }
     }
     std::sort(times.begin(),times.end());
     std::cerr<<"p95_ms="<<times[(times.size()*95-1)/100]<<"\n";
@@ -561,10 +882,23 @@ bool number(std::string_view s,int& x)
 int main(int argc,char** argv)
 {
     int n,hz,samples;
-    bool refine=false,spray=false,cut=false,deposit=false,track=false,plume=false,flight=false;
+    Features options;
+    auto& [refine,spray,cut,deposit,track,plume,flight,compact,exact,capture,isolated,edge,contact,momentum,
+           branches,sides,corners,rim]=options;
     for (int i=5;i<argc;++i) {
         const std::string_view arg=argv[i];
         if (arg=="--flight" && !flight) flight=true;
+        else if (arg=="--compact" && !compact) compact=true;
+        else if (arg=="--reservoir" && !exact) exact=true;
+        else if (arg=="--capture" && !capture) capture=true;
+        else if (arg=="--isolated" && !isolated) isolated=true;
+        else if (arg=="--edge" && !edge) edge=true;
+        else if (arg=="--contact" && !contact) contact=true;
+        else if (arg=="--momentum" && !momentum) momentum=true;
+        else if (arg=="--branches" && !branches) branches=true;
+        else if (arg=="--sides" && !sides) sides=true;
+        else if (arg=="--corners" && !corners) corners=true;
+        else if (arg=="--rim" && !rim) rim=true;
         else if (arg=="--plume" && !plume) plume=true;
         else if (arg=="--track" && !track) track=true;
         else if (arg=="--crest" && !refine) refine=true;
@@ -578,16 +912,31 @@ int main(int argc,char** argv)
     std::cout<<std::setprecision(14);
     std::string_view mode=argv[1];
     const auto start=std::chrono::steady_clock::now();
-    const bool obstacle=mode=="marin" || mode=="vent" || mode=="sensor";
+    // Jen pro pomocnou zkoušku citlivosti. Původní režim marin nemá
+    // přepínač pro posun překážky ani sond.
+    const bool shifted=mode=="offset-minus" || mode=="offset-plus" || mode=="phase";
+    if (shifted && (!track || branches || sides)) return 2;
+    const bool obstacle=mode=="marin" || mode=="vent" || mode=="sensor" || shifted;
     if ((plume || flight) && (!deposit || !cut)) return 2;
+    if (compact && !flight) return 2;
+    if ((capture || isolated) && !compact) return 2;
+    if ((exact || edge) && !cut) return 2;
+    if (contact && !deposit) return 2;
+    if (momentum && !flight) return 2;
+    if (corners && (!momentum || !cut)) return 2;
+    if (rim && (!corners || !contact)) return 2;
+    if (sides && 5+n/5>int(ProjectionStats::MaxProbes)) return 2;
+    if ((branches || sides) && (!track || mode!="marin")) return 2;
     if (track && !cut) return 2;
     if ((cut || deposit) && (!obstacle || !spray)) return 2;
     if ((refine || spray) && !(obstacle && n>=16) && !(mode=="jet" && !refine)) return 2;
     bool ok=false;
     if (mode=="channel" || mode=="full" || mode=="marin")
-        ok=channel(n,hz,samples,mode=="marin",mode=="full",100,false,refine,spray,cut,deposit,track,plume,flight);
-    else if (mode=="sensor") ok=channel(n,hz,samples*10,true,false,1000,false,refine,spray,cut,deposit,track,plume,flight);
-    else if (mode=="vent") ok=channel(n,hz,samples,true,false,100,true,refine,spray,cut,deposit,track,plume,flight);
+        ok=channel(n,hz,samples,mode=="marin",mode=="full",100,false,options);
+    else if (mode=="sensor") ok=channel(n,hz,samples,true,false,1000,false,options);
+    else if (mode=="phase") ok=channel(n,hz,samples,true,false,100,false,options,0.,true);
+    else if (shifted) ok=channel(n,hz,samples,true,false,100,false,options,mode=="offset-minus" ? -.01 : .01);
+    else if (mode=="vent") ok=channel(n,hz,samples,true,false,100,true,options);
     else if (mode=="rotate" || mode=="translate") ok=shape(n,hz,mode=="rotate",samples);
     else if (mode=="fall") ok=falling(n,hz,samples);
     else if (mode=="pbf") ok=particles(n,hz,samples);

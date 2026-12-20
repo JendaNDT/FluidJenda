@@ -77,9 +77,18 @@ if(BUILD_TESTING)
     add_test(NAME FluidJenda.Volume.TankFineImpact COMMAND TankComparison 2 5 45)
     add_executable(TransportTests Tests/Core/TransportTests.cpp)
     target_link_libraries(TransportTests PRIVATE FluidJendaCore)
-    foreach(suite IN ITEMS Periodic Momentum Viscosity Guards Gates Rigid Wall Impact Air Film Transverse Spray Cut Deposition Drag Flight Landing)
+    foreach(suite IN ITEMS Periodic Momentum Viscosity Guards Gates Rigid Wall Impact Air Film Transverse Spray Cut Deposition Drag Flight Landing
+                           Compact CompactFlight Capture CaptureReverse Plate PlateReverse Isolated Edge Contact Slab
+                         Sheet Sheet3D SheetContact SheetSlab SideFlow Rim RimContact RimSlab)
         add_test(NAME FluidJenda.Transport.${suite} COMMAND TransportTests ${suite})
     endforeach()
+    add_test(NAME FluidJenda.Transport.Reservoir COMMAND SurfaceLab marin 20 1000 1 --spray --cut --deposit --flight --compact --capture --reservoir)
+    add_test(NAME FluidJenda.Transport.InvalidCompact COMMAND SurfaceLab marin 20 1000 1 --spray --cut --deposit --compact)
+    set_tests_properties(FluidJenda.Transport.InvalidCompact PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME FluidJenda.Transport.InvalidContact COMMAND SurfaceLab marin 20 1000 1 --spray --cut --contact)
+    set_tests_properties(FluidJenda.Transport.InvalidContact PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME FluidJenda.Transport.InvalidMomentum COMMAND SurfaceLab marin 20 1000 1 --spray --cut --deposit --momentum)
+    set_tests_properties(FluidJenda.Transport.InvalidMomentum PROPERTIES WILL_FAIL TRUE)
     add_test(NAME FluidJenda.Transport.Translate COMMAND SurfaceLab translate 20 500 1)
     add_test(NAME FluidJenda.Transport.Rotate COMMAND SurfaceLab rotate 20 500 1)
     add_test(NAME FluidJenda.Transport.MinuteRotate COMMAND SurfaceLab rotate 20 500 60)
@@ -204,6 +213,15 @@ if(BUILD_TESTING)
         add_test(NAME FluidJenda.Transport.Sampling
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WallSampling.py"
                 $<TARGET_FILE:SurfaceLab>)
+        add_test(NAME FluidJenda.Transport.Clock
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WallSampling.py"
+                $<TARGET_FILE:SurfaceLab> --clock)
+        add_test(NAME FluidJenda.Transport.ContactClock
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WallSampling.py"
+                $<TARGET_FILE:SurfaceLab> --clock --contact)
+        add_test(NAME FluidJenda.Transport.MomentumClock
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/WallSampling.py"
+                $<TARGET_FILE:SurfaceLab> --clock --contact --momentum)
         add_test(NAME FluidJenda.Volume.Export
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Reference/VolumeExport.py"
                 $<TARGET_FILE:VolumeLab>)

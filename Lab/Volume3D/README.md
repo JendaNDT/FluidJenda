@@ -2,6 +2,110 @@
 
 ## Pohyblivá hladina v68
 
+### Nízká překážka a přenos svislé hybnosti
+
+[Rozbor a meze](../../docs/protokoly/Koruna-v68.md) · [Průběh P7](../../docs/protokoly/v68-koruna/porovnani.html) · [Tlak P5 až P8](../../docs/protokoly/v68-koruna/porovnani.csv) · [Smáčení](../../docs/protokoly/v68-koruna/smaceni.csv) · [Polohy](../../docs/protokoly/v68-koruna/posun.csv)
+
+Pokusná volba `--rim` vyžaduje `--corners` a `--contact`. U překážky nižší než pět buněk upravuje pohyb vody při obtékání a rozlišuje dva způsoby odvětrání mezery. V zaplavené buňce u horní hrany rozděluje hmotnost mezi horní a dolní otvor podle průchozí části sloupce a objemu vody nad stupněm. Výpis `rim=1` potvrzuje výběr pokusu, `coarse_rim=1` jeho skutečné použití. Rozlišení i odečet tlaku se zachovávají.
+
+Po sestavení spusť v nové pracovní složce pod `build` stejný postup jako níže. Příkazy se zadávají z kořene projektu. Cestu `build/v68/spheric.zip` nahraď skutečnou cestou k archivu měření MARIN (při poslední zkoušce `build/v68/marin/spheric.zip`). Archiv není součástí repozitáře. První skript porovná dvě řady po 28 případech a ověří časování. I při splnění P7 vrátí kód 1, jestliže nevyhoví celý náraz nebo D05. Druhý přidá 18 kontrol polohy. Bez `--exe` se načtou existující výsledky bez přepočtu.
+
+```powershell
+ctest --test-dir build/v68 -C Release -R 'Transport\.(Rim|SideFlow)' --output-on-failure
+python Tests/Reference/StreamComparison.py build/v68/koruna build/v68/spheric.zip build/v68/koruna-vysledky --rim --exe build/v68/Release/SurfaceLab.exe --jobs 4
+python Tests/Reference/SideBalance.py build/v68/koruna/rim build/v68/koruna-vysledky --rim --exe build/v68/Release/SurfaceLab.exe
+```
+
+### Tlak a obtékání svislých hran
+
+[Rozbor a omezení](../../docs/protokoly/Rohy-v68.md) · [Průběh P7](../../docs/protokoly/v68-rohy/porovnani.html) · [Přijaté toky](../../docs/protokoly/v68-rohy/bilance.csv) · [Příčný profil](../../docs/protokoly/v68-rohy/prurez.csv)
+
+`--corners` je vypnutá pokusná úprava tlakové projekce na průřezech kolem svislé hrany kvádru. Vyžaduje `--cut` a `--momentum`. Samostatnou kontrolu `SideFlow` tvoří přenos vody podél boku a 64 výpočtů tlaku v rohu s jedinou kapalnou buňkou. Všechny rozměry jsou v metrech, tlaky v Pa a jejich časové integrály v Pa·s.
+
+Z kořene projektu v PowerShellu 7.4 nebo novějším po sestavení podle následující části. Použij novou pracovní složku. Volba `--exe` přepisuje příslušné běhy. První příkaz Pythonu spustí obě řady včetně jemného časového záznamu. Návratový kód 1 po vypsání tabulky znamená, že některá fyzikální mez zůstala nesplněná. Druhý příkaz spustí doplňkové zkoušky polohy a zkontroluje bilanci vody. Bez `--exe` skripty čtou hotové výpočty.
+
+```powershell
+ctest --test-dir build/v68 -C Release -R 'Transport\.SideFlow$' --output-on-failure
+python Tests/Reference/StreamComparison.py build/v68/rohy build/v68/spheric.zip build/v68/rohy-vysledky --corners --exe build/v68/Release/SurfaceLab.exe --jobs 4
+python Tests/Reference/SideBalance.py build/v68/rohy/corners build/v68/rohy-vysledky --exe build/v68/Release/SurfaceLab.exe
+```
+
+- `marin` s `--track --sides` přidá do vedlejšího záznamu řádky `bok`. Obsahují čas, objem nad vybranou částí překážky, čistý přítok čelem a odtok zadem, odtok a návrat bokem, odchozí příčnou hybnost, největší chybu bilance podkroku a impulsy v řadách od středu k boku. Počet řad omezuje dostupných 16 sond včetně pěti základních. Hlavní výstup se nemění.
+- Řádky `smaceni` obsahují začátek a konec přijatého podkroku, smáčený podíl P7, impuls a impuls před vážením. Pro šest krychlových sítí kontroluje `SideBalance.py` shodu obou integrálů v každém bloku po 10 ms a uloží [rozklad podle pokrytí](../../docs/protokoly/v68-rohy/smaceni.csv). Starší záznamy bez těchto řádků vyžadují zopakovat šest krychlových běhů.
+- `offset-minus` a `offset-plus` posunou překážku i sondy podél X o −10 a +10 mm. Mění se i vzdálenost od stavidla. `phase` ponechá vše na původním místě a posune příčnou síť o půl buňky. Tyto pomocné režimy vyžadují `--track` a nemají hodnocení proti měření. Srovnávací skript odmítne jejich záznam při záměně za `marin`.
+
+### Hybnost souvislého listu v letu
+
+[Výsledky a omezení](../../docs/protokoly/Hybnost-v68.md) · [Průběh na P7](../../docs/protokoly/v68-hybnost/porovnani.html) · [Řezy souvislou vodou](../../docs/protokoly/v68-hybnost/vetve.csv)
+
+`--momentum` zapíná výpočet tlakového impulsu podle skutečné hmotnosti vody na obou stranách stěny buňky. Vyžaduje `--flight`. Na obou stranách porovnání používáme i `--contact`. Volba `--branches` u scénáře `marin` vyžaduje `--track` a do vedlejšího záznamu přidá řádky `list` s odhadem toků přes tři řezy. Obě volby jsou standardně vypnuté.
+
+Po [sestavení](#pohyblivá-hladina-v68) spusť z kořene v PowerShellu 7.4 nebo novějším. Pro porovnání s měřením potřebuješ archiv SPHERIC 2 v1.1 a balíček Pythonu `xlrd`. Zvol prázdnou pracovní složku. Se zadaným `--exe` se příslušné běhy přepíší, při vynechání se pouze vyhodnotí. Srovnávací skript vrací 1 při nesplněných mezích MARIN. Po dokončeném výpočtu lze přesto spustit rozbor větví.
+
+```powershell
+cmake -S . -B build/v68 -DBUILD_TESTING=ON
+cmake --build build/v68 --config Release --target SurfaceLab TransportTests
+ctest --test-dir build/v68 -C Release -R 'Transport\.(Sheet|InvalidMomentum|MomentumClock)' --output-on-failure
+foreach ($test in 'Sheet','SheetBefore','Sheet3D','SheetContact','SheetSlab') {
+    & ./build/v68/Release/TransportTests.exe $test > "build/v68/$test.csv"
+}
+python Tests/Reference/StreamComparison.py build/v68/hybnost build/v68/spheric.zip build/v68/hybnost-vysledky --momentum --exe build/v68/Release/SurfaceLab.exe --jobs 4
+python Tests/Reference/SheetBranches.py build/v68/hybnost build/v68/hybnost-vysledky/vetve.csv --exe build/v68/Release/SurfaceLab.exe --jobs 4
+```
+
+`Sheet` a `SheetBefore` měří pohyb těžiště a průměrnou rychlost listu po změně a před ní. `Sheet3D` zkouší pohyb do stran, rotaci a smyk. `SheetContact` a `SheetSlab` opakují krátké a delší dopady s novou projekcí. Poslední příkaz porovnává osm běhů do 1,40 s s hlavními záznamy. V každém musí odpovídat všechny společné řádky včetně času a zatížení.
+
+### Kontakt spodního rozhraní vodního listu
+
+[Protokol a omezení](../../docs/protokoly/Dosednuti-v68.md) · [Průběh P7](../../docs/protokoly/v68-dosednuti/porovnani.html) · [Poloha vody při začátku měřeného nárazu](../../docs/protokoly/v68-dosednuti/prichod.csv)
+
+Volba `--contact` používá pokusný kontakt s vodorovnou stěnou. Vyžaduje `--spray --deposit`. Do pokusu s přesnou geometrií vstupují i další volby popsané níže. Volbu ztráty nad hranou `--edge` při tomto porovnání nepoužíváme. Stejná volba `--contact` u skriptu pro porovnání vybere řadu kontaktu místo řady se ztrátou.
+
+Po sestavení spusť z kořene v PowerShellu 7.4 nebo novějším. První tři příkazy nevyžadují měření. Poslední použije původní archiv SPHERIC 2 v1.1 a balíček Pythonu `xlrd`. Pracovní složky zvol prázdné. Bez `--exe` se vyhodnotí už uložené běhy. Výsledek 1 po vypsání počtů úspěšných případů znamená, že validace zůstala otevřená.
+
+```powershell
+ctest --test-dir build/v68 -C Release -R 'Transport\.(Contact|InvalidContact|Slab|Film|Air)' --output-on-failure
+& ./build/v68/Release/TransportTests.exe Contact > build/v68/Contact.csv
+& ./build/v68/Release/TransportTests.exe Slab > build/v68/Slab.csv
+python Tests/Reference/StreamComparison.py build/v68/list build/v68/spheric.zip build/v68/list-vysledky --contact --exe build/v68/Release/SurfaceLab.exe --jobs 4
+```
+
+`Contact` vypisuje krátké svislé dopady a kontroluje i náklon, vzduch a obnovu stavu. `Slab` vypisuje delší let při pevné tloušťce vody. Srovnávací skript počítá 28 kombinací bez úpravy a 28 s ní, k tomu šest jemných záznamů pro ověření hodin. Vedle grafu a souhrnů ukládá `prichod.csv`. V něm jsou meze nejnižší buňky s alespoň 10 % vody v řezu nad P7 a rychlosti v ní při prvním výrazném impulsu v měření. Kladná rychlost Z míří vzhůru.
+
+V souboru [poradi.csv](../../docs/protokoly/v68-dosednuti/poradi.csv) se porovnává čas prvního výrazného tlakového impulsu zvlášť pro P5 až P8. Prázdný čas znamená, že sonda v okně nárazu nedosáhla desetiny největšího impulsu za 10 ms změřeného na dané sondě.
+
+### Časování a návrat souvislého proudu
+
+[Výsledky a omezení](../../docs/protokoly/Proud-v68.md) · [Časování](../../docs/protokoly/v68-proud/casovani.csv) · [Průběh P7](../../docs/protokoly/v68-proud/porovnani.html) · [Čidla P5 až P8](../../docs/protokoly/v68-proud/porovnani.csv)
+
+`marin` ukládá výsledek po 10 ms, `sensor` po 1 ms. Oba dostávají stejný počet bloků po 10 ms. Třetí číselný parametr 200 tedy znamená dvě sekundy. Hodnota 1000 před ním určuje nejdelší podkrok 1 ms. Kratší podkroky volí řešič. Při záznamu jemnějším než podkrok se jeho impuls rozdělí podle délky překryvu. Tlak v podkroku je konstantní, geometrie se načte po jeho dokončení. Jemný záznam sám nezvyšuje fyzikální rozlišení.
+
+Po sestavení spusť z kořene projektu v PowerShellu. Pro první příkaz postačí Python bez dodatečných balíčků. Druhý vyžaduje původní archiv SPHERIC 2 v1.1 a balíček `xlrd`. Vyber prázdné pracovní složky. Volba `--exe` znovu spočítá 56 běhů a šest kontrol časování a přepíše pracovní data. Bez ní se použijí hotové výpočty. Volba `--jobs` nastaví počet současných běhů.
+
+```powershell
+ctest --test-dir build/v68 -C Release -R 'Transport\.(Edge|Clock|Sampling)' --output-on-failure
+python Tests/Reference/StreamComparison.py build/v68/proud build/v68/spheric.zip build/v68/proud-vysledky --exe build/v68/Release/SurfaceLab.exe --jobs 4
+```
+
+Varianta `kapky` navazuje na předchozí řadu se všemi přepínači až po `--isolated`. Varianta `hrana` přidává `--edge` pro pokusnou ztrátu při rozšíření proudu. Vyžaduje `--cut` a ve výchozím nastavení je vypnutá. Skript ukládá obě tabulky a graf. Návratový kód 1 po vypsání počtů úspěšných případů znamená nesplněnou fyzikální validaci. Neshoda časování nebo poškozený vstup vyvolá výjimku ještě před zápisem tabulek.
+
+### Stopa oddělené vody a přenos hybnosti
+
+[Výsledek a meze](../../docs/protokoly/Stopa-v68.md) · [Graf pro 28 případů](../../docs/protokoly/v68-stopa/porovnani.html) · [Číselné výsledky](../../docs/protokoly/v68-stopa/porovnani.csv)
+
+Po sestavení podle následující části spusť v PowerShellu 7.4 nebo novějším z kořene projektu tyto zkoušky. K porovnání potřebuješ původní archiv SPHERIC 2 v1.1 a balíček Pythonu `xlrd`. Pracovní složku zvol prázdnou. Přepínač `--exe` znovu spočítá a přepíše všechny čtyři nové řady po 28 případech. Bez něj se vyhodnotí už hotové výpočty. Výchozí řadu čte skript z archivu projektu `docs/protokoly/v68-vystrik`.
+
+```powershell
+ctest --test-dir build/v68 -C Release -R 'Transport\.(Landing|Compact|Capture|Plate|Isolated|Reservoir|InvalidCompact)' --output-on-failure
+& ./build/v68/Release/TransportTests.exe Plate
+& ./build/v68/Release/SurfaceLab.exe marin 30 1000 200 --crest --spray --cut --deposit --plume --flight --track --compact --reservoir --capture --isolated > build/v68/dopad.csv 2> build/v68/dopad.log
+python Tests/Reference/FootprintComparison.py build/v68/stopa build/v68/spheric.zip --exe build/v68/Release/SurfaceLab.exe --jobs 4 --html build/v68/stopa.html > build/v68/stopa.csv
+```
+
+- `--compact` upraví dvojice toků během letu. Vyžaduje `--flight`. `--reservoir` zachová přesnou délku nádrže 3,22 m a vyžaduje `--cut`. `--capture` oddělí svislou rychlost dopadu od rychlosti filmu. `--isolated` omezí korekci rozptylu na řídké kapky. Obě poslední volby vyžadují `--compact`. Tyto volby podporuje také `Tools/surface_cases.py`.
+- `CompactFlight` ověřuje dráhu a první dva momenty rozložení vody. `Capture` testuje rovné dno, `Plate` zvednutou plochu ve výšce 16 cm. Přípona `Reverse` znamená opačný směr letu. Čas a polohu vážíme skutečně předaným impulsem.
+- [Porovnávací skript](../../Tests/Reference/FootprintComparison.py) vypíše soubor CSV a na přání vytvoří místní graf HTML. Sloupce `P7_ok`, `naraz_ok` a `D05_ok` rozlišují samotné P7, celou sadu v okně nárazu a původní interval D05. Jednička znamená splnění podmínek. Pokud některý případ poslední varianty nesplní všechny podmínky, skript po zápisu výsledků vrátí kód 1.
+
 ### Let vody nad překážkou
 
 [Vyhodnocení výstřiku](../../docs/protokoly/Vystrik-v68.md) · [Porovnání výšky, polohy a P7](../../docs/protokoly/v68-vystrik/let.html) · [Tabulka P5 až P8](../../docs/protokoly/v68-vystrik/let.md)

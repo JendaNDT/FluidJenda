@@ -8,6 +8,77 @@ import tempfile
 from SurfaceChecks import IMPACT, pulse_stats, series, wall_interval
 
 
+def compare_clock(slow, fast):
+    """Všechny společné stavy, integrály a špičky při poměru výstupů 1 : 10."""
+    if len(fast) != 10*(len(slow)-1)+1 or slow[0] != fast[0]:
+        raise ValueError('Nesouhlasí počátek nebo délka záznamu')
+    largest = 0.
+    for i, row in enumerate(slow[1:], 1):
+        samples = fast[10*i-9:10*i+1]
+        if any(len(s) != len(row) for s in samples):
+            raise ValueError('Odlišný počet veličin')
+        for k, value in enumerate(row):
+            if k in (8, 9, 16, 17, 18, 19, 20, 21, 27):
+                other = math.fsum(s[k] for s in samples)
+                largest = max(largest, abs(value-other))
+                equal = math.isclose(value, other, rel_tol=1e-11, abs_tol=1e-10)
+            else:
+                other = max(s[k] for s in samples) if k in (10, 11) else samples[-1][k]
+                equal = value == other
+            if not equal:
+                raise ValueError(f'Jiné časování v {row[0]} s, sloupec {k}: {value} / {other}')
+    return largest
+
+
+def schedule(log):
+    steps = [line for line in log.splitlines() if line.startswith('steps=')]
+    if len(steps) != 1:
+        raise ValueError('Chybí jednoznačný protokol výpočtu')
+    return steps[0]
+
+
+def compare_sections(slow, fast):
+    """Kontrola řezu nad hranou a všech čtyř sond včetně okamžiku smáčení."""
+    def trace(log):
+        return [list(map(float, s[4:].split(','))) for s in log.splitlines() if s.startswith('rez,')]
+    a, b = trace(slow), trace(fast)
+    if not a or len(b) != 10*(len(a)-1)+1 or a[0] != b[0] or any(len(r) != 19 for r in a+b):
+        raise ValueError('Neshoda délky nebo formátu řezu')
+    for i, row in enumerate(a[1:], 1):
+        for k, value in enumerate(row):
+            if k in (11, 13, 15, 17):
+                equal = math.isclose(value, math.fsum(s[k] for s in b[10*i-9:10*i+1]),
+                                     rel_tol=1e-10, abs_tol=1e-10)
+            else:
+                equal = value == b[i*10][k]
+            if not equal:
+                raise ValueError(f'Jiný řez v {row[0]} s, sloupec {k}')
+
+
+def check_clock(executable, root, contact=False, momentum=False):
+    # Krátký krok i krok delší než záznam. Proud už musí dopadnout na horní plochu.
+    for hz in (500, 2000):
+        runs, logs = [], []
+        for mode in ('marin', 'sensor'):
+            path = root/f'{mode}-16-{hz}.csv'
+            with path.open('wb') as out:
+                run = subprocess.run([executable, mode, '16', str(hz), '145', '--spray', '--cut',
+                                      '--deposit', '--plume', '--flight', '--compact', '--reservoir',
+                                      '--capture', '--isolated', '--track'] + (['--contact'] if contact else [])
+                                     + (['--momentum'] if momentum else []),
+                                     stdout=out, stderr=subprocess.PIPE, check=True)
+            logs.append(run.stderr.decode('utf-8'))
+            if ('momentum=1' in logs[-1].split()) != momentum:
+                raise ValueError('Nesouhlasí režim přenosu hybnosti')
+            runs.append(series(path, 1.45))
+        if schedule(logs[0]) != schedule(logs[1]) or not any(abs(r[9]) > 1e-6 for r in runs[0]):
+            raise ValueError(f'Neshoda postupu výpočtu nebo chybějící impuls při {hz} Hz')
+        compare_clock(*runs)
+        compare_sections(*logs)
+        if contact and (any(s[21] for s in runs[1]) or not any(s[15] > 0. for s in runs[1])):
+            raise ValueError('Chybí kontakt nebo je započtená reakce přes suchou plochu')
+
+
 def check(executable, root):
     # A pulse entirely inside the second bin. The 10 ms records store
     # its integral even when both endpoint pressure samples are zero.
@@ -47,4 +118,7 @@ def check(executable, root):
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as directory:
-        check(sys.argv[1], Path(directory))
+        if sys.argv[2:] in (['--clock'], ['--clock', '--contact'], ['--clock', '--contact', '--momentum']):
+            check_clock(sys.argv[1], Path(directory), '--contact' in sys.argv[2:], '--momentum' in sys.argv[2:])
+        else:
+            check(sys.argv[1], Path(directory))

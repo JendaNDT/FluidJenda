@@ -50,6 +50,24 @@ struct VolumeConfig {
     bool symmetryLowY=false;
     // Přenos nerozlišeného výstřiku bez předpokladu jediné rovinné hladiny.
     bool experimentalFlight=false;
+    // Omezit numerický rozptyl sousedních toků oddělené vody.
+    bool experimentalCompact=false;
+    // Omezit korekci rozptylu na kapky bez souseda v tlakové projekci.
+    bool experimentalIsolated=false;
+    // Při dopadu řídké vody oddělit svislou rychlost letu od filmu na dně.
+    bool experimentalCapture=false;
+    // Pokusná místní ztráta při rozšíření stoupajícího proudu nad hranou.
+    bool experimentalEdgeLoss=false;
+    // Odvětraná mezera pod souvislým listem vody a reakce při dosednutí.
+    bool experimentalContact=false;
+    // Tlakový impuls působí na stejnou hmotnost jako přenos hybnosti.
+    bool experimentalMomentum=false;
+    // Pokusné rozdělení hmotnosti mezi nestejně otevřené stěny u hran.
+    bool experimentalCorners=false;
+    // Výška pevné překážky pro pokusnou korekci při nedostatečném
+    // rozlišení. Nula zachovává původní přenos. Dělení sítě se nemění.
+    double experimentalRimHeightM=0.;
+    bool CoarseRim() const { return experimentalRimHeightM>0. && experimentalRimHeightM<5.*dx; }
     Point3 Upper() const { return origin+Point3{nx*dx,ny*dx,nz*dx}; }
 };
 
@@ -189,6 +207,14 @@ private:
     friend class PressureProjection;
     friend class VolumeTransport;
     MacGrid()=default;
+    // Na vodorovném řezu rozhoduje výška filmu nad dnem. Zaplněná
+    // buňka se vždy účastní projekce i při velmi malé volné výšce.
+    bool Sparse(std::size_t i) const {
+        const auto& cell=cells[i];
+        return cell.alpha<.1 || (config.experimentalCapture && cell.alpha<1.-1.e-12 &&
+            cell.alpha*cell.beta<.1 && !faces[2][i].areaM2 &&
+            faces[2][i+std::size_t(config.nx)*config.ny].areaM2>=config.dx*config.dx*(1.-1.e-12));
+    }
     StepResult Build(const VolumeRegion& region);
     static std::size_t WorkspacePerCell();
     static std::size_t TransportPerCell();
@@ -236,6 +262,26 @@ struct VolumeGate {
     int plane=0, openLayers=0;
 };
 
+// Přijatý objem vody za podkrok po omezení dárců i příjemců.
+// Dolní stěna buňky v dané ose, kladně ve směru osy, v m³ včetně
+// příčného měřítka. Za hranicemi vrací nulu. Jen po dobu odečtu.
+struct VolumeTransfers {
+    virtual double ThroughM3(MacAxis axis,int i,int j,int k) const=0;
+protected:
+    ~VolumeTransfers()=default;
+};
+
+// Odečet uvnitř pokusu o krok s volnou hladinou. Odkaz na mřížku je
+// platný jen po dobu volání. Odečty lze zveřejnit až po úspěšném Commit,
+// při zamítnutí pokusu musí volající celý jeho záznam zahodit.
+struct VolumeStepObserver {
+    virtual ~VolumeStepObserver()=default;
+    // Jen pro tokový přenos, před změnou zaplnění a rychlostí. Přímý
+    // posun celého útvaru nemá stěnové toky, proto jej zde nehlásíme.
+    virtual void ObserveTransfer(const MacGrid&,const VolumeTransfers&) {}
+    virtual void Observe(const MacGrid& grid,double start,double end)=0;
+};
+
 struct VolumeInputs {
     std::uint64_t revision=0;
     VolumeMode mode=VolumeMode::Dynamics;
@@ -246,6 +292,7 @@ struct VolumeInputs {
     std::vector<WallProbe> walls{};
     double maxSubstep=0; // optional cap for atomic retries, zero uses grid limits
     bool settleTraces=false; // damp unresolved residual films, never remove volume
+    VolumeStepObserver* observer=nullptr;
 };
 
 class VolumeTrial {

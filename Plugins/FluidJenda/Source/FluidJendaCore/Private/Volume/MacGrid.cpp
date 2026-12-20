@@ -59,6 +59,15 @@ StepResult MacGrid::Estimate(const VolumeConfig& c,VolumeBudget& out)
         !(c.cfl>0 && c.cfl<=.4) || c.maxIterations<0 ||
         !(c.boundaryDrag>=0 && c.boundaryDrag<=1.) ||
         !(c.obstacleDrag>=0 && c.obstacleDrag<=1.) ||
+        (c.experimentalCompact && !c.experimentalFlight) ||
+        (c.experimentalIsolated && !c.experimentalCompact) ||
+        (c.experimentalEdgeLoss && !c.experimentalCuts) ||
+        (c.experimentalContact && !(c.experimentalImpact && c.experimentalDeposition)) ||
+        (c.experimentalMomentum && !c.experimentalFlight) ||
+        (c.experimentalCorners && !(c.experimentalCuts && c.experimentalMomentum)) ||
+        !(c.experimentalRimHeightM>=0. && std::isfinite(c.experimentalRimHeightM)) ||
+        (c.experimentalRimHeightM && !(c.experimentalCorners && c.experimentalContact)) ||
+        (c.experimentalCapture && !(c.experimentalCompact && c.experimentalDeposition)) ||
         !(c.experimentalYScale>=1. && c.experimentalYScale<=2.) ||
         (c.experimentalYScale!=1. && !c.experimentalImpact) ||
         !(c.airBulkPa>=0 && std::isfinite(c.airBulkPa)) ||
@@ -78,7 +87,7 @@ StepResult MacGrid::Estimate(const VolumeConfig& c,VolumeBudget& out)
         !countField(x,y+1,z,sizeof(VolumeFace),b.faces[1],b.bytes) ||
         !countField(x,y,z+1,sizeof(VolumeFace),b.faces[2],b.bytes) ||
         !product(b.cells,WorkspacePerCell(),b.projectionBytes) ||
-        !product(b.cells,TransportPerCell(),b.transportBytes))
+        !product(b.cells,TransportPerCell()+(c.experimentalCompact ? 1u : 0u),b.transportBytes))
         return {StepStatus::Invalid,"field size overflow",c.id};
 
     const double cube=c.dx*c.dx*c.dx;

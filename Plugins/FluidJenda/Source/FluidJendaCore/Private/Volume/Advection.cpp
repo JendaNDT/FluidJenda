@@ -101,6 +101,10 @@ StepResult VolumeTransport::Prepare(const std::vector<VolumeGate>& gates)
     }
     slots.reset(new(std::nothrow) Slot[n]{});
     if (!slots) return {StepStatus::OutOfBudget,"transport workspace",c.id};
+    if (c.experimentalCompact) {
+        revisit.reset(new(std::nothrow) unsigned char[n]);
+        if (!revisit) return {StepStatus::OutOfBudget,"Kontrola omezených toků",c.id};
+    }
     const int size[]={c.nx,c.ny,c.nz};
     const std::size_t stride[]={1,std::size_t(c.nx),std::size_t(c.nx)*c.ny};
     std::size_t i=0;
@@ -159,15 +163,29 @@ double VolumeTransport::WetFace(std::size_t i,int axis,bool positive,double u,do
     Plane plane;
     const auto& s=slots[i];
     bool basal=false;
+    // Pokud je další vrstva plná, má dolní rozhraní v tomto sloupci
+    // dobře určenou výšku. Rozdíl zaplnění se sousedem pak udává
+    // přímo sklon. Diferenční odhad normály ze zaplnění ve směru Z
+    // by se při dosedání blížil nule a předčasně smočil okraj stěny.
+    const auto above=s.next[2];
+    bool useHeight=c.experimentalContact && axis==2 && !positive && !grid.cells[i].flooded &&
+        !s.face[2]->areaM2 && above<n && slots[above].face[2]->areaM2 &&
+        grid.cells[above].alpha>=1.-1.e-12;
     for (int a=0;a<3;++a) {
         const auto l=s.prev[a],r=s.next[a];
         const bool hasLeft=l<n && s.face[a]->areaM2;
         const bool hasRight=r<n && slots[r].face[a]->areaM2;
         const double left=hasLeft ? grid.cells[l].alpha : alpha;
         const double right=hasRight ? grid.cells[r].alpha : alpha;
+        if (useHeight && a!=2) {
+            for (auto j:{hasLeft ? l : i,hasRight ? r : i})
+                if (slots[j].face[2]->areaM2 || grid.cells[j].beta!=grid.cells[i].beta ||
+                    grid.cells[slots[j].next[2]].alpha<1.-1.e-12) useHeight=false;
+        }
         if (a==2 && !hasLeft && hasRight && !right) basal=true;
         plane.normal[a]=(left-right)*(hasLeft && hasRight ? 1. : 2.);
     }
+    if (useHeight) plane.normal[2]=-2.;
     plane.fit(alpha);
     if (plane.flat) return basal && axis==2 && !positive ? 1. : alpha;
     // Clip to the actual intersection of the centred probe footprint
@@ -181,10 +199,43 @@ double VolumeTransport::WetFace(std::size_t i,int axis,bool positive,double u,do
     return fraction(cut-(positive==(normal>0) ? std::abs(normal) : 0.),width,height,0);
 }
 
+// V konstantním proudu vzroste druhý centrální moment prvního řádu
+// o C(1-C) na jednotku hmotnosti (v buňkách, C = |u| dt/dx).
+// Zvýšení toku zezadu o q a snížení toku vpředu o q odečte 2q,
+// aniž by posunulo těžiště. Korekce vychází z průměru obou toků.
+// Pracovní pole speed drží rezervu dárce, deposit dočasně drží q.
+void VolumeTransport::compactFlight(double ratio)
+{
+    for (int a=0;a<3;++a) {
+        for (std::size_t i=0;i<n;++i) {
+            auto& m=slots[i];
+            const auto r=m.next[a],l=m.prev[a];
+            if (!m.speed || r==n || l==n) continue;
+            const double lo=m.flux[a],hi=slots[r].flux[a];
+            if (!((lo>0 && hi>0) || (lo<0 && hi<0))) continue;
+            const auto& donor=slots[lo>0 ? l : r];
+            if (!donor.speed) continue;
+            const double back=std::abs(lo>0 ? lo : hi),front=std::abs(lo>0 ? hi : lo);
+            const auto* face=lo>0 ? m.face[a] : slots[r].face[a];
+            const double courant=ratio*std::abs(face->speed);
+            const double aperture=face->areaM2/(c.dx*c.dx);
+            m.deposit=std::min({.25*(1.-courant)*(back+front),front,
+                                back*donor.speed,courant*aperture*(1.-donor.fill)});
+        }
+        for (std::size_t i=0;i<n;++i) {
+            auto& m=slots[i];
+            if (!m.deposit) continue;
+            m.flux[a]+=m.deposit;
+            slots[m.next[a]].flux[a]-=m.deposit;
+            m.deposit=0;
+        }
+    }
+}
+
 // A face belongs to its higher-index neighbour. Visit each donor once and
 // reconstruct only mixed cells. A rigid velocity has zero axial derivative,
 // so a periodic directional sweep preserves a full cell exactly.
-StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
+StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion,VolumeStepObserver* observer)
 {
     auto& report=grid.transport;
     const double ratio=dt/c.dx;
@@ -192,6 +243,7 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
         auto& s=slots[i];
         for (int a=0;a<3;++a) s.flux[a]=0;
         s.deposit=0;
+        s.speed=0;
         s.fill=grid.cells[i].alpha;
     }
     for (std::size_t i=0;i<n;++i) {
@@ -199,7 +251,7 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
         const double alpha=s.fill;
         if (!alpha) continue;
         Plane plane;
-        bool mist=false;
+        bool mist=false,correct=false;
         if (alpha<1) {
             double adjacent=0;
             for (int a=0;a<3;++a) {
@@ -217,6 +269,9 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
             // těžiště předbíhá rychlost. Bez opory o dno a bez dvojice
             // s více než jednou náplní neseme podíl α každým tokem.
             mist=c.experimentalFlight && !periodic && s.prev[2]<n && s.face[2]->areaM2 && alpha+adjacent<=1.;
+            // Pro samostatné kapky musí být oba dárci i jejich okolí
+            // pod prahem zaplnění. Rychlost ani tvar listu tím neměníme.
+            correct=mist && c.experimentalCompact && (!c.experimentalIsolated || (alpha<.1 && adjacent<.1));
             if (mist) plane.flat=true;
             else plane.fit(alpha);
         }
@@ -271,11 +326,37 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
                 outgoing+=amount;
             }
         }
+        // Každý odtok může být navýšen nejvýše jednou. Rozdělit
+        // rezervu poměrně ve všech směrech před omezením příjemcem.
+        if (correct && capacity==1. && outgoing>0 && outgoing<alpha)
+            slots[i].speed=std::min(1.,(alpha-outgoing)/outgoing);
         // Corner slabs can overlap in an unsplit three-dimensional step.
         if (outgoing>alpha*capacity) {
             ++report.limited;
             for (int t=0;t<used;++t) *transfers[t]*=alpha*capacity/outgoing;
         }
+    }
+    if (c.experimentalCompact) {
+        compactFlight(ratio);
+        // Poslední přenos končí na povrchu dna. Ze středu dárce
+        // zbývá půl buňky a volná část dolní buňky. Zrychlení u mělkého
+        // řezu nepřekročí dostupnou zásobu po korekci ostatních toků.
+        if (c.experimentalCapture) for (std::size_t i=0;i<n;++i) {
+            auto& s=slots[i];
+            const auto l=s.prev[2];
+            if (s.flux[2]>=0 || !grid.Sparse(i) || !grid.Sparse(l) || slots[l].face[2]->areaM2) continue;
+            const double distance=.5+grid.cells[l].beta;
+            if (distance>=1.) s.flux[2]/=distance;
+            else {
+                double spare=s.fill*grid.cells[i].beta;
+                for (int a=0;a<3;++a) {
+                    if (a!=2) spare+=std::min(0.,s.flux[a]);
+                    if (s.next[a]<n) spare-=std::max(0.,slots[s.next[a]].flux[a]);
+                }
+                s.flux[2]=std::max(s.flux[2]/distance,-std::max(0.,spare));
+            }
+        }
+        std::fill_n(revisit.get(),n,1);
     }
     // Reduce incoming transfers at saturated recipients, including the
     // matching donor debit. Alternate order to propagate back-pressure.
@@ -283,6 +364,12 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
         bool changed=false;
         for (std::size_t k=0;k<n;++k) {
             const auto i=(pass&1) ? n-1-k : k;
+            // Po prvním průchodu se mohou změnit pouze oba konce
+            // omezených toků. Pořadí i limit průchodů zůstávají stejné.
+            if (revisit) {
+                if (!revisit[i]) continue;
+                revisit[i]=0;
+            }
             auto& s=slots[i];
             double incoming=0,outgoing=0;
             for (int a=0;a<3;++a) {
@@ -298,9 +385,16 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
                 const double factor=room/incoming;
                 for (int a=0;a<3;++a) {
                     const auto j=s.next[a];
-                    if (s.flux[a]>0) s.flux[a]*=factor;
-                    if (j<n && slots[j].flux[a]<0) slots[j].flux[a]*=factor;
+                    if (s.flux[a]>0) {
+                        s.flux[a]*=factor;
+                        if (revisit) revisit[s.prev[a]]=1;
+                    }
+                    if (j<n && slots[j].flux[a]<0) {
+                        slots[j].flux[a]*=factor;
+                        if (revisit) revisit[j]=1;
+                    }
                 }
+                if (revisit) revisit[i]=1;
                 changed=true;
                 ++report.limited;
             }
@@ -315,7 +409,15 @@ StepResult VolumeTransport::sweep(double dt,int axis,const VolumeMotion& motion)
         const int limit=std::clamp(std::max({c.nx,c.ny,c.nz}),64,1024);
         if (pass+1>=limit) return {StepStatus::RetrySmallerDt,"capacity iteration limit",c.id,0,.5*dt};
     }
+    if (observer) observer->ObserveTransfer(grid,*this);
     return storeFill();
+}
+
+double VolumeTransport::ThroughM3(MacAxis axis,int i,int j,int k) const
+{
+    const auto* cell=grid.Cell(i,j,k);
+    if (!cell || unsigned(axis)>2) return 0.;
+    return slots[cell-grid.cells.get()].flux[int(axis)]*c.dx*c.dx*c.dx*c.experimentalYScale;
 }
 
 StepResult VolumeTransport::storeFill(bool rigid)
@@ -361,17 +463,24 @@ StepResult VolumeTransport::storeFill(bool rigid)
 void VolumeTransport::momentum()
 {
     // Omezená lineární rekonstrukce normálové rychlosti v horizontálním
-    // proudu. Příčnou rychlost i svislý pohyb neseme původním tokem.
+    // proudu. U nízké překážky navíc přenášíme svislou složku do stran.
     // Vyprazdňující se dvojice s méně než polovinou vody zůstávají
     // u prvního řádu, aby korekce nebyla dělena mizející hmotností.
-    const auto slope=[&](std::size_t j,int a) {
+    const bool rim=c.CoarseRim();
+    const auto slope=[&](std::size_t j,int a,int b) {
         if (j>=n) return 0.;
         const auto& s=slots[j];
-        const auto m=s.prev[a],p=s.next[a];
-        if (m>=n || p>=n || !s.face[a]->areaM2 || s.fill+slots[m].fill<1. ||
+        const auto m=s.prev[b],p=s.next[b];
+        if (m>=n || p>=n || !s.face[a]->areaM2 || s.fill+slots[s.prev[a]].fill<1. ||
             !slots[m].face[a]->areaM2 || !slots[p].face[a]->areaM2) return 0.;
         const double v=s.face[a]->speed;
         const double d=v-slots[m].face[a]->speed,e=slots[p].face[a]->speed-v;
+        if (a!=b) {
+            // Minmod na příčném řezu svislé rychlosti. Prázdná mezera
+            // pod proudem nesmí získat rychlost z hladiny nad ní.
+            if (grid.cells[s.prev[a]].alpha<1.-1.e-12 || d*e<=0.) return 0.;
+            return .5*std::copysign(std::min(std::abs(d),std::abs(e)),d);
+        }
         // Omezovač MC jen pro rozbíhající se proud. Při stlačení
         // ponecháme stabilnější přenos rychlosti z přitékající vody.
         if (!(d>0 && e>0)) return 0.;
@@ -383,43 +492,50 @@ void VolumeTransport::momentum()
             s.speed=0;
             if (!s.face[a]->areaM2) continue;
             const auto& left=slots[s.prev[a]];
-            const double mass=s.fill*grid.cells[i].beta+left.fill*grid.cells[s.prev[a]].beta;
-            if (!mass) continue;
+            // Při pádu řídkých kapek sdílená stěna nese svislou rychlost
+            // letu. Film pod ní se svisle nepohybuje. Jeho hmotnost ani
+            // tečné přítoky proto nesmějí zpomalovat další dopadající vodu.
+            const bool falling=c.experimentalCapture && a==2 &&
+                !left.face[2]->areaM2 && grid.Sparse(i) && grid.Sparse(s.prev[a])
+                && s.face[a]->speed<=0;
+            const double mass=s.fill*grid.cells[i].beta+(falling ? 0. : left.fill*grid.cells[s.prev[a]].beta);
+            if (!mass && !falling) continue;
             const double u=s.face[a]->speed;
             double change=0, received=0;
             for (int b=0;b<3;++b) {
                 const auto l=s.prev[b],r=s.next[b];
-                const bool axial=c.experimentalImpact && a==b && a!=2;
-                const double incoming=s.flux[b]+left.flux[b];
+                const bool reconstruct=(c.experimentalImpact && a==b && a!=2) ||
+                    (rim && a==2 && b!=2);
+                const double incoming=s.flux[b]+(falling ? 0. : left.flux[b]);
                 if (l<n && incoming>0) {
                     received+=incoming;
-                    change+=incoming*(slots[l].face[a]->speed+(axial ? slope(l,a) : 0.)-u);
+                    change+=incoming*(slots[l].face[a]->speed+(reconstruct ? slope(l,a,b) : 0.)-u);
                 }
-                else if (axial && incoming<0) change-=incoming*slope(i,a);
+                else if (reconstruct && incoming<0) change-=incoming*slope(i,a,b);
                 // At the high wall the outer normal face has no slot,
                 // but the inner half of the dual flux still exists.
                 if (r<n || a==b) {
-                    const double back=(r<n ? slots[r].flux[b] : 0.)+slots[left.next[b]].flux[b];
+                    const double back=(r<n ? slots[r].flux[b] : 0.)+(falling ? 0. : slots[left.next[b]].flux[b]);
                     if (back<0) {
                         received-=back;
-                        change-=back*((r<n ? slots[r].face[a]->speed-(axial ? slope(r,a) : 0.) : 0.)-u);
+                        change-=back*((r<n ? slots[r].face[a]->speed-(reconstruct ? slope(r,a,b) : 0.) : 0.)-u);
                     }
-                    else if (axial && back>0) change-=back*slope(i,a);
+                    else if (reconstruct && back>0) change-=back*slope(i,a,b);
                 }
             }
             // In a nearly emptied cell roundoff in old-outgoing can be
             // larger than the arriving droplet. Bound the mass denominator.
-            s.speed=u+change/std::max(received,mass);
+            s.speed=mass ? u+change/std::max(received,mass) : 0.;
             // Dopad řídké vody pod prahem tlakové projekce. Pouze
-            // přijatý tok po obou omezeních. Polovina přenesené hmoty
-            // už odešla z duální buňky do pevné stěny, druhé polovině
-            // odebereme svislou hybnost. Tečné složky se nemění.
+            // přijatý tok po obou omezeních. Při oddělené rychlosti
+            // odevzdá celý tok svoji hybnost. Původní postup zastaví
+            // i polovinu hmoty, která zůstala v duálním objemu.
             if (c.experimentalDeposition && a==2 && !left.face[2]->areaM2 &&
-                s.flux[2]<0 && grid.cells[i].alpha<.1 && grid.cells[s.prev[2]].alpha<.1) {
+                s.flux[2]<0 && grid.Sparse(i) && grid.Sparse(s.prev[2])) {
                 const double landed=-s.flux[2];
                 const double normal=std::min(0.,s.speed);
-                s.speed-=normal*landed/mass;
-                const double impulse=-.5*landed*(u+normal)*c.dx*c.material.DensityKgM3();
+                if (!falling) s.speed-=normal*landed/mass;
+                const double impulse=-.5*landed*(u+(falling ? u : normal))*c.dx*c.material.DensityKgM3();
                 slots[s.prev[2]].deposit=impulse;
                 grid.transport.depositedNs+=impulse*c.dx*c.dx;
             }
@@ -677,7 +793,23 @@ void VolumeTransport::wallDrag(double dt)
                         const double upper=r.next[b]==n ? c.boundaryDrag : c.obstacleDrag;
                         surface+=cell.alpha*(lower+upper)/scale;
                     } else if (!symmetry) {
-                        surface+=drag*cell.alpha*std::abs(hi-lo)/(c.dx*c.dx*scale);
+                        // Celá rovná svislá stěna má samostatně řešený
+                        // normálový tlak. Pro tečný pohyb použijeme tření
+                        // rovné stěny. U řezu zůstává odpor překážky.
+                        const bool flat=c.CoarseRim() && !outside && b!=2 && cell.beta==1. &&
+                            (!lo || !hi) && std::max(lo,hi)==c.dx*c.dx;
+                        double resistance=drag;
+                        if (flat) {
+                            // Odhad smykového napětí hladké desky z místního
+                            // Reynoldsova čísla. K = Cf / 2. Neřešíme zde
+                            // profil mezní vrstvy ani přechod k turbulenci.
+                            const double nu=c.material.KinematicViscosityM2s();
+                            const double scaleA=a==1 ? c.experimentalYScale : 1.;
+                            const double re=nu>0. ? std::max(1.,std::abs(v)*c.dx*scaleA*scaleA/nu) : 1.;
+                            const double skin=nu>0. ? .037/std::pow(re,.2) : 0.;
+                            resistance=std::min(drag,std::max(c.boundaryDrag,skin));
+                        }
+                        surface+=resistance*cell.alpha*std::abs(hi-lo)/(c.dx*c.dx*scale);
                     }
                 }
             }
@@ -686,7 +818,34 @@ void VolumeTransport::wallDrag(double dt)
     }
 }
 
-StepResult VolumeTransport::Step(double dt)
+// Nad koncem svislé stěny se stoupajícímu proudu otevře boční průřez.
+// Odhad ztráty při náhlém rozšíření, K = (1 - A1/A2)^2. A1 je svislý
+// průřez, A2 jej rozšiřuje o nově dostupnou plochu do stran. Jde o
+// místní aproximaci mísení, nikoli o vyřešenou turbulentní mezní vrstvu.
+void VolumeTransport::edgeLoss(double dt)
+{
+    for (std::size_t i=0;i<n;++i) {
+        const auto& s=slots[i];
+        auto& face=*s.face[2];
+        if (face.speed<=0 || !face.areaM2 || grid.Sparse(s.prev[2])) continue;
+        const auto& lower=slots[s.prev[2]];
+        double opening=0;
+        for (int a=0;a<2;++a) {
+            const double scale=a==1 ? c.experimentalYScale : 1.;
+            const auto added=[a,scale](const Slot& above,const Slot& below) {
+                return std::max(0.,above.face[a]->areaM2-below.face[a]->areaM2)/scale;
+            };
+            opening+=added(s,lower);
+            if (s.next[a]<n) opening+=added(slots[s.next[a]],slots[lower.next[a]]);
+        }
+        if (!opening) continue;
+        const double ratio=opening/(face.areaM2+opening);
+        // Přesný krok pro dw/dt = -K w²/(2 dx). Hmota se nemění.
+        face.speed/=1.+.5*ratio*ratio*dt*face.speed/c.dx;
+    }
+}
+
+StepResult VolumeTransport::Step(double dt,VolumeStepObserver* observer)
 {
     VolumeMotion motion;
     if (uniform(motion.velocity)) {
@@ -695,9 +854,10 @@ StepResult VolumeTransport::Step(double dt)
         if (!result || used) return result;
     }
     grid.parcels.reset();
-    if (auto result=sweep(dt,-1,motion); !result) return result;
+    if (auto result=sweep(dt,-1,motion,observer); !result) return result;
     diffuse(dt);
     if (c.boundaryDrag || c.obstacleDrag) wallDrag(dt);
+    if (c.experimentalEdgeLoss) edgeLoss(dt);
     double bound=0;
     for (int a=0;a<3;++a) {
         double largest=0;

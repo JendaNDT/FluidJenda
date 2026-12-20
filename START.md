@@ -1,5 +1,7 @@
 # FluidJenda · První spuštění
 
+Pro pokračování ve vývoji otevři [stav v68 a nejbližší úkol](docs/Plan-3D.md#navazat-v68). Pokus s tlakem P7 se spouští v [laboratoři](Lab/Volume3D/README.md). Otevření ukázkové nádrže v69 jej nezapíná.
+
 **[Nádrž v69](docs/Nadrz-v69.md)** · [Údolí](docs/Udoli-3D.md) · [Plán po v69](docs/Plan-3D.md#dva-rezimy) · [Čeština pluginu](docs/Cestina-pluginu.md)
 
 **Pokračování s asistentem** · [Společná pravidla](AGENTS.md) · [ChatGPT a Codex](docs/asistenti/ChatGPT-Codex.md) · [Claude Code](docs/asistenti/Claude-Code.md) · [Google Antigravity](docs/asistenti/Google-Antigravity.md) · [Kontrola připojení](docs/asistenti/Pripojeni.md)

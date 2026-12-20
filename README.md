@@ -1,5 +1,11 @@
 # FluidJenda
 
+**[Kde pokračovat ve v68](docs/Plan-3D.md#navazat-v68)** · V laboratorní variantě `--rim` vyhověl impuls P7 v okně nárazu ve všech 28 případech. Celý náraz splnil 24/28 a původní zkouška D05 0/28. Zbývá ověřit, proč se zatížení šíří přes horní plochu v jiném pořadí než v měření. Výchozí simulace v nádrži v69 je beze změny.
+
+[Výsledky a omezení](docs/protokoly/Koruna-v68.md) · [Tabulka P5 až P8](docs/protokoly/v68-koruna/porovnani.csv) · [Interaktivní graf ke stažení](docs/protokoly/v68-koruna/porovnani.html) · [Jak zopakovat testy](Lab/Volume3D/README.md)
+
+## Předchozí pokusy v68
+
 **[v68 · Let vody nad překážkou](docs/protokoly/Vystrik-v68.md)** · [Výška, místo sestupu a tlak](docs/protokoly/v68-vystrik/let.html) · [Čidla P5 až P8](docs/protokoly/v68-vystrik/let.md) · Samostatná zkouška vrhu a dopadu prošla. Při přelití kvádru splnilo mez chyby impulsu P7 šest z deseti hlavních běhů. Tlak nastupuje pozdě a zatížení se soustředí příliš blízko zadní hrany. Obě úpravy zůstávají volitelné. **D05 je stále otevřené.**
 
 **[v68 · Přesné průřezy a dopad kapek](docs/protokoly/Prurezy-v68.md)** · [Porovnání tlaků](docs/protokoly/v68-prurezy/porovnani.md) · [Graf a řez](docs/protokoly/v68-prurezy/marin.html) · Volitelné oříznutí buněk zachovává polohu a objem kvádru. V okně nárazu P7 překročilo všech deset hlavních běhů mez chyby 15 %. Předchozí výsledek na zaokrouhlené překážce se tedy nepotvrdil. D05 zůstává otevřené.

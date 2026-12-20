@@ -51,8 +51,33 @@ def main():
     parser.add_argument('--deposit',action='store_true',help='Přenášet svislou hybnost řídkých kapek na dno')
     parser.add_argument('--plume',action='store_true',help='Zahrnout odpor dna a překážky v pokusu MARIN')
     parser.add_argument('--flight',action='store_true',help='Přenášet nerozlišený výstřik podle zaplnění buňky')
+    parser.add_argument('--compact',action='store_true',help='Potlačit rozptyl během letu')
+    parser.add_argument('--reservoir',action='store_true',help='Ukončit nádrž přesně na délce 3,22 m')
+    parser.add_argument('--capture',action='store_true',help='Oddělit dopad od povrchového filmu')
+    parser.add_argument('--isolated',action='store_true',help='Omezit korekci rozptylu na samostatné kapky')
+    parser.add_argument('--edge',action='store_true',help='Ztráta při rozšíření proudu nad hranou')
+    parser.add_argument('--contact',action='store_true',help='Sledovat kontakt spodního rozhraní se stěnou')
+    parser.add_argument('--momentum',action='store_true',help='Vázat tlakový impuls na hmotnost vody')
+    parser.add_argument('--corners',action='store_true',help='Rozdělit hmotnost u hran podle průřezů')
+    parser.add_argument('--rim',action='store_true',help='Zpřesnit proud u překážky nižší než pět buněk')
     parser.add_argument('--track',action='store_true',help='Zapsat řezy výstřikem a odezvy sond do protokolu')
     args=parser.parse_args()
+    if args.compact and not args.flight:
+        parser.error('Volba --compact vyžaduje --flight')
+    if (args.capture or args.isolated) and not args.compact:
+        parser.error('Volby --capture a --isolated vyžadují --compact')
+    if args.reservoir and not args.cut:
+        parser.error('Volba --reservoir vyžaduje --cut')
+    if args.edge and not args.cut:
+        parser.error('Volba --edge vyžaduje --cut')
+    if args.contact and not args.deposit:
+        parser.error('Volba --contact vyžaduje --deposit')
+    if args.momentum and not args.flight:
+        parser.error('Volba --momentum vyžaduje --flight')
+    if args.corners and not (args.momentum and args.cut):
+        parser.error('Volba --corners vyžaduje --cut a --momentum')
+    if args.rim and not (args.corners and args.contact):
+        parser.error('Volba --rim vyžaduje --corners a --contact')
     if (args.plume or args.flight) and not (args.deposit and args.cut):
         parser.error('Volby --plume a --flight vyžadují --cut a --deposit')
     if args.track and not args.cut:
@@ -79,6 +104,9 @@ def main():
                 command.append('--plume')
             if args.flight:
                 command.append('--flight')
+            for name_arg in ('compact','reservoir','capture','isolated','edge','contact','momentum','corners','rim'):
+                if getattr(args,name_arg):
+                    command.append('--'+name_arg)
             if args.track:
                 command.append('--track')
         data=root/f'{name}.csv'
@@ -103,6 +131,15 @@ def main():
                 raise ValueError(f'Nesouhlasí režim odporu stěn v {log}')
             if ('flight=1' in fields)!=args.flight:
                 raise ValueError(f'Nesouhlasí režim letu v {log}')
+            if (('compact=1' in fields)!=args.compact or ('capture=1' in fields)!=args.capture or
+                    ('isolated=1' in fields)!=args.isolated or
+                    ('edge=1' in fields)!=args.edge or
+                    ('contact=1' in fields)!=args.contact or
+                    ('momentum=1' in fields)!=args.momentum or
+                    ('corners=1' in fields)!=args.corners or
+                    ('rim=1' in fields)!=args.rim or
+                    ('reservoir_m3=0.671' in fields)!=args.reservoir):
+                raise ValueError(f'Nesouhlasí přenos kapek nebo objem zásobníku v {log}')
             expected_rows=(case[3]*(10 if case[0]=='sensor' else 1)+1) if args.track else 0
             if sum(line.startswith('rez,') for line in lines)!=expected_rows:
                 raise ValueError(f'Nesouhlasí počet řezů výstřikem v {log}')
@@ -112,6 +149,8 @@ def main():
                 raise ValueError(f'Nesouhlasí geometrie kvádru v {log}')
             n=case[1]
             longitudinal=max(n,32) if args.crest else n
+            if args.rim and f'coarse_rim={int(.16*longitudinal < 5)}' not in fields:
+                raise ValueError(f'Chybné řešení nízké překážky v {log}')
             expected=f'cells_per_m={longitudinal},{n},{longitudinal}'
             if (args.crest or 'cells_per_m=' in record) and expected not in record.split():
                 raise ValueError(f'Chybí nebo nesouhlasí rozlišení v {log}, očekávám {expected}')
