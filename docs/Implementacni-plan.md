@@ -2,6 +2,8 @@
 
 **[Plán prostorové simulace v65–v76](Plan-3D.md)** navazuje na [audit jádra v64](protokoly/Audit-jadra-v64.md) a rozpracovává zejména E03–E06, E09, E12 a E13.
 
+**[Devět návrhů pro hru a film podle etap](Plan-3D.md#voda-hra-film)** · Od přehrávání záznamu nádrže přes břehy, pěnu, vztlak a měření výkonu až po české předvolby. U každé funkce je uvedena zkouška, podle které ji převezmeme.
+
 **[Navazující implementační plán v58 až v64](Plan-v58-v64.md)** · Výchozí stav v57. Otevřené úkoly, závislosti, přejímací testy a postup pro první spuštění na PC s UE5. Číslování E01–E13 a T01–T22 zůstává v platnosti.
 
 [58 · Dopady](Plan-v58-v64.md#v58) · [59 · Tělesa](Plan-v58-v64.md#v59) · [60 · Windows a výkon](Plan-v58-v64.md#v60) · [61 · Pěna](Plan-v58-v64.md#v61) · [62 · Směsi](Plan-v58-v64.md#v62) · [63 · Teplo](Plan-v58-v64.md#v63) · [64 · Zvuk](Plan-v58-v64.md#v64)

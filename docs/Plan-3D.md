@@ -4,6 +4,8 @@
 
 [Audit a výsledky na cílovém PC](protokoly/Audit-jadra-v64.md) · [Původní etapy E01–E13](Implementacni-plan.md) · [Bilance B1–B5](Plan-v58-v64.md) · [Dnešní Údolí](Udoli-3D.md)
 
+[Dva režimy společného jádra](#dva-rezimy) · [Devět návrhů pro hru a film podle etap](#voda-hra-film) · [České rozhraní](#cestina-pluginu)
+
 **[Průhledná nádrž v69](Nadrz-v69.md)** je první interaktivní ukázka. Otevřeš stavidlo, zastavíš čas a řezem uvidíš rychlost v různých hloubkách, tlak, padající proud a vzduch pod ním. Stejná fyzika se pak použije v Údolí. U hráze bude možné sledovat, jak se proud skutečně odděluje od hrany, dopadá a mění průtok po proudu.
 
 **[v68 · Dynamika výstřiku](protokoly/Vystrik-v68.md)** · Oprava přenosu řídké a tenké vody prošla samostatnou kontrolou trajektorie a místa dopadu. Společně s odporem stěn splnilo impuls P7 šest z deseti hlavních kombinací, devět z dvanácti mezilehlých a tři ze šesti krychlových. **D05 je otevřené.** Zbývá omezit příliš širokou stopu oddělené vody bez chyb v dráze těžiště a bilanci hybnosti. Změřit zvlášť první i druhou část nárazu a [rozložení P5 až P8](protokoly/v68-vystrik/let.md). Odlišit polohu sestupu od skutečného kontaktu, ověřit tvar výstřiku proti obrazovému záznamu, zpřesnit poslední buňku zásobníku a opakovat všechny sítě bez změn tolerancí.
@@ -85,7 +87,7 @@ Odhady v osobotýdnech jsou pro jednoho zkušeného vývojáře. Zahrnují testy
 | [v67 · hotovo](protokoly/Projekce-v67.md) · v66 · 3–5 | CPU double, projekce, pevné stěny, zdroje, gravitační sloupec, měření reziduí, uzavřené komponenty. | D02–D03 včetně klidné vody, buzení, nulové pravé strany a úmyslného vyčerpání iterací. |
 | v68 · v67 · 4–7 | VOF, geometrický tok, pohyb volné hladiny, otevření stavidla, proud nad vzduchem, viskozita. Porovnání s PBF, volba algoritmu. | [První měření](protokoly/Povrch-v68.md), [přenos tvaru](protokoly/Opravy-v68.md), [kontakt](protokoly/Kontakt-v68.md), [stlačení vzduchu v mezeře](protokoly/Mezera-v68.md), [špičky a čas nárazu](protokoly/Naraz-v68.md), [rozlišení hrany](protokoly/Hrana-v68.md), [kapky a odtržení](protokoly/Rozstrik-v68.md), [průřezy a dopad](protokoly/Prurezy-v68.md). D04 a D06 prošly. U D05 zbývá načasování, původní test P7 a společná přesná metoda napříč sítěmi. |
 | v69 · v68 · 2–4 | První interaktivní nádrž v UE, komponenty a XYZ dotazy, diagnostický průhledný povrch a řez. První verze společného uložení a obnovy. | D07, D10. Pauza, krok, přehrání stejného děje a viditelný vzduch pod proudem. Lze vypnout vykreslení. |
-| Po v69 před rozšířením Údolí ve v70 | Na stejné nádrži připravit [herní a filmový režim](#dva-rezimy) společného jádra a záznam průběhu pro film. | Porovnat fyzikální výsledky, změřit plynulost hry a přehrát jeden záznam ze dvou kamer bez nového výpočtu. D07 a D10 zůstávají otevřené. |
+| Po v69 před rozšířením Údolí ve v70 | Na stejné nádrži ověřit [herní a filmový režim](#dva-rezimy) společného jádra. Na [první záznam](protokoly/Film-nadrze.md) navázat zkouškou střihu a měřením odezvy. | Porovnat fyzikální výsledky, změřit plynulost hry a přehrát jeden záznam ze dvou kamer bez nového výpočtu. D07 a D10 zůstávají otevřené. |
 | v70 · v68–69 · 4–7 | Obecné hranice `Flow`, výměna, pevný výřez Údolí, fyzická brána, přechod do sucha a zpět. Uzavřít A4. | D08 a část D09 s pevným výřezem proti 2D a kratšímu 3D kanálu. Otevření na 20 s, uzavření, vzdutí a protržení v samostatných bězích. Zveřejnit odchylku doby příchodu k brodu. |
 | v71 · v69–70 · 4–8 | Profilování CPU, opakované využití polí, paralelní bloky. GPU prototyp dle výsledků E06. Zvolit profil pro RTX 5080. | D11 a D12. Při nesplnění zveřejnit největší vyhovující oblast a ponechat CPU jako výchozí. |
 | v72 · v70–71 · 3–6 | Pohyblivá geometrie, tenké stěny, výtlak, tlakové a smykové síly, moment a Chaos. Nejprve předepsaný pohyb, poté zpětná vazba. | D13 a T20. Plovoucí kvádr, padající koule, vlečení, nádoba a reakce bez dvojité síly. |
@@ -115,6 +117,81 @@ Pro Údolí navrhnout jedno souvislé, členité koryto použitelné pro různé
 Viditelný tvar dna a překážek musí odpovídat geometrii, podle které voda proudí. Balvan si zachová tvar. Měkké dno se mu přizpůsobí, na pevné skále mohou pod balvanem zůstat průtočné mezery. V řezu ověřit skutečné místo kontaktu i průtok mezerami.
 
 Ve výhledu pro [E11](Implementacni-plan.md#e11) rozlišit materiály dna a sledovat erozi, přenos a ukládání sedimentu s vlastní bilancí zeminy. Zejména pro videa později zahrnout podemílání břehů, vznik převisů a sesuvy. Vývoj dna ani dokončení celé řeky nejsou podmínkou zahájení v70.
+
+<a id="voda-hra-film"></a>
+### Devět návrhů pro hru a film podle etap
+
+**Plánované rozšíření.** Nejbližší fyzikální úkol zůstává D05 s čidlem P7. Před větším rozšířením Údolí ověříme na nádrži střih a výkon obou režimů. Další funkce přibudou postupně podle verzí níže. Původní odhad pracnosti zatím nezahrnuje nové úkoly. Uvedené zkoušky doplňují stávající testy D01–D16 a zachovávají jejich meze.
+
+#### 1. Časová osa a opakovatelný film · po v69, v72–v75 · vysoká priorita
+
+[Film nádrže](Nadrz-v69.md#film-bez-přepočtu-fyziky) už umí číst uložené stavy po 10 ms oběma směry. Nejdřív ověřit střih na tomto záznamu. Potom napojit čas záznamu v sekundách na Sequencer (časovou osu Unrealu) a Movie Render Queue (frontu pro vykreslování). Umožnit pauzu, zpomalení, přehrávání pozpátku a render po částech. Pro vzorky mezi uloženými časy stanovit pravidla interpolace obrazu. Zachovat přesné okamžiky dopadů a otevření stavidla.
+
+S každou novou funkcí přidat do záznamu potřebnou historii. Ukládat polohu a natočení těles, pěnu, jednotlivé bubliny, kapky, tříšť, smáčení a zvukové události. S E11 doplnit sedimenty i změny dna. Použít časově označené bloky s verzí a indexem pro rychlý skok. Před zápisem odhadnout místo na disku, měřit MB na sekundu filmu a zachovat čtení filmů v1 a v2.
+
+**Ověření D10 a D14.** Vykreslit tutéž sekundu vcelku a po dvou částech s překryvem v čase 0,50 s. Na stejný okamžik skočit i odzadu a přepnout kameru. S vypnutým řešičem musí souhlasit stav vody, poloha těles i stopa pěny v prostoru. Při posouvání časové osy nespouštět zvuk. Při souvislém průchodu vpřed přehrát každou událost právě jednou. Opakovat při 24 a 60 snímcích za sekundu.
+
+#### 2. Rozpoznání břehů a překážek · v70, v73 a E11 · vysoká priorita
+
+Z geometrie používané fyzikou připravit mapu břehů, materiálů dna, balvanů a průtočných mezer. Statické části předpočítat. Při pohybu překážky nebo změně dna obnovit dotčenou oblast. Aktuální kontakt s vodou určit podle simulace. Z průtoku, sklonu, pádu a dopadu vyznačit místa peřejí, vodopádů a tvorby pěny. Podle materiálu a doby kontaktu řídit smáčení a vysychání.
+
+**Ověření D06, D08 a D14.** Pod stejným balvanem porovnat měkké dno a pevnou skálu při dvou výškách hladiny. V řezu zkontrolovat mezeru, průtok, mokrou stopu po opadnutí vody a suchý převis. Po přesunu balvanu porovnat místní aktualizaci s novým výpočtem celé mapy.
+
+#### 3. Vestavěné měření výkonu · po v69, v71 a v76 · vysoká priorita
+
+Začít opakovatelným průchodem nádrží a pevnou trasou v Údolí. Do ukázky přidat české tlačítko **Změřit výkon**. Podle části 7 porovnat prázdnou scénu, rovnou hladinu, samotnou fyziku, vykreslení uloženého filmu a plnou scénu. Zobrazit zvlášť čas procesoru a grafiky, paměť, zpoždění simulace a cenu jednotlivých efektů. Ve filmu uvést také čas výpočtu jedné sekundy děje a rychlost čtení záznamu.
+
+**Ověření D12.** Uložit nastavení, trasu a výsledky tří měření do CSV. Na RTX 5080 porovnat výsledky panelu se záznamem v Unreal Insights (nástroji pro analýzu výkonu). Doporučit jen profil splňující rozpočet v části 7 bez narůstajícího zpoždění. Pokud žádný nevyhoví, ukázat příčinu.
+
+#### 4. Tři úrovně plovoucích předmětů · v72 · vysoká priorita
+
+| Použití | Jak se předmět pohybuje | Vliv na vodu |
+|---|---|---|
+| Vzdálené listí | Materiál posouvá obraz podle hladiny. | Pouze vzhled. |
+| Větvičky a drobné trosky | Grafická karta hromadně sleduje výšku hladiny a místní proud. | Jednosměrný odběr dat, bez výtlaku. |
+| Klády, lodě, vozidla a postavy | Fyzika těles v Unrealu (Chaos) přijímá síly a momenty. | Obousměrná vazba, výtlak, odpor a brázda. |
+
+**Ověření D13 a T20.** Navázat na [zkoušky těles v59](protokoly/Telesa-v59.md). Porovnat klid, proud a obrácení tahu lodi. První dvě úrovně nesmějí změnit bilanci. U třetí měřit výtlak, opačný impuls ve vodě a brázdu i bez pěny. Změna kamery nesmí odebrat tělesu fyzikální účinek.
+
+#### 5. Proměnlivý detail hladiny · v73 · vysoká priorita
+
+Oddělit rozlišení fyziky, hustotu trojúhelníků povrchu a množství drobných efektů. Na rozsáhlé hladině vyzkoušet soustředné pásy postupně řidší sítě (Clipmap). Střed detailu může sledovat kameru, vybraný objekt nebo bod zaostření filmové kamery. V místech převisů a oddělených proudů zachovat prostorový povrch i vzduchové mezery.
+
+**Ověření D12 a D14.** Při stejném přehrávání přeostřit z blízkého břehu na vzdálený vodopád. Měřit počet trojúhelníků a čas vykreslení. Zkontrolovat švy, skoky detailu a oddělení proudu od tůně. Při živém běhu porovnat kontrolní součty fyziky s pevnou kamerou ve stejných časech.
+
+#### 6. Pěna nesená proudem · v73 · vysoká priorita
+
+Přenést zkušenosti z [přepadu v61](protokoly/Prepad-v61.md) do prostorové vody. Pěnu vytvářet podle energie dopadu, smyku a provzdušnění. Přenášet ji povrchovou rychlostí, umožnit hromadění ve vírech a postupný rozpad. Zvlášť řídit vzhled pěny u břehu a na volné hladině.
+
+**Ověření D14.** Porovnat stejný balvan v klidné tůni a v peřeji. V klidu samotná blízkost kamene nesmí tvořit pěnu. V proudu sledovat vznik, obtékání, zachycení ve víru a zánik po zastavení přítoku. Vypnutí efektu musí zachovat tlak, průtok a objem vody.
+
+#### 7. Kamera na rozhraní vody a vzduchu · v73 · střední priorita
+
+Umožnit záběr zčásti pod hladinou. Hranici v obraze odvodit z vykresleného povrchu a vodních intervalů podél paprsku. Plynule měnit lom, útlum světla, zákal a zvuk podle ponoření. Zohlednit vlny u břehu i vzduch pod padajícím proudem.
+
+**Ověření D06 a D14.** Projet kamerou oběma směry přes klidnou hladinu, vlnu a proud nad tůní. Zkontrolovat soulad hranice s řezem, zachování vzduchové mezery a plynulost obrazu i zvuku při zastavení kamery na hladině.
+
+#### 8. Sdílení výpočtů vodních ploch · v74 · střední priorita
+
+Pro slučitelné plochy sdílet předpočítané vzory jemného vlnění, podklady materiálů a společné vykreslovací výpočty. Zachovat místní vzhled, pěnu a vlastní čas každé nezávislé plochy. Fyzickou vodu a hybnost předávat pouze přes skutečně propojené hranice podle části 4.
+
+**Ověření D09, D12 a D15.** Porovnat dvě oddělená jezera a propojené říční úseky se sdílením i bez něj. Změřit úsporu paměti a času grafiky. Vzdutí v jednom jezeře nesmí změnit druhé. Na soutoku musí souhlasit průtok i bilance a každá událost mít jediného vlastníka.
+
+#### 9. České předvolby prostředí · v75–v76 · střední priorita
+
+V jednom panelu nabídnout volbu prostředí, hry nebo filmu a kvality. U každé předvolby oddělit fyzikální vstupy (například průtok v m³/s a počáteční hloubku v m) od vzhledu (zákal, barva, pěna). Přidat českou nápovědu, náhled, úpravu jednotlivých hodnot, uložení vlastní kopie a návrat k výchozím hodnotám.
+
+| Skupina | Navržené předvolby |
+|---|---|
+| Stojatá voda | Klidné horské jezero, Přehradní nádrž |
+| Toky | Lesní potok, Horská bystřina, Nížinná řeka |
+| Rychlé proudění | Divoké peřeje, Vodopád |
+| Rozliv | Rozvodněná řeka, Zaplavená krajina |
+| Otevřená hladina | Moře a oceán |
+
+**Ověření D16 a [češtiny pluginu](#cestina-pluginu).** V čistém projektu s anglickým editorem načíst, upravit, uložit a znovu otevřít každou podporovanou předvolbu. Ověřit shodu parametrů a zachování původní předvolby. Nabízet jen ověřené kombinace. U moře a oceánu oddělit ukázku vzhledu od budoucí fyziky oceánského vlnění.
+
+**Srovnávací podklady.** [Dokumentace EasyWaterscape](https://easywaterscape.williamfaucher.com/) a [přehled změn](https://easywaterscape.williamfaucher.com/Knowledgebase/Change%20Log.html) slouží jako inspirace. Při v71 a v73 lze v [bezplatné ukázce pro Windows](https://easywaterscape.williamfaucher.com/demo.html) na stejném PC zaznamenat vzhled hladiny, ovládání a rozdíl proti rovné ploše. Uvést verzi, rozlišení a nastavení obou scén. Rozdílné scény dovolují jen orientační srovnání. Přesnost proudění a tlaků dál posuzovat podle fyzikálních testů v části 6.
 
 ### První pracovní blok v65
 
