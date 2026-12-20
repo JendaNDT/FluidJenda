@@ -57,6 +57,10 @@ StepResult MacGrid::Estimate(const VolumeConfig& c,VolumeBudget& out)
         !(c.depthM>=0 && fillLayers(c)<=c.nz) ||
         !(c.minDt>0 && c.maxDt>=c.minDt && std::isfinite(c.maxDt)) ||
         !(c.cfl>0 && c.cfl<=.4) || c.maxIterations<0 ||
+        !(c.boundaryDrag>=0 && c.boundaryDrag<=1.) ||
+        !(c.obstacleDrag>=0 && c.obstacleDrag<=1.) ||
+        !(c.experimentalYScale>=1. && c.experimentalYScale<=2.) ||
+        (c.experimentalYScale!=1. && !c.experimentalImpact) ||
         !(c.airBulkPa>=0 && std::isfinite(c.airBulkPa)) ||
         !(c.pressureTolerance>0 && c.pressureTolerance<=1.e-7) ||
         !(c.divergenceTolerance>0 && c.divergenceTolerance<=1.e-5))
@@ -125,7 +129,7 @@ StepResult MacGrid::Build(const VolumeRegion& region)
         value.alpha=layers>=k+1 ? 1. : std::max(0.,layers-k);
         if (region.seed) value=region.seed->Cell(i,j,k,value);
         if (!fraction(value.alpha) || !fraction(value.beta) || !std::isfinite(value.pressurePa) ||
-            !std::isfinite(value.gasPa) || (value.gasPa && (!value.beta || value.alpha>=.1)) ||
+            !std::isfinite(value.gasPa) || (value.gasPa && (!value.beta || value.alpha==1)) ||
             (!value.beta && value.alpha))
             return {StepStatus::Invalid,"cell fractions or pressure",c.id,n};
         cells[n]=value;

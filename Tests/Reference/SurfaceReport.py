@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from statistics import mean
 
-from SurfaceChecks import IMPACT, experiment, integral, rms, series, wall_interval
+from SurfaceChecks import IMPACT, experiment, grid_density, integral, pulse_stats, rms, series, wall_interval
 
 
 def comparison(archive, paths):
@@ -23,11 +23,26 @@ def comparison(archive, paths):
     data=[observed]
     metrics=[]
     labels = []
+    vented={}
+    half_ref=pulse_stats(raw,4,*IMPACT['P7'],True)[1]
+    lo,hi=IMPACT['P7']
+    edges=range(round(100*lo)+1,round(100*hi)+1)
+    measured=[integral(raw,4,(i-1)/100,i/100) for i in edges]
+    threshold=.1*max(measured)
+
+    def timing(bins):
+        onset=next((i/100 for i,v in zip(edges,bins,strict=True) if v>=threshold),None)
+        return [onset,sum(bins[:120-round(100*IMPACT['P7'][0])])]
+
+    reference=timing(measured)
     for path in paths:
-        _, n, hz = path.stem.split('-')
-        labels.append(f'{100/int(n):.3g} cm · {hz} Hz'.replace('.', ','))
+        mode, n, hz = path.stem.split('-')
+        x,y,z=grid_density(path)
+        grid=f'{100/y:.3g}' if x==y else f'X/Z {100/x:g} · Y {100/y:.3g}'
+        label=f'{grid} cm · krok do {1000/int(hz):g} ms'.replace('.', ',')
+        labels.append(label+(' · odvětráno' if mode=='vent' else ''))
         sim = series(path, 2)
-        if len(sim)!=201 or len(sim[0]) not in (18,24) or any(len(r)!=len(sim[0]) for r in sim):
+        if len(sim)!=201 or len(sim[0]) not in (18,24,27,28) or any(len(r)!=len(sim[0]) for r in sim):
             raise ValueError(f'Expected 100 Hz wall diagnostics in {path}')
         data.append([[round(r[k],6) for r in sim] for k in (1,2)] +
                     [[round(100*r[k],3) for r in sim] for k in (8,9)] +
@@ -39,11 +54,32 @@ def comparison(archive, paths):
             data[-1].append([0 if i/100<=lo else round(wall_interval(sim,k,lo,min(i/100,hi))[0],4)
                              for i in range(201)])
             result=[target,predicted,100*abs(predicted/target-1)]
-            if len(sim[0])==24:
+            if len(sim[0])>=24:
                 gas,film=(sum(r[k+j] for r in sim if lo<r[0]<=hi) for j in (15,17))
-                result.extend([predicted-film-gas,film,gas])
+                if k==4 and len(sim[0])==28:
+                    drop=sum(r[27] for r in sim if lo<r[0]<=hi)
+                    result.extend([predicted-film-gas-drop,film,gas,drop])
+                else:
+                    result.extend([predicted-film-gas,film,gas])
             stats.append(result)
+        half=pulse_stats(sim,4,*IMPACT['P7'])[1]
+        stats.append([half_ref,half])
+        bins=[wall_interval(sim,4,(i-1)/100,i/100)[0] for i in edges]
+        wet=next((r[0] for r in sim if r[15]>=.5),None)
+        stats.append([reference,timing(bins),100*threshold,wet])
+        if len(sim[0])>=27:
+            # Počet buněk s méně než 10 % vody pod proudem, ekvivalentní
+            # výška vody v nich, zaplnění u stěny a smáčení plochy.
+            stats.append([[int(r[24]), round(1000*r[25],5), round(100*r[26],3),
+                           round(100*r[15],3)] for r in sim])
+        if mode=='vent':
+            if any(len(r) not in (24,27,28) or any(r[j] for j in (18,19,22,23)) for r in sim):
+                raise ValueError(f'Odvětraná kontrola musí mít nulový přetlak vzduchu v {path}')
+            vented[n,hz]=stats[3][1]
         metrics.append(stats)
+    for path,stats in zip(paths,metrics):
+        mode,n,hz=path.stem.split('-')
+        stats.insert(5,vented.get((n,hz)) if mode=='marin' else None)
     data.append(metrics)
     return PAGE.replace('@DATA@', json.dumps(data, separators=(',', ':'))).replace(
         '@OPTIONS@', ''.join(f'<option value="{i}">{name}</option>' for i,name in enumerate(labels, 1)))
@@ -83,7 +119,8 @@ footer{font-size:13px;color:#425b6a;margin-top:12px}a{color:#006d77}
 <output id="clock" for="time"></output></section>
 <main></main>
 <footer><p>Šedé pásy vyznačují intervaly nárazu pro výpočet impulsu. Přerušovaný rámeček ukazuje původní okno P7 před dopadem.</p>
-<p>Čas udává konec 10ms intervalu. Impuls se sčítá pouze v šedém pásu. Limit 15 % platí pro výsledný impuls. Výšky se hodnotí po celé dvě sekundy bez časového posunu.
+<p>Čas udává konec 10ms intervalu. Impuls se sčítá pouze v šedém pásu. Limit 15 % platí pro výsledný impuls. Začátek zatížení P7 je první průměr za 10 ms dosahující desetiny naměřeného maxima těchto průměrů. Čas a dílčí impuls jsou samostatná diagnostika. Výšky se hodnotí po celé dvě sekundy bez časového posunu.
+Varianta „odvětráno“ vypíná přetlak vzduchu a zachovává odečet filmu. Její porovnání s běžným výpočtem zahrnuje i změnu pohybu vody.
 Zdroj měření <a href="https://www.spheric-sph.org/tests/test-02">SPHERIC 2</a>.</p></footer>
 <script>
 const data=@DATA@, pick=document.querySelector('select'), slider=document.querySelector('input');
@@ -122,7 +159,17 @@ function plot(){
  const detail=k<2?'RMS '+fmt(m,2)+' mm · mez 30 mm':
    'Impuls <b>'+fmt(m[0])+'</b> · <em>'+fmt(m[1])+'</em> Pa·s · chyba '+fmt(m[2],2)+' %';
  el.insertAdjacentHTML('beforeend','<div class="result">'+detail+' · <span class="status'+(fail?' fail':'')+'">'+(fail?'Mimo mez':'V mezích')+'</span></div>');
- if(k>1 && m.length===6) el.insertAdjacentHTML('beforeend','<div class="result">Přímý kontakt '+fmt(m[3])+' · film '+fmt(m[4])+' · kapsa '+fmt(m[5])+' Pa·s</div>');
+ if(k>1 && m.length>=6) el.insertAdjacentHTML('beforeend','<div class="result">Přímý kontakt '+fmt(m[3])+' · film '+fmt(m[4])+' · vzduch '+fmt(m[5])+(m.length===7?' · kapky '+m[6].toLocaleString('cs-CZ',{maximumSignificantDigits:4}):'')+' Pa·s</div>');
+ if(k===3) {
+   if(stats[7]) el.insertAdjacentHTML('beforeend','<div class="result"><b>Řez nad P7</b> · <span class="gap"></span><br>Mezera zahrnuje vrstvy s méně než 10 % vody. Stopa vody udává jejich vodní sloupec po sečtení.</div>');
+   const [ref,calc,limit,wet]=stats[6];
+   const onset=t=>t===null?'nedosaženo':fmt(t,2)+' s';
+   el.insertAdjacentHTML('beforeend','<div class="result">Začátek zatížení při '+fmt(limit,2)+' Pa · <b>'+onset(ref[0])+'</b> · <em>'+onset(calc[0])+'</em><br>Impuls do 1,20 s · <b>'+fmt(ref[1],2)+'</b> · <em>'+fmt(calc[1],2)+'</em> Pa·s</div>');
+   el.insertAdjacentHTML('beforeend','<div class="result">Polovina sondy smáčená vodou ve výpočtu · <em>'+onset(wet)+'</em></div>');
+   const times=stats[4].map(t=>t===null?'nedosaženo':fmt(t,2)+' s');
+   el.insertAdjacentHTML('beforeend','<div class="result">Polovina impulsu · měření <b>'+times[0]+'</b> · simulace <em>'+times[1]+'</em></div>');
+   if(stats[5]!==null) el.insertAdjacentHTML('beforeend','<div class="result">Odvětráno '+fmt(stats[5],3)+' Pa·s · změna po zapnutí vzduchu '+fmt(m[1]-stats[5],3)+' Pa·s</div>');
+ }
  el.querySelector('svg').onpointermove=e=>{
  const b=e.currentTarget.getBoundingClientRect();
  slider.value=Math.round(((e.clientX-b.left)*530/b.width-48)/2.3); read();
@@ -136,6 +183,12 @@ function read(){
  const i=+slider.value;
  document.querySelector('output').textContent=fmt(i/100,2)+' s';
  document.querySelectorAll('article').forEach((el,k)=>{
+ const cut=metrics[+pick.value-1][7];
+ if(k===3 && cut) {
+   const [gap,trace,base,wet]=cut[i];
+   el.querySelector('.gap').textContent=(gap<0?'bez vrstvy s 10 % vody':'počet vrstev mezery '+gap)+
+     ' · stopa vody '+fmt(trace,3)+' mm · zaplnění u stěny '+fmt(base,1)+' % · smáčení sondy '+fmt(wet,1)+' %';
+ }
  const [unit,scale]=units(k),prec=k<2 || scale===1?1:2;
  el.querySelector('strong').innerHTML='<b>'+fmt(data[0][column(k)][i]*scale,prec)+'</b> · <em>'+fmt(data[+pick.value][column(k)][i]*scale,prec)+'</em> '+unit;
  el.querySelector('.marker').setAttribute('transform','translate('+(48+2.3*i)+' 0)');

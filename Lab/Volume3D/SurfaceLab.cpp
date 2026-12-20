@@ -12,7 +12,7 @@ namespace {
 using namespace FluidJenda;
 
 struct Run {
-    WallReading walls[2]{};
+    WallReading walls[ProjectionStats::MaxProbes]{};
     std::size_t pockets=0;
     double maxGas=0,gasImpulse=0,filmImpulse=0;
     DomainWorld world{std::size_t(2)<<30};
@@ -50,12 +50,13 @@ struct Run {
         maxGas=std::max(maxGas,g.Projection().maxAbsGasPa);
         gasImpulse+=g.Projection().walls[1].gasImpulsePaS;
         filmImpulse+=g.Projection().walls[1].filmImpulsePaS;
-        for (int q=0;q<2;++q) {
+        for (std::size_t q=0;q<inputs.walls.size();++q) {
             const auto& w=g.Projection().walls[q];
             walls[q].impulsePaS+=w.impulsePaS;
             walls[q].unweightedImpulsePaS+=w.unweightedImpulsePaS;
             walls[q].gasImpulsePaS+=w.gasImpulsePaS;
             walls[q].filmImpulsePaS+=w.filmImpulsePaS;
+            walls[q].dropImpulsePaS+=w.dropImpulsePaS;
             walls[q].wetFraction=w.wetFraction;
             walls[q].pressurePa=w.pressurePa;
             walls[q].peakPa=std::max(walls[q].peakPa,w.peakPa);
@@ -68,11 +69,11 @@ struct Run {
         peak=std::max(peak,g.Projection().peakSpeed);
         return info.minAlpha>=0 && info.maxAlpha<=1;
     }
-    void report() const
+    void report(double scale=1.) const
     {
         std::cerr<<std::setprecision(12)<<"steps="<<steps<<" retries="<<retries<<" minDt="<<minDt
-                 <<" maxDt="<<maxDt<<" limited="<<limited<<" roundoff_m3="<<roundoff
-                 <<" worstStep_m3="<<maxError<<" residual="<<maxResidual<<" peak="<<peak
+                 <<" maxDt="<<maxDt<<" limited="<<limited<<" roundoff_m3="<<roundoff*scale
+                 <<" worstStep_m3="<<maxError*scale<<" residual="<<maxResidual<<" peak="<<peak
                  <<" maxPockets="<<pockets<<" maxGasPa="<<maxGas
                  <<" gas7_Pa_s="<<gasImpulse<<" film7_Pa_s="<<filmImpulse<<"\n";
     }
@@ -85,23 +86,27 @@ VolumeConfig box(int n,int nx,int ny,int nz,int hz)
     c.maxDt=1./hz;
     c.maxBytes=512u<<20;
     c.pressureTolerance=5e-8;
+    c.experimentalImpact=true; // Laboratoř v68 včetně syntetických kontrol.
     return c;
 }
 
 struct Channel final : VolumeSeed {
-    bool marin=false;
+    bool marin=false,cut=false;
+    VolumeObstacle obstacle;
     int plane=0;
-    double dx=0;
+    double dx=0,dy=0;
     VolumeCell Cell(int i,int j,int k,VolumeCell cell) const override
     {
-        const double x=(i+.5)*dx,y=(j+.5)*dx,z=(k+.5)*dx;
-        if (marin && x>=.67 && x<.83 && y<.2 && z<.16) return {0,0,0};
+        const double x=(i+.5)*dx,y=(j+.5)*dy,z=(k+.5)*dx;
+        if (cut) cell.beta=1.-obstacle.Solid(i,j,k);
+        else if (marin && x>=.67 && x<.83 && y<.2 && z<.16) return {0,0,0};
         const bool reservoir=marin ? i>=plane : i<plane;
         if (reservoir) cell.alpha=std::clamp((marin ? .55 : .5)/dx-k,0.,1.);
         return cell;
     }
-    VolumeFace Face(MacAxis a,int i,int,int,VolumeFace face) const override
+    VolumeFace Face(MacAxis a,int i,int j,int k,VolumeFace face) const override
     {
+        if (cut) face.areaM2*=1.-obstacle.Solid(i,j,k,int(a));
         if (a==MacAxis::X && i==plane) face.areaM2=0;
         return face;
     }
@@ -129,15 +134,82 @@ double pressure(const MacGrid& grid,double x,double y,double z,int axis)
     return 0;
 }
 
-bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=false)
+// Řez v rovině čidel. Zapisujeme polohu rozlišené vody, ne dráhu
+// jednotlivé částice. Sestup přes rovinu nad hranou ještě není kontakt.
+void section(const MacGrid& grid,const VolumeInputs& in,const Run& run,double t)
+{
+    const auto& c=grid.Config();
+    const auto& p=in.walls[1];
+    const int level=p.k+1;
+    const auto centre=[&](int i) { return (i+.5)*c.dx; };
+    double peak=0,peakX=0,up=0,upX=0,upZ=0,down=0,downX=0;
+    double bottom=0,bottomU=0,bottomW=0;
+    for (int i=0;i<c.nx;++i) {
+        const double x=centre(i);
+        if (x<.5 || x>.95) continue;
+        const auto u=[&](int k) {
+            return .5*(grid.Face(MacAxis::X,i,p.j,k)->speed+grid.Face(MacAxis::X,i+1,p.j,k)->speed);
+        };
+        for (int k=p.k;k<c.nz;++k) {
+            const auto* cell=grid.Cell(i,p.j,k);
+            if (cell->alpha<.1) continue;
+            if (centre(k)>peak) { peak=centre(k); peakX=x; }
+            if (i==p.i && !bottom) {
+                bottom=centre(k);
+                bottomU=u(k);
+                bottomW=.5*(grid.Face(MacAxis::Z,i,p.j,k)->speed+grid.Face(MacAxis::Z,i,p.j,k+1)->speed);
+            }
+        }
+        const auto& face=*grid.Face(MacAxis::Z,i,p.j,level);
+        const double w=face.speed;
+        const int from=w>0 ? level-1 : level;
+        const double flux=w*grid.Cell(i,p.j,from)->alpha*face.areaM2/c.dx;
+        if (flux>0 && x>=.75) {
+            up+=flux;
+            upX+=flux*u(from);
+            upZ+=flux*w;
+        }
+        if (flux<0 && x<=.83) {
+            down-=flux;
+            downX-=flux*x;
+        }
+    }
+    std::cerr<<"rez,"<<t<<','<<peakX<<','<<peak<<','<<up<<','<<(up ? upX/up : 0.)
+             <<','<<(up ? upZ/up : 0.)<<','<<bottom<<','<<bottomU<<','<<bottomW
+             <<','<<down<<','<<(down ? downX/down : 0.);
+    for (int idx:{2,3,1,4}) std::cerr<<','<<run.walls[idx].impulsePaS<<','<<run.walls[idx].wetFraction;
+    std::cerr<<'\n';
+}
+
+bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=false,bool refine=false,bool spray=false,bool cut=false,bool deposit=false,bool track=false,bool plume=false,bool flight=false)
 {
     if (n%2) return false;
+    // Alespoň pět buněk přes průřez překážky v rovině proudu.
+    // Příčný krok i počet buněk napříč polovinou nádrže zůstávají.
+    const int across=n;
+    if (refine) n=std::max(n,int(std::ceil(5./.16)));
     Channel seed;
-    seed.dx=1./n; seed.marin=marin;
+    seed.dx=1./n; seed.dy=1./across; seed.marin=marin;
+    seed.cut=cut;
+    seed.obstacle={{.67*n,0,0},{.83*n,.2*across,.16*n}};
     seed.plane=marin ? 2*n : n;
     // The empty headspace above z=1 prevents a rigid lid at the open rim.
-    auto c=box(n,marin ? int(std::round(3.22*n)) : 4*n,marin || full ? n/2 : 1,
+    auto c=box(n,marin ? int(std::round(3.22*n)) : 4*n,marin || full ? across/2 : 1,
                marin ? n+n/4 : n,hz);
+    c.experimentalSpray=spray;
+    c.experimentalCuts=cut;
+    c.experimentalDeposition=deposit;
+    c.experimentalYScale=double(n)/across;
+    if (flight) {
+        c.experimentalFlight=true;
+        std::cerr<<"flight=1 ";
+    }
+    if (plume) {
+        c.boundaryDrag=0.003;
+        c.obstacleDrag=0.1;
+        c.symmetryLowY=true;
+        std::cerr<<"plume=1 boundaryDrag="<<c.boundaryDrag<<" obstacleDrag="<<c.obstacleDrag<<" ";
+    }
     if (vent) c.airBulkPa=0;
     Run run;
     if (!run.world.Prepare({{c,&seed}})) return false;
@@ -151,15 +223,43 @@ bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=fa
         if (front==c.nx) return false;
         while (top<c.nz && !g.Cell(front,0,top)->beta) ++top;
         while (front<c.nx && !g.Cell(front,0,0)->beta) ++front;
-        const int j=int(.026*n), z=int(.025*n), x=int(.733*n);
-        in.walls={{1,MacAxis::X,front,j,z,.026*n-j-.5,.025*n-z-.5},
-                  {1,MacAxis::Z,x,j,top,.733*n-x-.5,.026*n-j-.5}};
+        double solid=0;
+        if (cut) {
+            for (int k=0;k<c.nz;++k) for (int j=0;j<c.ny;++j) for (int i=0;i<c.nx;++i)
+                solid+=1.-g.Cell(i,j,k)->beta;
+            solid*=2*seed.dx*seed.dx*seed.dy;
+            if (std::abs(solid-.16*.16*.4)>1.e-12) return false;
+            std::cerr<<std::setprecision(12)<<"cut=1 solid_m3="<<solid<<" ";
+        }
+        if (deposit) std::cerr<<"deposit=1 ";
+        std::cerr<<std::setprecision(12)<<"grid="<<c.nx<<"x"<<c.ny<<"x"<<c.nz
+                 <<" cells_per_m="<<n<<","<<across<<","<<n<<" crest_m="<<(cut ? .16 : top*c.dx)
+                 <<" front_m="<<(cut ? .83 : front*c.dx)<<" layers="<<top<<(spray ? " spray=1" : "")<<"\n";
+        const int j=int(.026*across), z=int(.025*n), x=int(.733*n);
+        in.walls={{1,MacAxis::X,front,j,z,.026*across-j-.5,.025*n-z-.5},
+                  {1,MacAxis::Z,x,j,top,.733*n-x-.5,.026*across-j-.5}};
+        if (track) {
+            // P5 a P8 mohou zasáhnout roh. V krajní buňce chybí uzavřená
+            // dolní stěna, proto uvádíme i souřadnice dostupných sond.
+            const int first=int(std::ceil(.67*n)),last=int(std::floor(.83*n))-1;
+            if (last<first) return false;
+            std::cerr<<"section_z="<<(top+1)*c.dx<<" section_y="<<(j+.5)/across<<" probes_x=";
+            for (double pos:{.806,.769,.696}) {
+                const int i=std::clamp(int(pos*n),first,last);
+                const double offset=i==int(pos*n) ? pos*n-i-.5 : 0.;
+                in.walls.push_back({1,MacAxis::Z,i,j,top,offset,.026*across-j-.5});
+                std::cerr<<(i+.5+offset)*c.dx<<',';
+            }
+            std::cerr<<"\n";
+        }
     }
-    const double factor=marin ? 2. : full ? 1. : .5*n;
+    const double factor=marin ? 2.*c.experimentalYScale : full ? 1. : .5*n;
     const double initial=run.world.AcquireSnapshot()->Find(1)->VolumeM3();
     std::vector<double> times;
     std::cout<<"time_s,h1_m,h2_m,p1_Pa,p7_Pa,volume_m3,peak_m_s,residual";
     if (marin) std::cout<<",i1_Pa_s,i7_Pa_s,peak1_Pa,peak7_Pa,cell1_Pa,cell7_Pa,wet1,wet7,raw1_Pa_s,raw7_Pa_s,gas1_Pa_s,gas7_Pa_s,film1_Pa_s,film7_Pa_s,maxPockets,maxGas_Pa";
+    if (spray) std::cout<<",gap7_cells,trace7_m,base7_alpha";
+    if (deposit) std::cout<<",drop7_Pa_s";
     std::cout<<'\n';
     for (int tick=0;tick<=samples;++tick) {
         const double t=double(tick)/rate;
@@ -175,18 +275,32 @@ bool channel(int n,int hz,int samples,bool marin,bool full,int rate,bool vent=fa
                  <<','<<grid.Projection().peakSpeed<<','<<grid.Projection().residual;
         if (marin) std::cout<<','<<run.walls[0].impulsePaS<<','<<run.walls[1].impulsePaS
                             <<','<<run.walls[0].peakPa<<','<<run.walls[1].peakPa
-                            <<','<<pressure(grid,.831,-.026,.025,0)<<','<<pressure(grid,.733,.026,.165,2)
+                            <<','<<pressure(grid,.831,-.026/c.experimentalYScale,.025,0)<<','<<pressure(grid,.733,.026/c.experimentalYScale,.165,2)
                             <<','<<run.walls[0].wetFraction<<','<<run.walls[1].wetFraction
                            <<','<<run.walls[0].unweightedImpulsePaS<<','<<run.walls[1].unweightedImpulsePaS
                            <<','<<run.walls[0].gasImpulsePaS<<','<<run.walls[1].gasImpulsePaS
                            <<','<<run.walls[0].filmImpulsePaS<<','<<run.walls[1].filmImpulsePaS
                            <<','<<run.pockets<<','<<run.maxGas;
+        if (spray) {
+            // Řez ve sloupci středu čidla. -1 značí chybějící hladinu.
+            const auto& p=in.walls[1];
+            int gap=-1;
+            double trace=0;
+            for (int k=p.k;k<c.nz;++k) {
+                const double fill=grid.Cell(p.i,p.j,k)->alpha;
+                if (fill>=.1) { gap=k-p.k; break; }
+                trace+=fill*c.dx*grid.Cell(p.i,p.j,k)->beta;
+            }
+            std::cout<<','<<gap<<','<<trace<<','<<grid.Cell(p.i,p.j,p.k)->alpha;
+        }
+        if (deposit) std::cout<<','<<run.walls[1].dropImpulsePaS;
+        if (track) section(grid,in,run,t);
         std::cout<<std::endl;
         if (std::abs(grid.VolumeM3()-initial)>1.e-6*initial) return false;
     }
     std::sort(times.begin(),times.end());
     std::cerr<<"p95_ms="<<times[(times.size()*95-1)/100]<<"\n";
-    run.report();
+    run.report(c.experimentalYScale);
     return true;
 }
 
@@ -387,7 +501,7 @@ bool particles(int n,int hz,int samples)
 }
 
 
-bool jet(int n,int hz,int samples)
+bool jet(int n,int hz,int samples,bool spray)
 {
     if (n%20) return false;
     struct Shelf final : VolumeSeed {
@@ -406,6 +520,7 @@ bool jet(int n,int hz,int samples)
     } seed;
     seed.m=n/20;
     auto c=box(n,3*n/2,n/5,n,hz);
+    c.experimentalSpray=spray;
     Run run;
     if (!run.world.Prepare({{c,&seed}})) return false;
     const auto initial=run.world.AcquireSnapshot();
@@ -446,20 +561,37 @@ bool number(std::string_view s,int& x)
 int main(int argc,char** argv)
 {
     int n,hz,samples;
-    if (argc!=5 || !number(argv[2],n) || !number(argv[3],hz) || !number(argv[4],samples) ||
+    bool refine=false,spray=false,cut=false,deposit=false,track=false,plume=false,flight=false;
+    for (int i=5;i<argc;++i) {
+        const std::string_view arg=argv[i];
+        if (arg=="--flight" && !flight) flight=true;
+        else if (arg=="--plume" && !plume) plume=true;
+        else if (arg=="--track" && !track) track=true;
+        else if (arg=="--crest" && !refine) refine=true;
+        else if (arg=="--spray" && !spray) spray=true;
+        else if (arg=="--cut" && !cut) cut=true;
+        else if (arg=="--deposit" && !deposit) deposit=true;
+        else return 2;
+    }
+    if (argc<5 || !number(argv[2],n) || !number(argv[3],hz) || !number(argv[4],samples) ||
         n<10 || n>100 || hz<10 || hz>10000 || samples<1 || samples>500) return 2;
     std::cout<<std::setprecision(14);
     std::string_view mode=argv[1];
     const auto start=std::chrono::steady_clock::now();
+    const bool obstacle=mode=="marin" || mode=="vent" || mode=="sensor";
+    if ((plume || flight) && (!deposit || !cut)) return 2;
+    if (track && !cut) return 2;
+    if ((cut || deposit) && (!obstacle || !spray)) return 2;
+    if ((refine || spray) && !(obstacle && n>=16) && !(mode=="jet" && !refine)) return 2;
     bool ok=false;
     if (mode=="channel" || mode=="full" || mode=="marin")
-        ok=channel(n,hz,samples,mode=="marin",mode=="full",100);
-    else if (mode=="sensor") ok=channel(n,hz,samples*10,true,false,1000);
-    else if (mode=="vent") ok=channel(n,hz,samples,true,false,100,true);
+        ok=channel(n,hz,samples,mode=="marin",mode=="full",100,false,refine,spray,cut,deposit,track,plume,flight);
+    else if (mode=="sensor") ok=channel(n,hz,samples*10,true,false,1000,false,refine,spray,cut,deposit,track,plume,flight);
+    else if (mode=="vent") ok=channel(n,hz,samples,true,false,100,true,refine,spray,cut,deposit,track,plume,flight);
     else if (mode=="rotate" || mode=="translate") ok=shape(n,hz,mode=="rotate",samples);
     else if (mode=="fall") ok=falling(n,hz,samples);
     else if (mode=="pbf") ok=particles(n,hz,samples);
-    else if (mode=="jet") ok=jet(n,hz,samples);
+    else if (mode=="jet") ok=jet(n,hz,samples,spray);
     else return 2;
     std::cerr<<"elapsed_s="<<std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<<"\n";
     return ok ? 0 : 1;

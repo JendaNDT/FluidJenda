@@ -8,7 +8,7 @@ class VolumeTransport {
         std::size_t prev[3], next[3];
         VolumeFace* face[3]; // negative face of this cell
         double flux[3];      // signed volume in cell units
-        double fill, speed;
+        double fill, speed, deposit;
     };
     friend class MacGrid;
     MacGrid& grid;
@@ -24,10 +24,13 @@ class VolumeTransport {
     StepResult sweep(double dt,int axis,const VolumeMotion& motion);
     void momentum();
     void diffuse(double dt);
+    void wallDrag(double dt);
 public:
     VolumeTransport(MacGrid& target,bool wrap);
     StepResult Prepare(const std::vector<VolumeGate>& gates);
     StepResult Step(double dt);
+    double Deposit(std::size_t i) const { return slots[i].deposit; }
+    std::size_t WallGapSeal(std::size_t i) const;
     double WetFace(std::size_t i,int axis,bool positive,double u,double v,double& column) const;
     StepResult Prescribed(double start,const std::vector<double>& ends,const VolumeMotion& motion);
 };

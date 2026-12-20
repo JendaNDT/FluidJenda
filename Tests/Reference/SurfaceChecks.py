@@ -15,6 +15,29 @@ WINDOWS = {'P1': (.30, .65), 'P7': (.40, .90)}
 IMPACT = {'P1': WINDOWS['P1'], 'P7': (.90, 1.40)}
 
 
+def grid_density(path):
+    """Skutečné dělení X, Y, Z z protokolu. Starší běhy používaly krychle."""
+    n=int(path.stem.split('-')[1])
+    log=path.with_suffix('.log')
+    runs=path.parent/'runs.txt'
+    if log.exists():
+        record=log.read_text(encoding='utf-8-sig')
+    elif runs.exists():
+        block=runs.read_text(encoding='utf-8-sig').partition(path.name+'   SurfaceLab ')[2]
+        record=block.split('\n\n',1)[0]
+    else:
+        record=''
+    for token in record.split():
+        if token.startswith('cells_per_m='):
+            dims=tuple(map(int,token.split('=')[1].split(',')))
+            if len(dims)!=3 or dims[1]!=n or dims[0]!=dims[2] or not 0<n<=dims[0]<=2*n:
+                raise ValueError(f'Nesouhlasí síť v {path}')
+            return dims
+    if '--crest' in record:
+        raise ValueError(f'Chybí skutečné rozlišení v {path}')
+    return n,n,n
+
+
 def rows(path):
     with path.open(encoding='utf-8-sig', newline='') as stream:
         values = [[float(x) for x in row] for row in list(csv.reader(stream))[1:]]
@@ -107,11 +130,18 @@ def marin(archive, paths, impact=False):
         print(path.name, 'RMS H2 H4 (m)', *errors)
         volume = sim[0][5]
         passed = max(errors) <= .03 and all(abs(r[5]/volume-1)<=1e-6 for r in sim)
-        if len(sim[0]) not in (8,18,24) or any(len(r)!=len(sim[0]) for r in sim):
+        if len(sim[0]) not in (8,18,24,27,28) or any(len(r)!=len(sim[0]) for r in sim):
             raise ValueError(f'Inconsistent pressure records in {path}')
         detailed=len(sim[0])>=18
-        if len(sim[0])==24:
-            print('Max pockets, max abs gauge (Pa)', *sim[-1][22:])
+        if len(sim[0])==28 and (sim[0][27] or any(r[27]<0 for r in sim)):
+            raise ValueError(f'Neplatný impuls dopadu kapek v {path}')
+        if len(sim[0])>=27:
+            for gap,trace,base in (r[24:27] for r in sim):
+                if not (gap>=-1 and gap.is_integer() and trace>=0 and 0<=base<=1 and
+                        (gap==0)==(base>=.1) and (gap!=0 or trace==0)):
+                    raise ValueError(f'Neplatná vzduchová mezera v {path}')
+        if len(sim[0])>=24:
+            print('Max pockets, max abs gauge (Pa)', *sim[-1][22:24])
             passed &= all(a[22]<=b[22] and a[23]<=b[23] for a,b in zip(sim,sim[1:]))
         if impact and not detailed:
             raise ValueError('Impact check requires substep impulse data')
@@ -121,9 +151,13 @@ def marin(archive, paths, impact=False):
             observed = integral(raw,k,lo,hi)
             if detailed:
                 predicted,peak,raw_impulse=wall_interval(sim,k,lo,hi)
-                if len(sim[0])==24:
+                if len(sim[0])>=24:
                     gas,film=(math.fsum(r[k+j] for r in sim if lo<r[0]<=hi) for j in (15,17))
-                    print(sensor,'direct film cavity (Pa s)',predicted-film-gas,film,gas)
+                    if k==4 and len(sim[0])==28:
+                        drop=math.fsum(r[27] for r in sim if lo<r[0]<=hi)
+                        print(sensor,'přímo, film, vzduch, kapky (Pa s)',predicted-film-gas-drop,film,gas,drop)
+                    else:
+                        print(sensor,'direct film cavity (Pa s)',predicted-film-gas,film,gas)
                 print(sensor, 'unweighted impulse', raw_impulse)
                 print(sensor, 'max 10ms mean (Pa) and half impulse (s), measured simulated',
                       pulse_stats(raw,k,lo,hi,True),pulse_stats(sim,k,lo,hi))

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nádrž 01 · Výška vlny a náročnost filmu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1b29;color:#f0f7fa;font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(960px,94%);margin:3vh auto;padding-bottom:24px}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header{border-bottom:1px solid #375161;padding-bottom:12px;color:#a7c7d7;letter-spacing:.1em;font-size:13px;font-weight:600}
+h1{font-size:clamp(23px,4.2vw,36px);line-height:1.2;margin:.6em 0 .4em}
+h2{font-size:18px;margin:6px 0}
+p,footer{margin:8px 0 16px;color:#b8cfda}
+article{background:#12283a;padding:clamp(10px,2vw,20px);border:1px solid #274657;border-radius:12px}
+button{font:inherit;color:inherit;background:#18364d;border:1px solid #466175;padding:.35em .7em;border-radius:6px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#29506b;border-color:#86cfe5}
+output{font:bold 23px/1.5 "Segoe UI",sans-serif}
+svg{display:block;width:100%;overflow:visible;cursor:crosshair}
+input{display:block;width:91%;margin:4px 3% 12px 6%;accent-color:#68dada;cursor:ew-resize}
+.leg{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center}
+.leg b{white-space:nowrap}
+.game{color:#ffbd76}.film{color:#63e1dd}.fine{color:#cfb4ff}
+hr{border:none;border-top:1px solid #375161;margin:14px 0}
+footer{font-size:14px;margin:16px 3px}a{color:#9eedef}
+@media(max-width:600px){svg text{font-size:24px}.leg{font-size:14px;gap:4px 12px}button{font-size:14px}}
+</style>
+<main>
+<header><span>FLUIDJENDA &nbsp; / &nbsp; NÁDRŽ 01</span><span>0,60–1,00 s &nbsp; · &nbsp; odečty po 10 ms</span></header>
+<h1>Jak vysoko vystoupila vlna</h1>
+<p>Původní řešič na síti 25 mm zachytil vrchol 460,19 mm. Kontrolní běh se zvýšeným limitem v grafu dosáhl 460,05 mm. Oba vrcholy připadly na 0,80 s.</p>
+<article>
+<section>
+<output for="slider" id="time"></output>
+<div class="row"><button value="74">Čelo vlny</button><button value="80">Vrchol kontroly</button><button value="82">Nejvíc podkroků</button></div>
+</section>
+<input type="range" min="60" max="100" step="1" value="80" id="slider" aria-label="Čas simulace po deseti milisekundách">
+<h2>Hladina na dolní měrce (mm)</h2>
+<div class="leg"><span class="game">Hra · 75 mm &nbsp; <b></b></span><span class="film">Film · 37,5 mm &nbsp; <b></b></span><span class="fine">Kontrola · 25 mm &nbsp; <b></b></span></div>
+<svg viewBox="0 0 900 238" role="img" aria-label="Výška od dna. Hra čárkovaně, film plnou čarou, kontrola tečkovaně."></svg>
+<hr>
+<h2>Přijaté podkroky filmu za posledních 10 ms</h2>
+<div class="leg"><span class="film">Limit 80 průchodů &nbsp; <b></b></span><span class="fine">Pokus s limitem 320 &nbsp; <b></b></span></div>
+<svg viewBox="0 0 900 180" role="img" aria-label="Původní film vlevo a pokus se zvýšeným limitem vpravo u každého času."></svg>
+<div id="detail" class="row"></div>
+</article>
+<footer>Kontrola na síti 25 mm měla povoleno až 480 průchodů při vyrovnání přítoků do buněk. Hra a film v horním grafu mají původní nastavení. Posuvníkem nebo kliknutím v grafu změníš čas. <a href="Nadrz-vlna.csv">Odečty</a> · <a href="Nadrz-kapacita.csv">Pokusy filmu</a></footer>
+</main>
+<script>
+// Od 0,60 s po 10 ms. Tři hladiny, dva počty podkroků a odmítnutí původního filmu podle důvodu.
+const data=[
+[155.08111, 157.60241, 157.55932, 6, 6, 0, 0],
+[156.5501, 158.86174, 159.03329, 6, 6, 0, 0],
+[158.19397, 160.31161, 160.88511, 6, 6, 0, 0],
+[159.86013, 162.05564, 163.20729, 6, 6, 0, 0],
+[161.54327, 164.23249, 166.15708, 6, 6, 0, 0],
+[163.16078, 166.96712, 169.91441, 6, 6, 0, 0],
+[164.76263, 170.48167, 174.73674, 6, 6, 0, 0],
+[166.44532, 175.11986, 181.03344, 6, 6, 0, 0],
+[168.35346, 181.44084, 189.54388, 6, 6, 0, 0],
+[170.63559, 203.77417, 209.9154, 6, 6, 0, 0],
+[173.37919, 226.40376, 241.16091, 6, 6, 0, 0],
+[184.63351, 259.07483, 273.86126, 6, 6, 0, 0],
+[201.88188, 295.03557, 310.84517, 8, 8, 0, 1],
+[223.23585, 319.40258, 349.48187, 8, 8, 0, 1],
+[247.28377, 358.85411, 387.7686, 8, 8, 0, 1],
+[272.85108, 378.81268, 417.47239, 8, 8, 0, 1],
+[299.17202, 397.99242, 437.39639, 7, 7, 0, 0],
+[322.15416, 410.39702, 449.65551, 7, 7, 0, 0],
+[338.61417, 419.05486, 456.46081, 7, 7, 0, 0],
+[351.25915, 424.77232, 459.92428, 17, 7, 1, 0],
+[361.44286, 428.03044, 460.04732, 7, 7, 0, 0],
+[369.56472, 429.31017, 457.43248, 52, 9, 2, 1],
+[375.765, 428.88595, 453.54912, 135, 9, 3, 1],
+[379.43333, 427.27826, 448.86315, 45, 10, 2, 0],
+[380.45092, 425.30954, 444.17919, 55, 28, 1, 2],
+[379.64907, 423.18443, 439.3839, 113, 20, 2, 1],
+[377.53544, 421.03903, 434.45481, 78, 21, 2, 0],
+[375.37753, 419.36057, 432.27819, 106, 31, 2, 1],
+[373.08747, 418.25741, 430.79708, 66, 27, 1, 1],
+[370.87839, 417.50295, 429.34116, 38, 16, 1, 0],
+[369.01476, 416.88172, 428.09263, 17, 18, 0, 1],
+[367.60887, 416.3579, 427.0536, 17, 19, 0, 1],
+[366.73786, 415.90867, 426.90098, 15, 15, 0, 1],
+[366.29415, 415.52738, 426.80871, 26, 12, 1, 0],
+[366.22427, 415.31635, 426.86235, 11, 11, 0, 1],
+[366.5146, 415.30689, 427.69389, 12, 11, 0, 1],
+[367.16368, 415.52096, 428.66762, 12, 11, 0, 1],
+[368.24443, 416.18345, 429.60867, 9, 12, 0, 0],
+[369.71138, 417.25313, 430.57342, 29, 12, 1, 1],
+[371.53638, 418.61117, 431.39428, 22, 13, 1, 0],
+[373.76414, 420.20974, 431.97785, 29, 9, 1, 1]
+];
+const slider=document.querySelector('input'),plots=document.querySelectorAll('svg');
+const fmt=(n,d=2)=>n.toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const x=i=>58+20.4*i, colors=['#ffbd76','#63e1dd','#cfb4ff'];
+function draw(){
+ const i=+slider.value-60, row=data[i], time=fmt(+slider.value/100)+' s';
+ document.querySelector('output').textContent=time;
+ slider.setAttribute('aria-valuetext',time);
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===slider.value));
+ document.querySelectorAll('.leg b').forEach((b,j)=>b.textContent=j<3?fmt(row[j]):row[j]);
+ document.querySelector('#detail').textContent='Odmítnuté pokusy filmu za 10 ms · '+row[5]+' kvůli kapacitě buněk · '+row[6]+' kvůli rychlosti';
+ plots.forEach((svg,k)=>{
+   const h=k?144:202, min=k?0:100, step=k?50:100, max=k?150:500;
+   const y=v=>h-(h-14)*(v-min)/(max-min);
+   let g='<g fill="#bed5e1" font-size="16">';
+   for(let v=min;v<=max;v+=step)g+='<path stroke="#375569" d="M46 '+y(v)+'H886"/><text x="38" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>';
+   for(let j=0;j<=40;j+=10)g+='<text x="'+x(j)+'" y="'+(h+27)+'" text-anchor="middle">'+fmt((j+60)/100)+(j===40?' s':'')+'</text>';
+   g+='</g><path stroke="#d4e5ee" opacity=".8" d="M'+x(i)+' 8V'+h+'"/>';
+   if(k){
+     data.forEach((r,j)=>{for(const t of [0,1])g+='<rect x="'+(x(j)-8+9*t)+'" y="'+y(r[t+3])+'" width="7" height="'+(h-y(r[t+3]))+'" opacity="'+(i===j?1:.72)+'" fill="'+colors[t+1]+'"/>'});
+   }else{
+     colors.forEach((c,j)=>{
+       g+='<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+['8 6','none','2 6'][j]+'" points="'+data.map((r,n)=>x(n)+','+y(r[j])).join(' ')+'"/>';
+       g+='<circle cx="'+x(i)+'" cy="'+y(row[j])+'" r="5" fill="'+c+'" stroke="#12283a"/>';
+     });
+   }
+   svg.innerHTML=g;
+ });
+}
+for(const svg of plots)svg.onclick=e=>{
+ const b=svg.getBoundingClientRect();
+ slider.value=60+Math.round(((e.clientX-b.left)*900/b.width-58)/20.4);
+ draw();
+};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{slider.value=b.value;draw()});
+slider.oninput=draw;
+draw();
+</script>
+</html>

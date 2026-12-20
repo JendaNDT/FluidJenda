@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -116,6 +117,60 @@ Point3 impulse(const MacGrid& grid)
 
 void momentum()
 {
+    // Rozbíhající se proud pod volnou hladinou. Svislá složka přesně
+    // vyrovnává vodorovnou divergenci, projekce tu nemá dodat impuls.
+    // Mezi třetí a čtvrtou buňkou porovnáme oba sdílené toky hybnosti.
+    struct Fan final : VolumeSeed {
+        MacAxis axis=MacAxis::X;
+        int direction=1;
+        double velocity(int j) const {
+            constexpr double profile[]={0.,0.,.2,.4,.7,.75,.9,.6,0.,0.};
+            return direction*profile[direction>0 ? j : 9-j];
+        }
+        VolumeFace Face(MacAxis a,int i,int j,int k,VolumeFace face) const override
+        {
+            const int h=axis==MacAxis::X ? i : j;
+            if (a==axis && !k) face.speed=velocity(h);
+            if (a==MacAxis::Z && k==1) face.speed=velocity(h)-velocity(h+1);
+            return face;
+        }
+    } fan;
+    for (auto axis:{MacAxis::X,MacAxis::Y}) for (int sign:{-1,1}) {
+        fan.axis=axis; fan.direction=sign;
+        auto settings=box(10);
+        settings.experimentalImpact=true;
+        settings.nx=settings.ny=9;
+        settings.nz=3;
+        settings.depthM=settings.dx;
+        REQUIRE(FluidMaterial::TryCustom(8,1000,0.,settings.material));
+        DomainWorld stream;
+        REQUIRE(stream.Prepare({{settings,&fan}}));
+        const auto initialMomentum=impulse(*stream.AcquireSnapshot()->Find(1));
+        const auto frame=accept(stream,.001,input(stream));
+        const auto& g=*frame->Find(1);
+        const auto endMomentum=impulse(g);
+        near(endMomentum.x,initialMomentum.x,1.e-9);
+        near(endMomentum.y,initialMomentum.y,1.e-9);
+        const int pos=sign>0 ? 3 : 6;
+        const double u=g.Face(axis,axis==MacAxis::X ? pos : 4,axis==MacAxis::Y ? pos : 4,0)->speed;
+        const double in=(.2+.4)*.001/settings.dx,out=(.4+.7)*.001/settings.dx;
+        const double expected=(2*.4+in*.3-out*.525)/(2+in-out);
+        near(u,sign*expected,1.e-10);
+
+        // Na šesté stěně se rychlejší voda blíží k pomalejší.
+        // U páté ještě omezíme kladný sklon, u šesté je maximum
+        // a u sedmé jsou oba rozdíly záporné. Tam už sklon nepřidáme.
+        const double ratio=.001/settings.dx;
+        const double m6=2.-(.9-.75)*ratio;
+        const double u6=.9+ratio*(.75+.9)*(.8-.9)/m6;
+        const double u7=.6+ratio*(.9+.6)*(.9-.6)/2.;
+        for (int h:{6,7}) {
+            const int j=sign>0 ? h : 9-h;
+            const double after=g.Face(axis,axis==MacAxis::X ? j : 4,axis==MacAxis::Y ? j : 4,0)->speed;
+            near(after,sign*(h==6 ? u6 : u7),1.e-10);
+        }
+    }
+
     DomainWorld world;
     Sliding seed;
     auto c=box(10);
@@ -131,7 +186,7 @@ void momentum()
     REQUIRE(initial->Find(1)->Cell(6,4,4)->alpha==0);
 }
 
-double vortex(double mu)
+double vortex(double mu,double scale=1.,double* transverseSpeed=nullptr)
 {
     struct Vortex final : VolumeSeed {
         VolumeFace Face(MacAxis axis,int i,int j,int,VolumeFace f) const override
@@ -142,6 +197,8 @@ double vortex(double mu)
         }
     } seed;
     auto c=box(2); c.nz=1; c.depthM=.5;
+    c.experimentalImpact=scale!=1.;
+    c.experimentalYScale=scale;
     REQUIRE(FluidMaterial::TryCustom(8,1000,mu,c.material));
     DomainWorld world;
     REQUIRE(world.Prepare({{c,&seed}}));
@@ -149,8 +206,10 @@ double vortex(double mu)
     const auto& g=*state->Find(1);
     const double u=g.Face(MacAxis::X,1,0,0)->speed;
     near(g.Face(MacAxis::X,1,1,0)->speed,-u);
-    near(g.Face(MacAxis::Y,1,1,0)->speed,u);
-    near(g.Face(MacAxis::Y,0,1,0)->speed,-u);
+    const double v=g.Face(MacAxis::Y,1,1,0)->speed;
+    near(g.Face(MacAxis::Y,0,1,0)->speed,-v);
+    if (scale==1. || !mu) near(v,u);
+    if (transverseSpeed) *transverseSpeed=v;
     return u;
 }
 
@@ -169,6 +228,57 @@ void reject(DomainWorld& world,const VolumeInputs& in,StepStatus expected)
     REQUIRE(result.status==expected);
     if (expected==StepStatus::RetrySmallerDt) REQUIRE(result.recommendedDt>0 && result.recommendedDt<.01);
     REQUIRE(!world.Commit(trial) && world.AcquireSnapshot()==state);
+}
+
+void transverse()
+{
+    // Dvě plné buňky vedle sebe. Při nulovém konečném toku musí
+    // tlakový rozdíl vyrušit fyzickou rychlost s*u na dráze s*dx.
+    struct Pair final : VolumeSeed {
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (a==MacAxis::Y && face.areaM2) face.speed=.25;
+            return face;
+        }
+    } pair;
+    for (double s:{1.,1.25,1.6,2.}) {
+        double v=0;
+        const double base=vortex(0,s);
+        near(vortex(500,s,&v)/base,1.-2*.5*.01/(.25*s*s));
+        near(v/base,1.-2*.5*.01/.25);
+        auto c=box(2);
+        c.nx=c.nz=1; c.depthM=c.dx;
+        c.experimentalImpact=true;
+        c.experimentalYScale=s;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&pair}}));
+        auto state=accept(world,.01,input(world));
+        const auto& g=*state->Find(1);
+        near(g.Face(MacAxis::Y,0,1,0)->speed,0.);
+        near(g.Cell(0,1,0)->pressurePa-g.Cell(0,0,0)->pressurePa,1000*.25*c.dx*s*s/.01,1.e-7);
+        near(g.VolumeM3()*s,.25*s);
+        if (s!=1.) {
+            reject(world,input(world,VolumeMode::Advection),StepStatus::Unsupported);
+            reject(world,input(world,VolumeMode::Dynamics),StepStatus::Unsupported);
+        }
+        // Příčná šířka nemění hydrostatický tlak na dně.
+        c.nz=3; c.depthM=2*c.dx; c.gravity=9.81;
+        DomainWorld tank;
+        REQUIRE(tank.Prepare(c));
+        auto in=input(tank);
+        in.walls={{1,MacAxis::Z,0,0,0}};
+        const auto rest=accept(tank,.01,in);
+        near(rest->Find(1)->Projection().walls[0].pressurePa,9810.,1.e-6);
+    }
+    auto c=box(2);
+    DomainWorld bad;
+    c.experimentalYScale=1.5;
+    REQUIRE(!bad.Prepare(c));
+    c.experimentalImpact=true;
+    for (double scale:{0.,.999,2.001,double(NAN),double(INFINITY)}) {
+        c.experimentalYScale=scale;
+        REQUIRE(!bad.Prepare(c));
+    }
 }
 
 void guards()
@@ -673,13 +783,16 @@ void air()
 
 void film()
 {
-    // A sheet penetrating the bottom cell by f*dx with a gas gap below.
-    // The projected speed vanishes, p0 dt = rho U (1 + 1/2) dx.
-    struct Sheet final : VolumeSeed {
-        double fill=0;
+    // Sloupec u dna s odvětranou mezerou. Horní smíšená buňka má
+    // skutečnou volnou stěnu s gradientem 4, dolní ji nemá. Po eliminaci
+    // horního tlaku vychází (4/5 + otevření) p0 = ρ dx U / dt.
+    struct VentColumn final : VolumeSeed {
+        double bottom=0.;
+        bool prior=false;
         VolumeCell Cell(int,int,int k,VolumeCell cell) const override
         {
-            cell.alpha=k==0 ? fill : (k==1 ? 1. : 0.);
+            cell.alpha=k==0 ? bottom : k==1 ? .75 : 0.;
+            cell.flooded=k==0 && prior;
             return cell;
         }
         VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
@@ -687,9 +800,86 @@ void film()
             if (a==MacAxis::Z && face.areaM2) face.speed=-.2;
             return face;
         }
+    } column;
+    for (double dt:{.0005,.001,.002}) for (double fill:{.1,.25,.5,.625})
+    for (bool prior:{false,true}) for (bool gas:{false,true}) {
+        if (prior && fill<.5) continue;
+        auto c=box(10);
+        c.experimentalImpact=true;
+        c.nx=1; c.ny=1; c.nz=4; c.pressureTolerance=1.e-12;
+        if (!gas) c.airBulkPa=0;
+        column.bottom=fill;
+        column.prior=prior;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&column}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,0,0,0}};
+        const auto state=accept(world,dt,in);
+        const auto& g=*state->Find(1);
+        const auto& w=g.Projection().walls[0];
+        const double opening=prior ? 0. : 2*(1-fill)/fill;
+        const double p=1000*c.dx*.2/(dt*(.8+opening));
+        const double influx=dt*opening*p/(1000*c.dx);
+        near(g.Cell(0,0,0)->pressurePa,p,1.e-6);
+        near(g.Cell(0,0,1)->pressurePa,p/5,1.e-6);
+        near(g.Cell(0,0,0)->alpha,fill+dt*influx/c.dx,1.e-9);
+        near(w.impulsePaS,fill*p*dt,1.e-8);
+        near(w.filmImpulsePaS,w.impulsePaS);
+        near(w.gasImpulsePaS,0.);
+        REQUIRE(!g.Projection().maxPockets);
+        near(g.Face(MacAxis::Z,0,0,0)->speed,0.);
+    }
+
+    // PLIC plane x + y/2 + z/4 = 0.70 in the central donor. The
+    // outgoing slice at z=1 has mean area integral (0.45+s/4)^2 ds / w
+    // over s in [0,w]. Even an extremely thin slice must retain this
+    // area. A rotation crossing the periodic seam selects the local sweep.
+    struct Slice final : VolumeSeed {
+        VolumeCell Cell(int i,int j,int k,VolumeCell cell) const override
+        {
+            if (i==1 && j==1 && k==1) cell.alpha=(.343-.008-.091125)/.75;
+            if (i==0 && j==1 && k==1) cell.alpha=1.;
+            if (i==1 && j==0 && k==1) cell.alpha=.5;
+            if (i==1 && j==1 && k==0) cell.alpha=.25;
+            return cell;
+        }
+    } slice;
+    for (double width:{4.e-6,4.e-12,4.e-16}) {
+        auto c=box(10);
+        c.nx=c.ny=c.nz=3;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&slice}}));
+        auto in=input(world,VolumeMode::Advection);
+        in.motion.angularVelocity.z=1.e-20;
+        in.motion.velocity.z=width*c.dx/.001;
+        const auto state=accept(world,.001,in);
+        const double received=state->Find(1)->Cell(1,1,2)->alpha;
+        near(received/width,.45*.45+.45*.25*width+width*width/48.,1.e-10);
+    }
+    // A sheet penetrating the bottom cell by f*dx with a gas gap below.
+    // The projected speed vanishes, p0 dt = rho U (1 + 1/2) dx.
+    struct Sheet final : VolumeSeed {
+        double fill=0;
+        double initialPa=0, speed=.2;
+        bool vent=false, flooded=false;
+        VolumeCell Cell(int,int,int k,VolumeCell cell) const override
+        {
+            cell.alpha=k==0 ? fill : (k==1 ? (vent ? .99 : 1.) : 0.);
+            if (!k) {
+                cell.gasPa=initialPa;
+                cell.flooded=flooded;
+            }
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (a==MacAxis::Z && face.areaM2) face.speed=-speed;
+            return face;
+        }
     } sheet;
     for (double dt:{.001,.002}) for (double fill:{.125,.25,.5,.75,1.}) {
         auto c=box(10);
+        c.airBulkPa=0; // control: no compressed gas, only the film estimator
         c.nx=3; c.ny=2; c.nz=4;
         sheet.fill=fill;
         DomainWorld world;
@@ -703,6 +893,218 @@ void film()
         near(sensor.filmImpulsePaS,fill==1 ? 0. : fill*30.,1.e-7);
         if (fill<1) near(sensor.impulsePaS,sensor.filmImpulsePaS);
         else near(sensor.impulsePaS,32.5,1.e-7);
+    }
+    // A closed gap smaller than dx still stores pressure. The projected
+    // liquid column has inertial mass per area M=1.5 rho dx. Simultaneous
+    // balance gives p=(p_old H + K dt U)/(H + K dt^2/M).
+    for (double dt:{.001,.002}) for (double fill:{.1,.125,.5,.9,.99})
+    for (double u:{-.02,.2}) for (double prior:{0.,50.}) for (bool enabled:{false,true}) {
+        auto c=box(10);
+        c.experimentalSpray=enabled;
+        c.nx=3; c.ny=2; c.nz=4; c.pressureTolerance=1.e-12;
+        sheet.fill=fill; sheet.initialPa=prior; sheet.speed=u;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&sheet}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,1,0,0,.25,.3}};
+        const auto initial=world.AcquireSnapshot();
+        const auto state=accept(world,dt,in);
+        const auto& g=*state->Find(1);
+        const auto& sensor=g.Projection().walls[0];
+        const double h=(1-fill)*c.dx, m=1.5*1000*c.dx;
+        const double p=(prior*h+c.airBulkPa*dt*u)/(h+c.airBulkPa*dt*dt/m);
+        const double corrected=u-dt*p/m;
+        near(sensor.wetFraction,0.);
+        near(sensor.pressurePa,p,1.e-6);
+        near(sensor.gasImpulsePaS,p*dt,1.e-8);
+        near(sensor.filmImpulsePaS,0.);
+        near(sensor.impulsePaS,sensor.gasImpulsePaS);
+        near(g.Cell(1,0,0)->gasPa,p,1.e-6);
+        near(g.Cell(1,0,0)->alpha,fill+corrected*dt/c.dx,1.e-9);
+        near(g.VolumeM3(),initial->Find(1)->VolumeM3());
+        near(initial->Find(1)->Cell(1,0,0)->gasPa,prior);
+    }
+    // The gas row becomes a subcell spring as the 10% threshold is
+    // crossed. Do not lose the old pressure or let probe placement affect
+    // the liquid. Compare split steps with a single transaction.
+    {
+        auto c=box(10);
+        c.nx=3; c.ny=2; c.nz=4; c.maxDt=.001;
+        sheet.fill=.0999; sheet.initialPa=0.; sheet.speed=.2;
+        DomainWorld split,batched;
+        REQUIRE(split.Prepare({{c,&sheet}}) && batched.Prepare({{c,&sheet}}));
+        auto in=input(split);
+        in.walls={{1,MacAxis::Z,1,0,0}};
+        const auto first=accept(split,.001,in);
+        const auto& g=*first->Find(1);
+        const auto& gap=*g.Cell(1,0,0);
+        REQUIRE(gap.alpha>.1 && gap.gasPa>0);
+        near(gap.gasPa,g.Projection().walls[0].pressurePa,1.e-6);
+        in.revision=first->revision;
+        VolumeTrial discarded;
+        REQUIRE(split.TryAdvance(.002,in,discarded));
+        discarded.Discard();
+        REQUIRE(split.AcquireSnapshot()==first);
+        const auto second=accept(split,.002,in);
+        const auto both=accept(batched,.002,input(batched));
+        const auto& a=*second->Find(1);
+        const auto& b=*both->Find(1);
+        REQUIRE(a.Cell(1,0,0)->gasPa>gap.gasPa);
+        near(a.Cell(1,0,0)->gasPa,a.Projection().walls[0].pressurePa,1.e-6);
+        near(a.Projection().walls[0].filmImpulsePaS,0.);
+        near(a.Cell(1,0,0)->gasPa,b.Cell(1,0,0)->gasPa);
+        near(a.Cell(1,0,0)->alpha,b.Cell(1,0,0)->alpha);
+        near(a.Face(MacAxis::Z,1,0,1)->speed,b.Face(MacAxis::Z,1,0,1)->speed);
+        REQUIRE(a.Cell(1,0,1)->sealsAir);
+        in.revision=second->revision;
+        const auto third=accept(split,.003,in);
+        REQUIRE(third->Find(1)->Cell(1,0,0)->gasPa>a.Cell(1,0,0)->gasPa);
+    }
+    // Independent continuous small-amplitude limit for a half-cell gap.
+    // Follow compression to near the first pressure maximum.
+    {
+        auto c=box(10);
+        c.nx=3; c.ny=2; c.nz=4; c.pressureTolerance=1.e-12;
+        sheet.fill=.5; sheet.initialPa=0.; sheet.speed=.001;
+        const double mass=150., t=.011;
+        const double omega=std::sqrt(c.airBulkPa/(.05*mass));
+        const double pressure=mass*sheet.speed*omega*std::sin(t*omega);
+        const double impulse=mass*sheet.speed*(1-std::cos(t*omega));
+        double previous=1.;
+        for (double dt:{.0005,.00025,.000125}) {
+            c.maxDt=dt;
+            DomainWorld world;
+            REQUIRE(world.Prepare({{c,&sheet}}));
+            auto in=input(world);
+            in.walls={{1,MacAxis::Z,1,0,0}};
+            const auto state=accept(world,t,in);
+            const auto& w=state->Find(1)->Projection().walls[0];
+            const double error=std::abs(w.pressurePa/pressure-1);
+            std::cout<<"gap dt="<<dt<<" p="<<w.pressurePa<<" ref="<<pressure
+                     <<" impulse="<<w.impulsePaS<<" ref="<<impulse<<" pressureError="<<error<<"\n";
+            REQUIRE(error<previous && error<.08);
+            REQUIRE(std::abs(w.impulsePaS/impulse-1)<.08);
+            near(w.impulsePaS,w.gasImpulsePaS);
+            previous=error;
+        }
+        REQUIRE(previous<.02);
+    }
+    // The same impulse must result on either side of a vertical obstacle.
+    // A solid cap isolates the wall side. The other end vents upwards.
+    struct Pane final : VolumeSeed {
+        MacAxis axis=MacAxis::X;
+        int sign=1;
+        VolumeCell Cell(int i,int j,int k,VolumeCell cell) const override
+        {
+            const int d=1+sign*((axis==MacAxis::X ? i : j)-1);
+            if (k && d<2) return {0,0,0};
+            cell.alpha=d==0 ? .5 : double(d==1);
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (a==axis && face.areaM2) face.speed=-sign*.2;
+            return face;
+        }
+    } pane;
+    for (auto axis:{MacAxis::X,MacAxis::Y}) for (int sign:{-1,1}) {
+        pane.axis=axis; pane.sign=sign;
+        auto c=box(10);
+        c.nx=3; c.ny=3; c.nz=2;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&pane}}));
+        auto in=input(world);
+        in.walls={{1,axis,axis==MacAxis::X ? 1-sign : 1,axis==MacAxis::Y ? 1-sign : 1,0,0,0,sign}};
+        const auto state=accept(world,.001,in);
+        const auto& sensor=state->Find(1)->Projection().walls[0];
+        near(sensor.wetFraction,0.);
+        near(sensor.pressurePa,.2/(.05/(c.airBulkPa*.001)+.001/150.),1.e-6);
+        near(sensor.impulsePaS,sensor.gasImpulsePaS);
+    }
+    // A path through the overlying sheet vents the same compressed layer.
+    sheet.vent=true; sheet.fill=.5; sheet.initialPa=100.; sheet.speed=0;
+    {
+        auto c=box(10);
+        c.nx=3; c.ny=2; c.nz=4;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&sheet}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,1,0,0}};
+        const auto state=accept(world,.001,in);
+        const auto& g=*state->Find(1);
+        REQUIRE(!g.Projection().maxPockets);
+        near(g.Cell(1,0,0)->gasPa,0.);
+        near(g.Projection().walls[0].pressurePa,0.);
+    }
+    // Neither a divergence-sized void nor drift in a previously full
+    // cell is evidence of a new air layer.
+    for (bool flooded:{false,true})
+    {
+        auto c=box(10);
+        c.nx=3; c.ny=2; c.nz=4;
+        sheet.vent=false; sheet.initialPa=0.; sheet.speed=.2;
+        sheet.flooded=flooded;
+        sheet.fill=1-(flooded ? 100. : .5)*c.divergenceTolerance;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&sheet}}));
+        const auto state=accept(world,.001,input(world));
+        REQUIRE(!state->Find(1)->Projection().maxPockets);
+    }
+    // A previously full but now partially drained cell must not seal
+    // the only vent to the atmosphere. Otherwise compression is spurious.
+    struct Passage final : VolumeSeed {
+        VolumeCell Cell(int i,int,int k,VolumeCell cell) const override
+        {
+            if (k==0 && i==0) cell.gasPa=90.;
+            if (k==0 && i==1) { cell.alpha=.75; cell.flooded=true; }
+            if (k==1 && i<2) cell.alpha=1.;
+            return cell;
+        }
+    } passage;
+    {
+        auto c=box(10);
+        c.nx=3; c.ny=1; c.nz=3;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&passage}}));
+        const auto state=accept(world,.001,input(world));
+        const auto& g=*state->Find(1);
+        REQUIRE(!g.Projection().maxPockets);
+        near(g.Cell(0,0,0)->gasPa,0.);
+        REQUIRE(g.Cell(0,0,1)->flooded);
+    }
+    // Pressures in a dry cell and a half-filled neighbour equilibrate in
+    // a rigid chamber. Include both gas volumes on subsequent steps too.
+    struct Chamber final : VolumeSeed {
+        VolumeCell Cell(int i,int,int k,VolumeCell cell) const override
+        {
+            cell.alpha=k ? 1. : .5*i;
+            if (!k) cell.gasPa=i ? 30. : 90.;
+            return cell;
+        }
+    } chamber;
+    {
+        auto c=box(10);
+        c.nx=2; c.ny=1; c.nz=3;
+        c.pressureTolerance=1.e-12;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&chamber}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,0,0,0},{1,MacAxis::Z,1,0,0},{1,MacAxis::Y,1,0,0}};
+        for (int step=1;step<=3;++step) {
+            const auto state=accept(world,.001*step,in);
+            const auto& g=*state->Find(1);
+            REQUIRE(g.Projection().maxPockets==1);
+            near(g.Cell(0,0,0)->gasPa,70.,1.e-6);
+            near(g.Cell(1,0,0)->gasPa,70.,1.e-6);
+            for (int q=0;q<3;++q) {
+                const auto& w=g.Projection().walls[q];
+                near(w.pressurePa,70.,1.e-6);
+                near(w.gasImpulsePaS,(1-w.wetFraction)*.07,1.e-8);
+                near(w.filmImpulsePaS,0.,1.e-8);
+            }
+            near(g.Projection().walls[2].wetFraction,.5,1.e-8);
+            in.revision=state->revision;
+        }
     }
     // A settled layer thinner than the pressure activation threshold
     // still exerts its full weight. A dry patch carries no such load.
@@ -731,6 +1133,488 @@ void film()
     }
 }
 
+void spray()
+{
+    // Dvě izolované stopy. Rovina v dolní buňce ji přiřadí k hornímu
+    // okraji, ač obě otevřené stěny unášejí vodu dolů.
+    struct Drops final : VolumeSeed {
+        double upper=.05;
+        bool blocked=false;
+        VolumeCell Cell(int,int,int k,VolumeCell cell) const override
+        {
+            if (blocked && k==1) return {0,0,0};
+            cell.alpha=k==2 ? .03 : k==3 ? upper : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int k,VolumeFace face) const override
+        {
+            if (a==MacAxis::Z && face.areaM2 && (k==2 || k==3)) face.speed=-.2;
+            return face;
+        }
+    } drops;
+    for (bool enabled:{false,true}) for (bool connected:{false,true})
+    for (bool blocked:{false,true}) for (double dt:{.0005,.001,.002}) {
+        auto c=box(10);
+        c.nx=1; c.ny=1; c.nz=5; c.gravity=9.81;
+        c.experimentalImpact=true; c.experimentalSpray=enabled;
+        drops.upper=connected ? .2 : .05;
+        drops.blocked=blocked;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&drops}}));
+        const auto initial=world.AcquireSnapshot();
+        const auto state=accept(world,dt,input(world));
+        const auto& g=*state->Find(1);
+        const double amount=.03*(.2+dt*c.gravity)*dt/c.dx;
+        near(g.Cell(0,0,1)->alpha,enabled && !connected && !blocked ? amount : 0.);
+        near(g.VolumeM3(),initial->Find(1)->VolumeM3(),1.e-15);
+        near(initial->Find(1)->Cell(0,0,1)->alpha,0.);
+    }
+
+    // Čtyři shodné sloupce se společnou cirkulací bez divergence.
+    // Průměrná rychlost v každém směru je polovinou rychlosti na
+    // vnitřní stěně. Pohyb do strany nemá ovlivnit tlak v kapalině.
+    struct Flight final : VolumeSeed {
+        double side=0,down=0;
+        VolumeCell Cell(int,int,int k,VolumeCell cell) const override
+        {
+            cell.alpha=k==0 ? .5 : k==1 ? .75 : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int i,int j,int,VolumeFace face) const override
+        {
+            if (face.areaM2) {
+                if (a==MacAxis::Z) face.speed=-down;
+                if (a==MacAxis::X) face.speed=j ? -side : side;
+                if (a==MacAxis::Y) face.speed=i ? side : -side;
+            }
+            return face;
+        }
+    } sheet;
+    for (double gravity:{0.,9.81}) for (double scale:{1.,1.6})
+    for (double side:{0.,-.1,.1,2.}) for (double down:{-.2,.2}) {
+        auto c=box(10);
+        c.nx=c.ny=2; c.nz=4; c.gravity=gravity; c.pressureTolerance=1.e-12;
+        c.experimentalImpact=c.experimentalSpray=true;
+        c.experimentalYScale=scale;
+        sheet.side=side; sheet.down=down;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&sheet}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,0,0,0,.25,.25}};
+        const double dt=.001;
+        const auto state=accept(world,dt,in);
+        const auto& g=*state->Find(1);
+        const auto& w=g.Projection().walls[0];
+        const double p=1000*c.dx*(down+gravity*dt)/(2.8*dt);
+        const double speed=2*p*dt/(1000*c.dx);
+        const double flight=gravity ? (std::sqrt(speed*speed+1.5*gravity*c.dx)-speed)/gravity
+                                    : .75*c.dx/speed;
+        const double span=speed>0 ? std::max(0.,1.-.5*std::abs(side)*flight/c.dx) : 0.;
+        near(g.Cell(0,0,0)->pressurePa,p,1.e-6);
+        near(w.wetFraction,0.);
+        near(w.gasImpulsePaS,0.);
+        near(w.filmImpulsePaS,.5*p*span*span*dt,1.e-8);
+        near(w.impulsePaS,w.filmImpulsePaS);
+    }
+}
+
+void cut()
+{
+    // Roh uvnitř buňky, přesná shoda se stěnou i pro celočíselný konec.
+    const VolumeObstacle corner{{.25,0,.5},{1.,.75,2.}};
+    near(corner.Solid(0,0,0),.75*.75*.5);
+    near(corner.Solid(0,0,0,0),0.);
+    near(corner.Solid(1,0,0,0),.75*.5);
+    near(corner.Solid(0,0,0,1),.75*.5);
+    near(corner.Solid(0,1,0,1),0.);
+    near(corner.Solid(0,0,1,2),.75*.75);
+    near(corner.Solid(0,0,2,2),.75*.75);
+    near(corner.Solid(0,0,2),0.);
+    // Na každé síti ověřit objem a všechny tři průměty kvádru v metrech.
+    for (int n:{20,22,24,26,28,30,32,36,40}) for (int m:{n,std::max(n,32)}) {
+        VolumeObstacle cube{{.67*m,0,0},{.83*m,.2*n,.16*m}};
+        double solid=0,front=0,top=0,side=0;
+        for (int k=0;k<m;++k) for (int j=0;j<n/2;++j) for (int i=0;i<m;++i) {
+            const double b=cube.Solid(i,j,k);
+            REQUIRE(b>=0 && b<=1);
+            solid+=b;
+            if (i==int(.75*m)) front+=cube.Solid(i,j,k,0);
+            if (j==1) side+=cube.Solid(i,j,k,1);
+            if (k==1) top+=cube.Solid(i,j,k,2);
+        }
+        near(2*solid/(m*m*n),.16*.16*.4);
+        near(2*front/(m*n),.16*.4);
+        near(side/(m*m),.16*.16);
+        near(2*top/(m*n),.16*.4);
+    }
+    // Dno uvnitř buňky, nad ním dva plné objemy a volná hladina.
+    struct Floor final : VolumeSeed {
+        double base=0;
+        VolumeCell Cell(int,int,int k,VolumeCell cell) const override
+        {
+            if (k==0) cell.beta=base;
+            cell.alpha=k<=2 ? 1. : 0.;
+            return cell;
+        }
+    } floor;
+    for (double base:{.1,.2,.44,.88,1.}) {
+        auto c=box(10);
+        c.nx=c.ny=1; c.nz=5; c.gravity=9.81;
+        c.experimentalCuts=c.experimentalImpact=true;
+        floor.base=base;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&floor}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,0,0,0}};
+        const auto state=accept(world,.001,in);
+        const auto& g=*state->Find(1);
+        near(g.VolumeM3(),(.002+.001*base));
+        near(g.Projection().walls[0].pressurePa,(2+base)*981.,1.e-6);
+    }
+    // Rozptýlená voda v přímém kanálu s částečným průřezem.
+    struct Strip final : VolumeSeed {
+        double open=0;
+        VolumeCell Cell(int i,int,int,VolumeCell cell) const override
+        {
+            cell.beta=open;
+            cell.alpha=i==1 ? .04 : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (a==MacAxis::X && face.areaM2) {
+                face.speed=.5;
+                face.areaM2*=open;
+            }
+            return face;
+        }
+    } strip;
+    for (double open:{.125,.3,.75,1.}) {
+        auto c=box(10);
+        c.nx=4; c.ny=c.nz=1; c.experimentalCuts=true;
+        strip.open=open;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&strip}}));
+        auto in=input(world);
+        const auto state=accept(world,.002,in);
+        const auto& g=*state->Find(1);
+        near(g.Cell(2,0,0)->alpha,.0004);
+        near(g.Cell(1,0,0)->alpha,.0396);
+        near(g.VolumeM3(),.04*open*.001);
+    }
+    // Překročení kapacity musí vrátit návrh kratšího kroku beze změny stavu.
+    struct Throat final : VolumeSeed {
+        VolumeCell Cell(int i,int,int,VolumeCell cell) const override
+        {
+            if (i==0) { cell.alpha=.04; cell.beta=.01; }
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (a==MacAxis::X && face.areaM2) face.speed=1.;
+            return face;
+        }
+    } throat;
+    auto c=box(10);
+    c.nx=2; c.ny=c.nz=1; c.experimentalCuts=true;
+    DomainWorld world;
+    REQUIRE(world.Prepare({{c,&throat}}));
+    const auto before=world.AcquireSnapshot();
+    VolumeTrial trial;
+    auto status=world.TryAdvance(.002,input(world),trial);
+    REQUIRE(status.status==StepStatus::RetrySmallerDt && status.recommendedDt>0 && status.recommendedDt<.002);
+    REQUIRE(world.AcquireSnapshot()==before);
+    const auto state=accept(world,.0002,input(world));
+    near(state->Find(1)->VolumeM3(),.04*.01*.001);
+}
+
+void deposition()
+{
+    struct Cloud final : VolumeSeed {
+        double base=0,speed=0;
+        VolumeCell Cell(int,int,int k,VolumeCell cell) const override
+        {
+            if (k==0) cell.beta=base;
+            cell.alpha=k==1 ? .04 : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (a==MacAxis::Z && face.areaM2) face.speed=-speed;
+            return face;
+        }
+    } cloud;
+    for (double dt:{.0005,.001,.002}) for (double base:{.15,.88,1.})
+    for (double u:{-.4,0.,.4,1.2}) for (bool enabled:{false,true}) {
+        auto c=box(10);
+        c.nx=c.ny=1; c.nz=4;
+        c.experimentalCuts=c.experimentalSpray=c.experimentalImpact=true;
+        c.experimentalDeposition=enabled;
+        cloud.base=base; cloud.speed=u;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&cloud}}));
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,0,0,0},{1,MacAxis::Z,0,0,0}};
+        const auto state=accept(world,dt,in);
+        const auto& g=*state->Find(1);
+        const double flux=.04*std::max(0.,u)*dt/c.dx;
+        const double impulse=enabled ? 1000*c.dx*flux*u : 0.;
+        near(g.Cell(0,0,0)->alpha,flux/base);
+        near(g.Transport().depositedNs,impulse*c.dx*c.dx);
+        for (int q=0;q<2;++q) {
+            const auto& sensor=g.Projection().walls[q];
+            near(sensor.impulsePaS,impulse);
+            near(sensor.dropImpulsePaS,impulse);
+            near(sensor.pressurePa,impulse/dt,1.e-8);
+        }
+        if (enabled && u>0) {
+            const double v1=g.Face(MacAxis::Z,0,0,1)->speed;
+            const double v2=g.Face(MacAxis::Z,0,0,2)->speed;
+            // Rozdíl celkové hybnosti ve dvou duálních objemech musí
+            // přesně odpovídat impulsu na dně i při více sondách.
+            const double lost=1000*c.dx*(.04*u+.5*(.04*v1+(.04-flux)*v2));
+            near(lost,impulse,1.e-8);
+        }
+    }
+    // Dva oddělené sloupce, u druhého dno zůstane suché. Čidlo přes
+    // společnou hranu nesmí přenést žádnou hybnost do sousedního sloupce.
+    struct Split final : VolumeSeed {
+        VolumeCell Cell(int i,int,int k,VolumeCell cell) const override
+        {
+            if (i==0 && k==1) cell.alpha=.04;
+            if (k==0) cell.beta=.75;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int i,int,int,VolumeFace face) const override
+        {
+            if (a==MacAxis::X) face.areaM2=0;
+            if (a==MacAxis::Z && !i && face.areaM2) face.speed=-.4;
+            return face;
+        }
+    } split;
+    auto c=box(10);
+    c.nx=2; c.ny=1; c.nz=4; c.experimentalCuts=c.experimentalDeposition=c.experimentalSpray=true;
+    DomainWorld world,control;
+    REQUIRE(world.Prepare({{c,&split}}) && control.Prepare({{c,&split}}));
+    double total=0.;
+    for (int j=1;j<=20;++j) {
+        auto in=input(world);
+        in.walls={{1,MacAxis::Z,0,0,0,.25},{1,MacAxis::Z,1,0,0}};
+        const auto state=accept(world,j*.001,in);
+        const auto other=accept(control,j*.001,input(control));
+        const auto& g=*state->Find(1);
+        const auto& ref=*other->Find(1);
+        const double impulse=g.Transport().depositedNs/(c.dx*c.dx);
+        near(g.Projection().walls[0].dropImpulsePaS,.75*impulse);
+        near(g.Projection().walls[1].dropImpulsePaS,0.);
+        near(g.Transport().depositedNs,ref.Transport().depositedNs);
+        total+=impulse;
+        double momentum=0.;
+        for (int k=0;k<c.nz;++k) {
+            near(g.Cell(1,0,k)->alpha,0.);
+            const auto& cell=*g.Cell(0,0,k);
+            near(cell.alpha,ref.Cell(0,0,k)->alpha);
+            for (int h:{k,k+1}) {
+                double speed=g.Face(MacAxis::Z,0,0,h)->speed;
+                near(speed,ref.Face(MacAxis::Z,0,0,h)->speed);
+                momentum+=.5*speed*cell.alpha*cell.beta;
+            }
+        }
+        near(total,1000*c.dx*(.04*.4+momentum),1.e-8);
+    }
+    REQUIRE(total>0);
+}
+
+void drag()
+{
+    struct Slide final : VolumeSeed {
+        double speed=0;
+        bool block=false;
+        VolumeCell Cell(int,int,int k,VolumeCell cell) const override
+        {
+            if (block && !k) cell.beta=0;
+            cell.alpha=k==int(block) ? .04 : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int k,VolumeFace face) const override
+        {
+            if (a==MacAxis::X && k==int(block) && face.areaM2) face.speed=speed;
+            return face;
+        }
+    } slide;
+    for (double dt:{.0005,.002}) for (double u:{-.5,0.,.5})
+    for (double scale:{1.,1.6}) for (bool mirror:{false,true}) for (bool block:{false,true}) {
+        auto c=box(10);
+        c.nx=9; c.ny=1; c.nz=block ? 3 : 1;
+        c.experimentalImpact=true;
+        c.experimentalYScale=scale;
+        c.symmetryLowY=mirror;
+        c.boundaryDrag=.003;
+        c.obstacleDrag=.1;
+        slide.speed=u; slide.block=block;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&slide}}));
+        const auto state=accept(world,dt,input(world));
+        const double weight=(mirror ? 1. : 2.)*c.boundaryDrag/scale+
+                            (block ? c.obstacleDrag : 2.*c.boundaryDrag);
+        const double expected=u/(1.+dt*std::abs(u)*weight/c.dx);
+        near(state->Find(1)->Face(MacAxis::X,4,0,int(block))->speed,expected);
+    }
+    for (double invalid:{-.01,1.01,std::numeric_limits<double>::quiet_NaN()}) {
+        DomainWorld world;
+        auto c=box(5);
+        c.obstacleDrag=invalid;
+        REQUIRE(!world.Prepare({{c,nullptr}}));
+        c.obstacleDrag=0; c.boundaryDrag=invalid;
+        REQUIRE(!world.Prepare({{c,nullptr}}));
+    }
+}
+
+// Samostatně letící voda bez kontaktu se stěnou. Kontrolujeme těžiště
+// včetně chvilky, kdy se vrací do roviny vypuštění. Uvnitř hmoty
+// sledujeme rychlosti samostatně, aby správná rychlost nemohla zakrýt
+// nesprávný tok objemu. Počátek je půl metru od stěn kvůli rozptylu.
+void flight(bool enabled=true)
+{
+    struct Puff final : VolumeSeed {
+        int start=0;
+        double fill=0,u=0;
+        VolumeCell Cell(int i,int,int k,VolumeCell cell) const override
+        {
+            cell.alpha=i==start && k==start ? fill : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (face.areaM2) face.speed=a==MacAxis::Z ? 1.5 : a==MacAxis::X ? u : 0.;
+            return face;
+        }
+    } puff;
+    for (double fill:{.04,.5,1.}) for (int n:{20,32,40}) {
+        auto c=box(n);
+        c.nx=n; c.ny=1; c.nz=n;
+        c.gravity=9.81;
+        c.maxDt=fill==.04 ? .0005 : fill==.5 ? .001 : .002;
+        c.experimentalImpact=c.experimentalSpray=c.experimentalCuts=true;
+        c.experimentalDeposition=true;
+        c.experimentalFlight=enabled;
+        c.obstacleDrag=.1;
+        puff.start=n/2; puff.fill=fill; puff.u=fill==.5 ? -.6 : .6;
+        DomainWorld world;
+        REQUIRE(world.Prepare({{c,&puff}}));
+        double apex=0,previousZ=0,previousX=0,landed=0;
+        double errorX=0,errorZ=0,errorU=0,errorW=0;
+        for (int tick=1;tick<=31;++tick) {
+            const double t=tick*.01;
+            auto in=input(world);
+            const auto state=accept(world,t,in);
+            const auto& g=*state->Find(1);
+            double x=0,z=0,u=0,w=0;
+            for (int i=0;i<n;++i) for (int k=0;k<n;++k) {
+                const double m=g.Cell(i,0,k)->alpha/fill;
+                x+=m*(i-puff.start)*c.dx;
+                z+=m*(k-puff.start)*c.dx;
+                u+=.5*m*(g.Face(MacAxis::X,i,0,k)->speed+g.Face(MacAxis::X,i+1,0,k)->speed);
+                w+=.5*m*(g.Face(MacAxis::Z,i,0,k)->speed+g.Face(MacAxis::Z,i,0,k+1)->speed);
+            }
+            errorX=std::max(errorX,std::abs(x-puff.u*t));
+            errorZ=std::max(errorZ,std::abs(z-(1.5-.5*c.gravity*t)*t));
+            errorU=std::max(errorU,std::abs(u-puff.u));
+            errorW=std::max(errorW,std::abs(w-(1.5-c.gravity*t)));
+            apex=std::max(apex,z);
+            if (previousZ>0 && z<=0) landed=previousX+(x-previousX)*previousZ/(previousZ-z);
+            previousX=x;
+            previousZ=z;
+        }
+        std::cout<<enabled<<','<<n<<','<<fill<<','<<c.maxDt<<','<<errorX<<','<<errorZ<<','
+                 <<errorU<<','<<errorW<<','<<apex<<',';
+        if (landed) std::cout<<landed;
+        std::cout<<'\n';
+        if (enabled) {
+            REQUIRE(errorX<.002 && errorZ<.004 && errorU<.01 && errorW<.01);
+            near(apex,1.5*1.5/(2*c.gravity),.002);
+            near(landed,puff.u*3./c.gravity,.003);
+        }
+    }
+}
+
+// Návrat na pevnou plochu. Všech 16 sond pokryje celou šířku dna.
+// Čas a místo nárazu vážíme skutečně předanou svislou hybností.
+void landing()
+{
+    struct Cloud final : VolumeSeed {
+        int base=0;
+        VolumeCell Cell(int i,int,int k,VolumeCell cell) const override
+        {
+            cell.alpha=k==base && i==5 ? .04 : 0.;
+            return cell;
+        }
+        VolumeFace Face(MacAxis a,int,int,int,VolumeFace face) const override
+        {
+            if (face.areaM2) face.speed=a==MacAxis::Z ? 1.5 : a==MacAxis::X ? .3 : 0.;
+            return face;
+        }
+    } cloud;
+    std::cout<<"n,krok_s,casVrh_s,casDopad_s,xVrh_m,xDopad_m,rozptylSigma_m,opakovanaOkna\n";
+    double previous[3]{};
+    for (int n:{20,32,40}) {
+        int col=0;
+        for (double dt:{.0005,.001,.002}) {
+            auto c=box(n);
+            c.nx=16; c.ny=1; c.nz=n;
+            c.gravity=9.81;
+            c.maxDt=dt;
+            c.experimentalImpact=c.experimentalSpray=c.experimentalCuts=true;
+            c.experimentalDeposition=c.experimentalFlight=true;
+            cloud.base=n/5;
+            DomainWorld world;
+            REQUIRE(world.Prepare({{c,&cloud}}));
+            double impulse=0,moment=0,time=0,second=0;
+            int retries=0;
+            for (int tick=1;tick<=65;++tick) {
+                auto in=input(world);
+                for (int i=0;i<c.nx;++i) in.walls.push_back({1,MacAxis::Z,i,0,0});
+                const auto before=world.AcquireSnapshot();
+                VolumeTrial trial;
+                auto result=world.TryAdvance(.01*tick,in,trial);
+                if (result.status==StepStatus::RetrySmallerDt) {
+                    REQUIRE(before==world.AcquireSnapshot());
+                    ++retries;
+                    in.maxSubstep=.5*dt;
+                    result=world.TryAdvance(.01*tick,in,trial);
+                }
+                REQUIRE(result && world.Commit(trial));
+                const auto state=world.AcquireSnapshot();
+                near(state->Find(1)->MassKg(),before->Find(1)->MassKg(),1.e-10);
+                const auto& g=*state->Find(1);
+                double sum=0;
+                for (int i=0;i<c.nx;++i) {
+                    const double amount=g.Projection().walls[i].dropImpulsePaS*c.dx*c.dx;
+                    REQUIRE(amount>=0);
+                    sum+=amount;
+                    moment+=amount*(i-5)*c.dx;
+                    second+=amount*(i-5)*(i-5)*c.dx*c.dx;
+                }
+                near(sum,g.Transport().depositedNs);
+                impulse+=sum;
+                time+=sum*(tick-.5)*.01;
+            }
+            const double z0=(cloud.base+.5)*c.dx;
+            const double expected=(1.5+std::sqrt(1.5*1.5+2*c.gravity*z0))/c.gravity;
+            REQUIRE(impulse>0);
+            const double x=moment/impulse;
+            near(time/impulse,expected,.005);
+            near(x,.3*expected,.005);
+            REQUIRE(second/impulse>=x*x);
+            const double sigma=std::sqrt(second/impulse-x*x);
+            if (previous[col]) REQUIRE(sigma<previous[col]);
+            previous[col++]=sigma;
+            std::cout<<n<<','<<dt<<','<<expected<<','<<time/impulse<<','<<.3*expected<<','<<x<<','
+                     <<sigma<<','<<retries<<'\n';
+        }
+    }
+}
+
 } // namespace
 
 int main(int argc,char** argv)
@@ -747,6 +1631,18 @@ int main(int argc,char** argv)
     else if (group=="Impact") impact();
     else if (group=="Air") air();
     else if (group=="Film") film();
+    else if (group=="Transverse") transverse();
+    else if (group=="Spray") spray();
+    else if (group=="Cut") cut();
+    else if (group=="Deposition") deposition();
+    else if (group=="Drag") drag();
+    else if (group=="Flight") flight();
+    else if (group=="Landing") landing();
+    else if (group=="FlightReport") {
+        std::cout<<"let,n,alfa,krok_s,chybaX_m,chybaZ_m,chybaU_m_s,chybaW_m_s,vrchol_m,navratX_m\n";
+        flight();
+        flight(false);
+    }
     else return 2;
     return 0;
 }

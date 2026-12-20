@@ -1,0 +1,288 @@
+translate-20-500.csv   SurfaceLab translate 20 500 1
+steps=500 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0008788
+
+translate-60-20-500.csv   SurfaceLab translate 20 500 60
+steps=30000 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0212869
+
+translate-20-1000.csv   SurfaceLab translate 20 1000 1
+steps=1000 retries=0 minDt=0.001 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0008315
+
+translate-60-20-1000.csv   SurfaceLab translate 20 1000 60
+steps=60000 retries=0 minDt=0.000999999999998 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.021413
+
+translate-40-500.csv   SurfaceLab translate 40 500 1
+steps=500 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.003905
+
+translate-60-40-500.csv   SurfaceLab translate 40 500 60
+steps=30000 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.1778302
+
+translate-40-1000.csv   SurfaceLab translate 40 1000 1
+steps=1000 retries=0 minDt=0.001 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0038322
+
+translate-60-40-1000.csv   SurfaceLab translate 40 1000 60
+steps=60000 retries=0 minDt=0.000999999999998 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.1717996
+
+translate-80-500.csv   SurfaceLab translate 80 500 1
+steps=500 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0614794
+
+translate-60-80-500.csv   SurfaceLab translate 80 500 60
+steps=30000 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=1.6432016
+
+translate-80-1000.csv   SurfaceLab translate 80 1000 1
+steps=1000 retries=0 minDt=0.001 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0545683
+
+translate-60-80-1000.csv   SurfaceLab translate 80 1000 60
+steps=60000 retries=0 minDt=0.000999999999998 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=2.062478
+
+rotate-20-500.csv   SurfaceLab rotate 20 500 1
+steps=500 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0011883
+
+rotate-60-20-500.csv   SurfaceLab rotate 20 500 60
+steps=30000 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0289219
+
+rotate-20-1000.csv   SurfaceLab rotate 20 1000 1
+steps=1000 retries=0 minDt=0.001 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0008483
+
+rotate-60-20-1000.csv   SurfaceLab rotate 20 1000 60
+steps=60000 retries=0 minDt=0.000999999999998 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0230251
+
+rotate-40-500.csv   SurfaceLab rotate 40 500 1
+steps=500 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.004263
+
+rotate-60-40-500.csv   SurfaceLab rotate 40 500 60
+steps=30000 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.2093736
+
+rotate-40-1000.csv   SurfaceLab rotate 40 1000 1
+steps=1000 retries=0 minDt=0.001 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0044015
+
+rotate-60-40-1000.csv   SurfaceLab rotate 40 1000 60
+steps=60000 retries=0 minDt=0.000999999999998 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.1976374
+
+rotate-80-500.csv   SurfaceLab rotate 80 500 1
+steps=500 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.0461413
+
+rotate-60-80-500.csv   SurfaceLab rotate 80 500 60
+steps=30000 retries=0 minDt=0.002 maxDt=0.002 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=2.1064062
+
+rotate-80-1000.csv   SurfaceLab rotate 80 1000 1
+steps=1000 retries=0 minDt=0.001 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.042913
+
+rotate-60-80-1000.csv   SurfaceLab rotate 80 1000 60
+steps=60000 retries=0 minDt=0.000999999999998 maxDt=0.001 limited=0 roundoff_m3=0 worstStep_m3=0 residual=0 peak=0 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=2.0893565
+
+channel-20-2000.csv   SurfaceLab channel 20 2000 115
+p95_ms=4.9596
+steps=2300 retries=0 minDt=0.0005 maxDt=0.0005 limited=741990 roundoff_m3=5.30145110996e-14 worstStep_m3=1.18308141062e-15 residual=4.99984087348e-08 peak=6.98969833042 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.5547737
+
+channel-20-4000.csv   SurfaceLab channel 20 4000 115
+p95_ms=9.1441
+steps=4600 retries=0 minDt=0.00025 maxDt=0.00025 limited=1170223 roundoff_m3=1.51639369044e-13 worstStep_m3=2.88311041707e-15 residual=4.99989347454e-08 peak=6.89933452758 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=1.0082935
+
+channel-20-8000.csv   SurfaceLab channel 20 8000 115
+p95_ms=17.2013
+steps=9200 retries=0 minDt=0.000125 maxDt=0.000125 limited=1464112 roundoff_m3=4.08116929189e-13 worstStep_m3=6.80358547278e-15 residual=4.99948860251e-08 peak=6.8197797947 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=1.8657788
+
+fall-20-4000.csv   SurfaceLab fall 20 4000 165
+steps=1320 retries=0 minDt=0.00025 maxDt=0.00025 limited=52758 roundoff_m3=5.95970683622e-15 worstStep_m3=1.56125112838e-16 residual=4.99329925374e-08 peak=8.16629887175 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+contact=0.308 expected=0.319275428407 maxError=0.00574746193502 two=1 flight=0.32
+elapsed_s=0.1021209
+
+fall-20-8000.csv   SurfaceLab fall 20 8000 165
+steps=2640 retries=0 minDt=0.000125 maxDt=0.000125 limited=72389 roundoff_m3=1.65551473207e-14 worstStep_m3=6.60929644347e-16 residual=4.9983235714e-08 peak=8.26707163392 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+contact=0.31 expected=0.319275428407 maxError=0.00558480433046 two=1 flight=0.32
+elapsed_s=0.1850949
+
+channel-40-2000.csv   SurfaceLab channel 40 2000 115
+p95_ms=33.0224
+steps=2300 retries=0 minDt=0.0005 maxDt=0.0005 limited=7922899 roundoff_m3=4.68965217725e-14 worstStep_m3=7.94503351997e-16 residual=4.99992015112e-08 peak=7.0956488413 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=3.4062837
+
+channel-40-4000.csv   SurfaceLab channel 40 4000 115
+p95_ms=62.9702
+steps=4600 retries=0 minDt=0.00025 maxDt=0.00025 limited=13661265 roundoff_m3=1.09270214553e-13 worstStep_m3=1.53349555276e-15 residual=4.99996917293e-08 peak=7.1089889973 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=6.2453629
+
+channel-40-8000.csv   SurfaceLab channel 40 8000 115
+p95_ms=119.314
+steps=9200 retries=0 minDt=0.000125 maxDt=0.000125 limited=19749211 roundoff_m3=2.66094070427e-13 worstStep_m3=3.54404006142e-15 residual=4.99997170892e-08 peak=6.85174609127 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=11.7255066
+
+fall-40-4000.csv   SurfaceLab fall 40 4000 165
+steps=1320 retries=0 minDt=0.00025 maxDt=0.00025 limited=408120 roundoff_m3=3.84896752933e-15 worstStep_m3=7.3725747729e-17 residual=4.99995278083e-08 peak=11.0675189584 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+contact=0.312 expected=0.319275428407 maxError=0.00142113136992 two=1 flight=0.32
+elapsed_s=0.4792246
+
+fall-40-8000.csv   SurfaceLab fall 40 8000 165
+steps=2640 retries=0 minDt=0.000125 maxDt=0.000125 limited=586111 roundoff_m3=1.02874593447e-14 worstStep_m3=2.28116137091e-16 residual=4.99972990777e-08 peak=11.2302969171 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+contact=0.312 expected=0.319275428407 maxError=0.0013230423988 two=1 flight=0.32
+elapsed_s=0.8205977
+
+channel-80-2000.csv   SurfaceLab channel 80 2000 115
+first_retry=velocity step limit at 0.55
+p95_ms=367.897
+steps=2487 retries=19 minDt=0.000357142857143 maxDt=0.0005 limited=92463959 roundoff_m3=3.36658140763e-14 worstStep_m3=4.38017677684e-16 residual=4.99995226e-08 peak=7.7194569453 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=27.4407061
+
+channel-80-4000.csv   SurfaceLab channel 80 4000 115
+p95_ms=661.799
+steps=4600 retries=0 minDt=0.00025 maxDt=0.00025 limited=138295946 roundoff_m3=6.66436567319e-14 worstStep_m3=8.87311057962e-16 residual=4.99964456979e-08 peak=7.48838617593 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=48.7620416
+
+channel-80-8000.csv   SurfaceLab channel 80 8000 115
+p95_ms=1058.69
+steps=9200 retries=0 minDt=0.000125 maxDt=0.000125 limited=251464922 roundoff_m3=1.39119545096e-13 worstStep_m3=1.94375765483e-15 residual=4.9999782357e-08 peak=7.30683691269 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=89.7343236
+
+fall-80-4000.csv   SurfaceLab fall 80 4000 165
+steps=1320 retries=0 minDt=0.00025 maxDt=0.00025 limited=3838991 roundoff_m3=2.92745561952e-15 worstStep_m3=3.55618312575e-17 residual=4.99931853514e-08 peak=14.430012043 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+contact=0.314 expected=0.319275428407 maxError=0.000574978384576 two=1 flight=0.32
+elapsed_s=2.6020634
+
+fall-80-8000.csv   SurfaceLab fall 80 8000 165
+steps=2640 retries=0 minDt=0.000125 maxDt=0.000125 limited=5488260 roundoff_m3=6.12752884814e-15 worstStep_m3=9.32413868338e-17 residual=4.99972389837e-08 peak=14.0206051362 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+contact=0.314 expected=0.319275428407 maxError=0.000497834664047 two=1 flight=0.32
+elapsed_s=4.8373009
+
+jet-20-1000.csv   SurfaceLab jet 20 1000 35
+steps=350 retries=0 minDt=0.001 maxDt=0.001 limited=110063 roundoff_m3=1.8926250866e-15 worstStep_m3=1.45716771982e-16 residual=4.99938763123e-08 peak=4.0479306922 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.1700252
+
+jet-40-1000.csv   SurfaceLab jet 40 1000 35
+steps=350 retries=0 minDt=0.001 maxDt=0.001 limited=2905942 roundoff_m3=8.65732542434e-15 worstStep_m3=4.30211422042e-16 residual=4.99946373243e-08 peak=6.65972871533 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=2.0806541
+
+full-20-2000.csv   SurfaceLab full 20 2000 115
+p95_ms=74.2318
+steps=2300 retries=0 minDt=0.0005 maxDt=0.0005 limited=7670606 roundoff_m3=5.02551779355e-13 worstStep_m3=1.1407541578e-14 residual=4.99888673652e-08 peak=6.98966511021 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=7.7363996
+
+full-10-1000.csv   SurfaceLab full 10 1000 115
+p95_ms=3.3784
+steps=1150 retries=0 minDt=0.001 maxDt=0.001 limited=197382 roundoff_m3=4.22253401543e-14 worstStep_m3=1.88737914186e-15 residual=4.99312842374e-08 peak=6.05359210501 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=0.360895
+
+pbf-10-1000.csv   SurfaceLab pbf 10 1000 115
+p95_ms=2.5226 retries=0
+elapsed_s=0.243829
+
+full-16-1000.csv   SurfaceLab full 16 1000 115
+p95_ms=17.9299
+steps=1150 retries=0 minDt=0.001 maxDt=0.001 limited=1607535 roundoff_m3=1.03599979654e-13 worstStep_m3=3.96904731303e-15 residual=4.99002425326e-08 peak=6.73035979685 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=1.9083877
+
+pbf-20-1000.csv   SurfaceLab pbf 20 1000 115
+p95_ms=43.1231 retries=0
+elapsed_s=4.32801
+
+full-20-1000.csv   SurfaceLab full 20 1000 115
+p95_ms=41.1958
+steps=1150 retries=0 minDt=0.001 maxDt=0.001 limited=5129998 roundoff_m3=1.74177586891e-13 worstStep_m3=4.82947015712e-15 residual=4.99879788295e-08 peak=7.08175153215 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=0
+elapsed_s=4.2081872
+
+vent-30-1000.csv   SurfaceLab vent 30 1000 200
+first_retry=corrected velocity step limit at 0.63
+p95_ms=1542.64
+steps=2161 retries=184 minDt=0.00015625 maxDt=0.001 limited=326153523 roundoff_m3=1.35216187268e-12 worstStep_m3=1.48214773787e-14 residual=4.99936387701e-08 peak=11.2411468192 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=135.070252672
+elapsed_s=101.2569384
+
+vent-36-1000.csv   SurfaceLab vent 36 1000 200
+first_retry=corrected velocity step limit at 0.41
+p95_ms=3025.63
+steps=2409 retries=339 minDt=0.00015625 maxDt=0.001 limited=850908566 roundoff_m3=1.68099655912e-12 worstStep_m3=1.94289029309e-14 residual=4.99972708397e-08 peak=11.1081803723 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=120.783634859
+elapsed_s=229.5375214
+
+vent-40-1000.csv   SurfaceLab vent 40 1000 200
+first_retry=corrected velocity step limit at 0.41
+p95_ms=8016.37
+steps=2916 retries=872 minDt=3.90625e-05 maxDt=0.001 limited=1759443042 roundoff_m3=2.27257244117e-12 worstStep_m3=2.12052597703e-14 residual=4.99995354624e-08 peak=16.585593344 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=26.5599410522
+elapsed_s=470.6929334
+
+marin-20-2000.csv   SurfaceLab marin 20 2000 200
+p95_ms=161.73
+steps=4000 retries=0 minDt=0.0005 maxDt=0.0005 limited=44576878 roundoff_m3=9.02092799364e-13 worstStep_m3=1.3933298959e-14 residual=4.99993186078e-08 peak=7.97503948401 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=30.914308175
+elapsed_s=23.4260404
+
+marin-30-2000.csv   SurfaceLab marin 30 2000 200
+first_retry=capacity iteration limit at 1.43
+p95_ms=955.441
+steps=4001 retries=3 minDt=0.000416666666667 maxDt=0.0005 limited=383625655 roundoff_m3=2.08160752367e-12 worstStep_m3=2.45914399954e-14 residual=4.9996526643e-08 peak=10.8409358999 maxPockets=1 maxGasPa=3192.64203159 gas7_Pa_s=0 film7_Pa_s=123.756648755
+elapsed_s=125.2893253
+
+marin-32-1000.csv   SurfaceLab marin 32 1000 200
+first_retry=corrected velocity step limit at 0.62
+p95_ms=995.693
+steps=2075 retries=39 minDt=0.000625 maxDt=0.001 limited=397315188 roundoff_m3=1.28244055115e-12 worstStep_m3=1.48214773787e-14 residual=4.99940863047e-08 peak=11.175347332 maxPockets=2 maxGasPa=2521.87577922 gas7_Pa_s=0.700042707719 film7_Pa_s=112.886669229
+elapsed_s=105.0775558
+
+marin-20-500.csv   SurfaceLab marin 20 500 200
+first_retry=corrected velocity step limit at 0.42
+p95_ms=146.29
+steps=1221 retries=121 minDt=0.00015625 maxDt=0.002 limited=29875783 roundoff_m3=5.71440586632e-13 worstStep_m3=7.60502771868e-15 residual=4.99970595109e-08 peak=7.88071474008 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=34.4262152477
+elapsed_s=10.6574702
+
+marin-20-1000.csv   SurfaceLab marin 20 1000 200
+p95_ms=88.577
+steps=2000 retries=0 minDt=0.001 maxDt=0.001 limited=33115343 roundoff_m3=6.41566545569e-13 worstStep_m3=1.0325074129e-14 residual=4.99999792342e-08 peak=7.6634491524 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=22.1796426531
+elapsed_s=12.7679861
+
+marin-30-1000.csv   SurfaceLab marin 30 1000 200
+first_retry=corrected velocity step limit at 0.63
+p95_ms=1285.68
+steps=2063 retries=31 minDt=0.000625 maxDt=0.001 limited=275756733 roundoff_m3=1.23225514952e-12 worstStep_m3=1.47104550763e-14 residual=4.99936370358e-08 peak=11.6704514246 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=119.619395177
+elapsed_s=145.4838082
+
+marin-36-1000.csv   SurfaceLab marin 36 1000 200
+first_retry=corrected velocity step limit at 0.41
+p95_ms=4940.73
+steps=2229 retries=117 minDt=0.0003125 maxDt=0.001 limited=734031792 roundoff_m3=1.46721902254e-12 worstStep_m3=1.73194791842e-14 residual=4.99985082693e-08 peak=11.6718356521 maxPockets=3 maxGasPa=6194.25080281 gas7_Pa_s=0 film7_Pa_s=85.117522451
+elapsed_s=384.1849015
+
+marin-36-2000.csv   SurfaceLab marin 36 2000 200
+first_retry=capacity iteration limit at 1.45
+p95_ms=4674.54
+steps=4006 retries=18 minDt=0.000416666666667 maxDt=0.0005 limited=992791298 roundoff_m3=2.37985233772e-12 worstStep_m3=2.50355292053e-14 residual=4.99973047012e-08 peak=12.2133439161 maxPockets=2 maxGasPa=5330.33328145 gas7_Pa_s=0 film7_Pa_s=116.478944323
+elapsed_s=543.5453247
+
+marin-40-1000.csv   SurfaceLab marin 40 1000 200
+first_retry=corrected velocity step limit at 0.41
+p95_ms=13589.9
+steps=2635 retries=551 minDt=7.81249999999e-05 maxDt=0.001 limited=1470377577 roundoff_m3=1.92397630378e-12 worstStep_m3=2.1593837829e-14 residual=4.99996947597e-08 peak=17.2120391065 maxPockets=3 maxGasPa=6383.23754471 gas7_Pa_s=0 film7_Pa_s=31.8120792999
+elapsed_s=858.8663859
+
+marin-40-2000.csv   SurfaceLab marin 40 2000 200
+first_retry=corrected velocity step limit at 1.18
+p95_ms=9605.65
+steps=4036 retries=76 minDt=0.00015625 maxDt=0.0005 limited=1801413113 roundoff_m3=2.54134264494e-12 worstStep_m3=2.5923707625e-14 residual=4.99999883741e-08 peak=14.3953817844 maxPockets=3 maxGasPa=6848.02769847 gas7_Pa_s=0 film7_Pa_s=14.2269730659
+elapsed_s=887.3072671
+
+sensor-20-1000.csv   SurfaceLab sensor 20 1000 200
+p95_ms=10.4285
+steps=2000 retries=0 minDt=0.001 maxDt=0.001 limited=32604585 roundoff_m3=6.31656386266e-13 worstStep_m3=1.22124532709e-15 residual=4.99955670013e-08 peak=7.66344926059 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=22.0734088683
+elapsed_s=15.5682563

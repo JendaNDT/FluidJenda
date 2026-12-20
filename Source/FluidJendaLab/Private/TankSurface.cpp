@@ -6,16 +6,16 @@
 // closes the surface along walls. No assumption of one height per column.
 void FTankView::Mesh()
 {
-    using R=Lab::TankRun;
     Stream->SetVisibility(Visible && !Cut);
     if(!Visible || Cut) return;
     auto State=Field->Acquire().Snapshot;
     const auto& Grid=*State->Find(69);
+    const auto& Config=Grid.Config();
     TArray<FVector> P,N;
     TArray<int32> I,Node;
     TArray<FLinearColor> Dye;
-    constexpr int SX=R::X+1,SY=R::Y+1,SZ=R::Z+1;
-    constexpr int Stride[3]={1,SX,SX*SY};
+    const int SX=Config.nx+1,SY=Config.ny+1,SZ=Config.nz+1;
+    const int Stride[3]={1,SX,SX*SY};
     Node.Init(INDEX_NONE,SX*SY*SZ);
     auto Triangle=[&](int A,int B,int C) {
         const auto Cross=(P[B]-P[A])^(P[C]-P[A]);
@@ -23,7 +23,7 @@ void FTankView::Mesh()
         I.Append({A,C,B});
     };
     constexpr double Iso=.5;
-    for(int K=-1;K<R::Z;++K) for(int J=-1;J<R::Y;++J) for(int X=-1;X<R::X;++X) {
+    for(int K=-1;K<Config.nz;++K) for(int J=-1;J<Config.ny;++J) for(int X=-1;X<Config.nx;++X) {
         double V[8];
         int Mask=0;
         for(int B=0;B<8;++B) {
@@ -42,7 +42,7 @@ void FTankView::Mesh()
             ++Num;
         }
         const int M=(X+1)+SX*((J+1)+SY*(K+1));
-        const auto Point=(FVector(X+.5-R::X*.5,J+.5-R::Y*.5,K+.5)+Centre/Num)*(100*R::H);
+        const auto Point=(FVector(X+.5-Config.nx*.5,J+.5-Config.ny*.5,K+.5)+Centre/Num)*(100*Config.dx);
         Node[M]=P.Add(Point);
         N.Add(FVector::ZeroVector);
         for(int Axis=0;Axis<3;++Axis) {

@@ -1,12 +1,20 @@
 # FluidJenda
 
+**[v68 · Let vody nad překážkou](docs/protokoly/Vystrik-v68.md)** · [Výška, místo sestupu a tlak](docs/protokoly/v68-vystrik/let.html) · [Čidla P5 až P8](docs/protokoly/v68-vystrik/let.md) · Samostatná zkouška vrhu a dopadu prošla. Při přelití kvádru splnilo mez chyby impulsu P7 šest z deseti hlavních běhů. Tlak nastupuje pozdě a zatížení se soustředí příliš blízko zadní hrany. Obě úpravy zůstávají volitelné. **D05 je stále otevřené.**
+
+**[v68 · Přesné průřezy a dopad kapek](docs/protokoly/Prurezy-v68.md)** · [Porovnání tlaků](docs/protokoly/v68-prurezy/porovnani.md) · [Graf a řez](docs/protokoly/v68-prurezy/marin.html) · Volitelné oříznutí buněk zachovává polohu a objem kvádru. V okně nárazu P7 překročilo všech deset hlavních běhů mez chyby 15 %. Předchozí výsledek na zaokrouhlené překážce se tedy nepotvrdil. D05 zůstává otevřené.
+
+**[v68 · Kapky a vzduchová mezera](docs/protokoly/Rozstrik-v68.md)** · [Graf a řez nad P7](docs/protokoly/v68-rozstrik/marin.html) · Při směrovém zjemnění a zapnuté volbě `--spray` splnilo všech pět původních hrubších běhů mez chyby impulsu 15 %. První zatížení má zpoždění 110–120 ms. Další sítě ukázaly i podhodnocení tlaku. D05 zůstává otevřené.
+
+**[v68 · Rozlišení hrany překážky](docs/protokoly/Hrana-v68.md)** · [Graf zatížení P7](docs/protokoly/v68-hrana/marin.html) · Při příčném kroku 5 cm, podélném a svislém kroku 3,125 cm a časovém kroku do 0,5 ms klesla chyba impulsu P7 z 258 % na 5,2 %. Začátek zatížení zůstává opožděný o 110 ms. Laboratorní volba `--crest` je nepovinná.
+
 **[Nádrž v69](docs/Nadrz-v69.md)** · [Údolí](docs/Udoli-3D.md) · [Plán po v69](docs/Plan-3D.md#dva-rezimy) · [Čeština pluginu](docs/Cestina-pluginu.md)
 
 **Pokračování s asistentem** · [Společná pravidla](AGENTS.md) · [ChatGPT a Codex](docs/asistenti/ChatGPT-Codex.md) · [Claude Code](docs/asistenti/Claude-Code.md) · [Google Antigravity](docs/asistenti/Google-Antigravity.md) · [Kontrola připojení](docs/asistenti/Pripojeni.md)
 
 V aktuální pracovní verzi můžeš otevřít stavidlo, sledovat proud v řezu a obnovit uložený stav. [Začni tady](START.md). Vlastní rozhraní FluidJendy má být celé česky i v anglickém editoru. Část popisků a chyb zatím čeká na překlad. Starší záznamy níže popisují stav při vydání příslušné verze.
 
-**[v68 · Kontakt s vodou a zachycený vzduch](docs/protokoly/Kontakt-v68.md)** · [Porovnání s měřením MARIN](docs/protokoly/v68-kontakt/marin.html) · [Laboratoř](Lab/Volume3D/README.md) · Na sítích 2,78 a 2,5 cm splňují impulsy P1 i P7 mez 15 % v oknech nárazu. Krátké tlakové špičky zůstávají nadhodnocené.
+**[v68 · Tlakové špičky a čas nárazu](docs/protokoly/Naraz-v68.md)** · [Porovnání s měřením MARIN](docs/protokoly/v68-celo/marin.html) · [Laboratoř](Lab/Volume3D/README.md) · V laboratoři na sítích 2,78 a 2,5 cm klesly špičky P7 o 83–93 %. Impulsy i hladiny splnily meze, náraz na horní plochu je stále opožděný. Nová volba je v jádře výchozím nastavením vypnutá.
 
 **[v67 · Tlaková projekce na CPU](docs/protokoly/Projekce-v67.md)** · [Minuta klidné vody](docs/protokoly/v67/D02.csv) · [Dvě oddělené dutiny](docs/protokoly/v67/D03.csv) · [Spuštění zkoušek](Lab/Volume3D/README.md)
 

@@ -21,7 +21,7 @@ void FTankView::Start(AActor& Owner)
 {
     auto& World=*Owner.GetWorld();
     PC=World.GetFirstPlayerController();
-    if(!PC || !Run.Start()) { UE_LOG(LogTemp,Error,TEXT("Tank69 initialization failed")); return; }
+    if(!PC || !Run.Start()) { UE_LOG(LogTemp,Error,TEXT("Nádrž se nepodařilo připravit. Spusť pokus znovu.")); return; }
     auto* Rig=World.SpawnActor<AActor>();
     Field=NewObject<UFluidJendaVolumeComponent>(Rig);
     Field->RegisterComponent();
@@ -55,12 +55,33 @@ void FTankView::Start(AActor& Owner)
     PC->SetShowMouseCursor(false);
     if(FParse::Param(FCommandLine::Get(),TEXT("TankCapture"))) Capture=60;
     Update();
+    FParse::Value(FCommandLine::Get(),TEXT("TankFilmFrames="),FilmFrames);
+    FilmFrames=FMath::Clamp(FilmFrames,1,Lab::TankFilm::MaxFrame);
+#if !UE_BUILD_SHIPPING
+    if(FParse::Param(FCommandLine::Get(),TEXT("TankFilmCheck"))) {
+        Playing=Preview=false;
+        FilmFrames=40;
+        CheckTick=0;
+        RecordFilm();
+        return;
+    }
+#endif
+    if(FParse::Param(FCommandLine::Get(),TEXT("TankFilmPlay"))) OpenFilm(true);
     UE_LOG(LogTemp,Display,TEXT("Tank69 ready: gate=%d material=%d"),Gate!=nullptr,Material!=nullptr);
 }
 
 FTankView::~FTankView()
 {
     if(Pending.IsValid()) Pending.Wait();
+    StopRecording=true;
+    if(Recording.IsValid()) Recording.Wait();
+}
+
+void FTankView::Preset(int Index)
+{
+    Azimuth=Index==1 ? 17 : 0;
+    Elevation=Index==1 ? 16 : Index==2 ? 3 : 86;
+    Distance=Index==1 ? 595 : Index==2 ? 545 : 485;
 }
 
 void FTankView::View()
@@ -75,9 +96,14 @@ void FTankView::View()
 
 void FTankView::Update()
 {
-    DisplayFrame=Run.frame;
-    Field->Publish(Run.world.AcquireSnapshot());
-    if(Gate) Gate->SetActorLocation(FVector(-45,0,Run.frame ? 129 : 99));
+    DisplayFrame=FilmFile ? Film.Position() : Run.frame;
+    Field->Publish(FilmFile ? Film.Snapshot() : Run.world.AcquireSnapshot());
+    const int NewLayers=Field->Acquire().Snapshot->Find(69)->Config().ny;
+    if(NewLayers!=Layers) {
+        Slice=int((Slice+.5)*NewLayers/Layers);
+        Layers=NewLayers;
+    }
+    if(Gate) Gate->SetActorLocation(FVector(-45,0,DisplayFrame ? 129 : 99));
     Mesh();
 }
 
@@ -88,9 +114,8 @@ void FTankView::Complete()
     Pending=TFuture<FluidJenda::StepResult>();
     if(!Result) {
         Playing=Preview=false;
-        Message=UTF8_TO_TCHAR(Result.reason);
-        Notice=8;
-        UE_LOG(LogTemp,Error,TEXT("Tank69 frame %d: %s"),Run.frame,*Message);
+        Notify(TEXT("Výpočet se zastavil. Poslední stav zůstal zachovaný. Klávesou R obnov nádrž."));
+        UE_LOG(LogTemp,Error,TEXT("Nádrž, krok %d, důvod selhání výpočtu: %s"),Run.frame,UTF8_TO_TCHAR(Result.reason));
         return;
     }
     Update();
@@ -119,14 +144,18 @@ void FTankView::File(bool Save)
             if(Ok) Update();
         }
     }
-    Message=Ok ? (Save ? TEXT("Uloženo") : TEXT("Obnoveno")) : TEXT("Chyba souboru");
-    Notice=2;
+    if(Ok) Notify(Save ? TEXT("Stav nádrže uložen.") : TEXT("Stav nádrže obnoven."));
+    else Notify(Save ? TEXT("Uložení selhalo. Nádrž se nezměnila. Zkontroluj místo na disku.")
+                     : TEXT("Stav nelze načíst. Nádrž se nezměnila. Zkontroluj soubor Tank69.fj69."));
     UE_LOG(LogTemp,Display,TEXT("Tank69 file %s at %d"),*Message,DisplayFrame);
 }
 
 void FTankView::Tick(float Dt)
 {
     if(!Field) return;
+#if !UE_BUILD_SHIPPING
+    if(CheckTick>=0) { CheckFilm(); return; }
+#endif
     Notice-=Dt;
     if(Pending.IsValid() && Pending.IsReady()) Complete();
     const auto Key=[this](FKey K){ return PC->WasInputKeyJustPressed(K); };
@@ -134,13 +163,22 @@ void FTankView::Tick(float Dt)
     if(Key(EKeys::Tab)) Overlay=!Overlay;
     if(Key(EKeys::V)) { Visible=!Visible; Mesh(); }
     if(Key(EKeys::C)) { Cut=!Cut; Visible=true; Mesh(); }
-    Slice=FMath::Clamp(Slice+int(Key(EKeys::PageUp))-int(Key(EKeys::PageDown)),0,Lab::TankRun::Y-1);
-    if(Key(EKeys::One) || Key(EKeys::B)) { Azimuth=17; Elevation=16; Distance=595; }
-    if(Key(EKeys::Two) || Key(EKeys::F)) { Azimuth=0; Elevation=3; Distance=545; }
+    Slice=FMath::Clamp(Slice+int(Key(EKeys::PageUp))-int(Key(EKeys::PageDown)),0,Layers-1);
+    if(Key(EKeys::One) || Key(EKeys::B)) Preset(1);
+    if(Key(EKeys::Two) || Key(EKeys::F)) Preset(2);
+    if(Key(EKeys::Three)) Preset(3);
     Azimuth+=(Down(EKeys::Right)-Down(EKeys::Left))*55*Dt;
     Elevation=FMath::Clamp(Elevation+(Down(EKeys::Up)-Down(EKeys::Down))*42*Dt,1.,86.);
     Distance=FMath::Clamp(Distance+25*(int(Key(EKeys::MouseScrollDown))-int(Key(EKeys::MouseScrollUp))),125.,900.);
     View();
+    if(Capture>0 && !Preview && --Capture==0)
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Tank69.png"),true,false);
+    if(Key(EKeys::P))
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Tank69View.png"),true,false);
+    if(Recording.IsValid() || FilmFile || Key(EKeys::J) || Key(EKeys::Z)) {
+        TickFilm(Dt);
+        return;
+    }
     const bool Step=Key(EKeys::N),Reset=Key(EKeys::R),Replay=Key(EKeys::G),Pause=Key(EKeys::SpaceBar);
     const bool Save=Key(EKeys::K),Load=Key(EKeys::L);
     if(Step || Reset || Replay || Pause || Save || Load) {
@@ -158,9 +196,5 @@ void FTankView::Tick(float Dt)
         Clock=FMath::Max(0.,Clock-Lab::TankRun::Dt);
         Pending=Async(EAsyncExecution::ThreadPool,[this](){ return Run.Step(); });
     }
-    if(Capture>0 && !Preview && --Capture==0)
-        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Tank69.png"),true,false);
-    if(Key(EKeys::P))
-        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Tank69View.png"),true,false);
 }
 

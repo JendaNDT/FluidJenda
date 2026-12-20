@@ -1,0 +1,46 @@
+marin-20-1000.csv   SurfaceLab marin 20 1000 200 --spray --cut --deposit --plume --flight --track
+flight=1 plume=1 boundaryDrag=0.003 obstacleDrag=0.1 cut=1 solid_m3=0.01024 deposit=1 grid=64x10x25 cells_per_m=20,20,20 crest_m=0.16 front_m=0.83 layers=3 spray=1
+section_z=0.2 section_y=0.025 probes_x=0.775,0.769,0.725,
+p95_ms=315.9491
+steps=2000 retries=0 minDt=0.001 maxDt=0.001 limited=18030739 roundoff_m3=6.07193072596e-13 worstStep_m3=8.16013923099e-15 residual=4.99949358711e-08 peak=10.5354268519 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=-0.205328421305
+elapsed_s=42.5977228
+
+marin-22-1000.csv   SurfaceLab marin 22 1000 200 --spray --cut --deposit --plume --flight --track
+flight=1 plume=1 boundaryDrag=0.003 obstacleDrag=0.1 cut=1 solid_m3=0.01024 deposit=1 grid=71x11x27 cells_per_m=22,22,22 crest_m=0.16 front_m=0.83 layers=3 spray=1
+section_z=0.181818181818 section_y=0.0227272727273 probes_x=0.806,0.769,0.696,
+first_retry=velocity step limit at 1.11
+p95_ms=430.8751
+steps=2036 retries=14 minDt=0.000714285714286 maxDt=0.001 limited=31968684 roundoff_m3=7.6524277789e-13 worstStep_m3=9.82547376793e-15 residual=4.99968746447e-08 peak=9.31333420865 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=10.8554384245
+elapsed_s=50.1035327
+
+marin-24-1000.csv   SurfaceLab marin 24 1000 200 --spray --cut --deposit --plume --flight --track
+flight=1 plume=1 boundaryDrag=0.003 obstacleDrag=0.1 cut=1 solid_m3=0.01024 deposit=1 grid=77x12x30 cells_per_m=24,24,24 crest_m=0.16 front_m=0.83 layers=3 spray=1
+section_z=0.166666666667 section_y=0.0208333333333 probes_x=0.770833333333,0.769,0.729166666667,
+first_retry=corrected velocity step limit at 0.42
+p95_ms=2630.0977
+steps=2321 retries=275 minDt=0.00015625 maxDt=0.001 limited=90021512 roundoff_m3=1.27443940323e-12 worstStep_m3=1.49324996812e-14 residual=4.99990617961e-08 peak=30.3178783208 maxPockets=1 maxGasPa=2822.7965695 gas7_Pa_s=0 film7_Pa_s=0.320855296535
+elapsed_s=163.0832973
+
+marin-26-1000.csv   SurfaceLab marin 26 1000 200 --spray --cut --deposit --plume --flight --track
+flight=1 plume=1 boundaryDrag=0.003 obstacleDrag=0.1 cut=1 solid_m3=0.01024 deposit=1 grid=84x13x32 cells_per_m=26,26,26 crest_m=0.16 front_m=0.83 layers=4 spray=1
+section_z=0.192307692308 section_y=0.0192307692308 probes_x=0.806,0.769,0.696,
+first_retry=corrected velocity step limit at 0.42
+p95_ms=1137.3515
+steps=2318 retries=34 minDt=0.000625 maxDt=0.001 limited=89585513 roundoff_m3=1.17067938052e-12 worstStep_m3=1.45994327738e-14 residual=4.99899165619e-08 peak=10.4384517836 maxPockets=0 maxGasPa=0 gas7_Pa_s=0 film7_Pa_s=2.21978760816
+elapsed_s=119.1234684
+
+marin-28-1000.csv   SurfaceLab marin 28 1000 200 --spray --cut --deposit --plume --flight --track
+flight=1 plume=1 boundaryDrag=0.003 obstacleDrag=0.1 cut=1 solid_m3=0.01024 deposit=1 grid=90x14x35 cells_per_m=28,28,28 crest_m=0.16 front_m=0.83 layers=4 spray=1
+section_z=0.178571428571 section_y=0.0178571428571 probes_x=0.806,0.769,0.696,
+first_retry=velocity step limit at 0.68
+p95_ms=2952.7206
+steps=2294 retries=57 minDt=0.0003125 maxDt=0.001 limited=135058441 roundoff_m3=1.23890911399e-12 worstStep_m3=1.46549439251e-14 residual=4.99992095422e-08 peak=7.59345181159 maxPockets=1 maxGasPa=3195.51990845 gas7_Pa_s=0 film7_Pa_s=5.23141838762
+elapsed_s=291.3983576
+
+marin-30-1000.csv   SurfaceLab marin 30 1000 200 --spray --cut --deposit --plume --flight --track
+flight=1 plume=1 boundaryDrag=0.003 obstacleDrag=0.1 cut=1 solid_m3=0.01024 deposit=1 grid=97x15x37 cells_per_m=30,30,30 crest_m=0.16 front_m=0.83 layers=4 spray=1
+section_z=0.166666666667 section_y=0.0166666666667 probes_x=0.783333333333,0.769,0.716666666667,
+first_retry=corrected velocity step limit at 0.42
+p95_ms=3009.0623
+steps=2537 retries=62 minDt=0.0003125 maxDt=0.001 limited=278613399 roundoff_m3=1.62859317828e-12 worstStep_m3=1.93733917797e-14 residual=4.99999073042e-08 peak=26.7563470101 maxPockets=5 maxGasPa=2569.80191846 gas7_Pa_s=0 film7_Pa_s=20.9304024467
+elapsed_s=317.1890374

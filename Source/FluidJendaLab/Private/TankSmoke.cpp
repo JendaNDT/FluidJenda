@@ -1,6 +1,8 @@
 #include "TankView.h"
 #include "FluidJendaVolumeComponent.h"
 #include "Engine/World.h"
+#include "UnrealClient.h"
+#include "Misc/Paths.h"
 
 namespace {
 bool CheckFields(UWorld& First,UWorld& Second)
@@ -47,3 +49,71 @@ bool FTankView::Smoke(UWorld& First)
     Other->DestroyWorld(false);
     return Ok;
 }
+
+#if !UE_BUILD_SHIPPING
+// Samostatný běh -TankFilmCheck. Obě kamery čtou tentýž soubor.
+void FTankView::CheckFilm()
+{
+    if(Recording.IsValid()) {
+        if(!Recording.IsReady()) return;
+        TickFilm(0);
+        Notice=0;
+    }
+    const auto Finish=[this](bool Ok) {
+        FilmFile.Reset();
+        IFileManager::Get().Delete(*FilmPath);
+        UE_LOG(LogTemp,Display,TEXT("TankFilmCheck %s"),Ok?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+    };
+    // Po obou přehráních vrať živou nádrž a pořiď srovnatelný záběr.
+    if(CheckTick>=160) {
+        if(CheckTick==160) {
+            FilmFile.Reset();
+            Preset(2);
+            View();
+            Update();
+        }
+        if(Run.frame<30) {
+            if(!Run.Step()) { Finish(false); return; }
+            Update();
+        }
+        if(CheckTick==220)
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Automation/Tank69/Hra.png"),true,false);
+        if(++CheckTick==240) Finish(Layers==12 && DisplayFrame==30 && !FilmFile);
+        return;
+    }
+    if(!FilmFile || Film.Last()!=40 || Run.frame || Pending.IsValid() || !Gate ||
+       Layers!=24 || Field->Acquire().Snapshot->Find(69)->Config().dx!=.0375) {
+        Finish(false);
+        return;
+    }
+    const bool Top=CheckTick>=80;
+    const int Tick=CheckTick++%80;
+    const int Fps=Top ? 120 : 30;
+    const int Steps=Fps*3/10;
+    if(Tick==0) {
+        Preset(Top?3:2);
+        View();
+        Clock=0;
+        Playing=true;
+        if(!SeekFilm(0)) { Finish(false); return; }
+    }
+    if(Tick<Steps) {
+        AdvanceFilm(1.f/Fps);
+        const auto State=Field->Acquire().Snapshot;
+        const int Frame=(Tick+1)*100/Fps;
+        const bool Opened=Frame>0 && Tick*100/Fps==0;
+        if(!Playing || DisplayFrame!=Frame || State->time!=Frame*Lab::TankRun::Dt ||
+           State->events.size()!=(Opened?1u:0u) || Gate->GetActorLocation().Z!=(Frame?129:99)) {
+            Finish(false);
+            return;
+        }
+    }
+    if(Tick==Steps) Playing=false;
+    if(Tick==60) {
+        const FString Name=Top ? TEXT("Shora.png") : TEXT("Celne.png");
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Automation/Tank69")/Name,true,false);
+    }
+    if(Top && Tick==79 && (!SeekFilm(40) || !SeekFilm(0))) Finish(false);
+}
+#endif

@@ -3,17 +3,24 @@
 
 namespace Lab {
 // Fixed laboratory geometry. All lengths are in metres, all times in seconds.
-struct TankRun final : FluidJenda::VolumeSeed {
-    static constexpr int X=40,Y=12,Z=20,Gate=14,Sill=8,Lift=4;
-    static constexpr double H=.075,Dt=.01;
+template<int Scale>
+struct TankModel final : FluidJenda::VolumeSeed {
+    static_assert(Scale>0);
+    static constexpr int X=40*Scale,Y=12*Scale,Z=20*Scale;
+    static constexpr int Gate=14*Scale,Sill=8*Scale,Lift=4*Scale;
+    static constexpr double H=.075/Scale,Dt=.01;
+    static constexpr double MaxStep=Scale==1 ? 0. : Dt/Scale;
     static constexpr int Preview=31;
     FluidJenda::DomainWorld world;
     int frame=0;
-    FluidJenda::VolumeCell Cell(int i,int j,int k,FluidJenda::VolumeCell c) const override {
+    static bool Solid(int i,int j,int k) {
         const bool shelf=i<Gate && k<Sill;
-        const bool block=i>=27 && i<30 && j>=6 && j<10 && k<6;
-        c.beta=shelf || block ? 0 : 1;
-        const int level=i<Gate ? 17 : 2;
+        const bool block=i>=27*Scale && i<30*Scale && j>=6*Scale && j<10*Scale && k<6*Scale;
+        return shelf || block;
+    }
+    FluidJenda::VolumeCell Cell(int i,int j,int k,FluidJenda::VolumeCell c) const override {
+        c.beta=Solid(i,j,k) ? 0 : 1;
+        const int level=(i<Gate ? 17 : 2)*Scale;
         c.alpha=c.beta && k<level ? 1 : 0;
         c.pressurePa=c.alpha*9810.*H*(level-k-.5);
         return c;
@@ -30,11 +37,12 @@ struct TankRun final : FluidJenda::VolumeSeed {
         if(result) frame=atFrame;
         return result;
     }
-    FluidJenda::StepResult Step() {
+    FluidJenda::StepResult Step(double maxStep=MaxStep) {
         using namespace FluidJenda;
         VolumeInputs in;
         in.mode=VolumeMode::FreeSurface;
         in.settleTraces=true;
+        in.maxSubstep=maxStep;
         in.revision=world.AcquireSnapshot()->revision;
         in.gates={{69,Gate,Sill+Lift}};
         if (!frame) in.markers={{Dt,1,69}};
@@ -42,7 +50,8 @@ struct TankRun final : FluidJenda::VolumeSeed {
         auto result=world.TryAdvance((frame+1)*Dt,in,trial);
         for(int attempt=0;attempt<6 && result.status==StepStatus::RetrySmallerDt;++attempt) {
             if(!(result.recommendedDt>0)) break;
-            in.maxSubstep=result.recommendedDt*.85;
+            const double reduced=result.recommendedDt*.85;
+            if(!in.maxSubstep || reduced<in.maxSubstep) in.maxSubstep=reduced;
             result=world.TryAdvance((frame+1)*Dt,in,trial);
         }
         if (!result) return result;
@@ -51,4 +60,6 @@ struct TankRun final : FluidJenda::VolumeSeed {
         return result;
     }
 };
+using TankRun=TankModel<1>;
+using FilmRun=TankModel<2>;
 }

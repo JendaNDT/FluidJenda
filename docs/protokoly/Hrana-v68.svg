@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="626" viewBox="0 0 1120 626" font-family="Segoe UI,Arial,sans-serif" fill="#133247">
+<title>P7 · tlak a kumulovaný impuls na horní ploše překážky</title>
+<rect width="1120" height="626" fill="#f3f6f7"/>
+<text x="35" y="34" text-anchor="start" font-size="14" font-weight="700" fill="#46667c">FLUIDJENDA    /    v68    /    MARIN     •     P7</text>
+<text x="35" y="72" text-anchor="start" font-size="29" font-weight="700" fill="#18374d">Dopad na horní plochu překážky</text>
+<path d="M560 63L590 63" fill="none" stroke="#79889b" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="598" y="68" text-anchor="start" font-size="16" font-weight="600" fill="#79889b">Původní síť</text>
+<path d="M744 63L774 63" fill="none" stroke="#ce561b" stroke-width="3" />
+<text x="782" y="68" text-anchor="start" font-size="16" font-weight="600" fill="#ce561b">Zjemnění X/Z</text>
+<path d="M937 63L967 63" fill="none" stroke="#007568" stroke-width="3" />
+<text x="975" y="68" text-anchor="start" font-size="16" font-weight="600" fill="#007568">Měření</text>
+<text x="35" y="115" text-anchor="start" font-size="18" font-weight="700" fill="#18374d">Příčný krok 5 cm   ·   krok do 0,5 ms</text>
+<text x="1090" y="115" text-anchor="end" font-size="16" font-weight="600" fill="#31536b">Impuls   332,5 → 97,8 Pa·s     /     měření 93,0 Pa·s</text>
+<rect fill="white" x="33" y="129" rx="9" width="519" height="204"/>
+<text x="95" y="155" text-anchor="start" font-size="15" font-weight="600" fill="#18374d">Průměr tlaku za 10 ms (Pa)</text>
+<text x="85" y="305.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">0</text>
+<path d="M95 301.0L530 301.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="272.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">400</text>
+<path d="M95 268.5L530 268.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="240.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">800</text>
+<path d="M95 236.0L530 236.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="207.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">1200</text>
+<path d="M95 203.5L530 203.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="175.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">1600</text>
+<path d="M95 171.0L530 171.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="95.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">0,9</text>
+<text x="182.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,0</text>
+<text x="269.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,1</text>
+<text x="356.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,2</text>
+<text x="443.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,3</text>
+<text x="530.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,4</text>
+<path d="M242.9 171L242.9 301" fill="none" stroke="#517677" stroke-width="1.4" stroke-dasharray="3 3"/>
+<polyline points="103.7,301.00 112.4,301.00 121.1,301.00 129.8,301.00 138.5,301.00 147.2,301.00 155.9,301.00 164.6,301.00 173.3,301.00 182.0,301.00 190.7,300.99 199.4,300.97 208.1,300.90 216.8,296.85 225.5,291.87 234.2,246.17 242.9,228.54 251.6,229.14 260.3,222.82 269.0,221.44 277.7,224.71 286.4,232.46 295.1,232.65 303.8,235.16 312.5,237.21 321.2,239.07 329.9,240.77 338.6,238.67 347.3,224.09 356.0,232.31 364.7,236.86 373.4,236.80 382.1,234.97 390.8,234.04 399.5,233.11 408.2,231.36 416.9,230.16 425.6,226.80 434.3,225.27 443.0,223.88 451.7,222.47 460.4,220.92 469.1,218.29 477.8,215.81 486.5,211.62 495.2,204.78 503.9,196.18 512.6,192.36 521.3,186.13 530.0,179.53" fill="none" stroke="#79889b" stroke-width="2.7" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<polyline points="103.7,301.00 112.4,301.00 121.1,301.00 129.8,301.00 138.5,301.00 147.2,301.00 155.9,301.00 164.6,301.00 173.3,301.00 182.0,301.00 190.7,301.00 199.4,301.00 208.1,301.00 216.8,301.00 225.5,301.00 234.2,301.00 242.9,301.00 251.6,301.00 260.3,301.00 269.0,301.00 277.7,301.00 286.4,301.00 295.1,301.00 303.8,301.00 312.5,301.00 321.2,301.00 329.9,301.00 338.6,286.55 347.3,283.02 356.0,293.93 364.7,293.00 373.4,284.69 382.1,274.84 390.8,276.78 399.5,270.78 408.2,273.46 416.9,265.54 425.6,266.71 434.3,268.24 443.0,267.70 451.7,267.33 460.4,266.44 469.1,265.15 477.8,262.73 486.5,259.16 495.2,251.07 503.9,248.58 512.6,241.29 521.3,234.08 530.0,226.96" fill="none" stroke="#ce561b" stroke-width="2.7"  stroke-linejoin="round"/>
+<polyline points="103.7,299.46 112.4,299.27 121.1,299.52 129.8,299.38 138.5,299.04 147.2,299.36 155.9,298.80 164.6,299.39 173.3,297.01 182.0,299.72 190.7,298.10 199.4,296.70 208.1,296.96 216.8,296.88 225.5,295.26 234.2,294.26 242.9,285.29 251.6,274.49 260.3,289.87 269.0,289.07 277.7,291.24 286.4,283.84 295.1,303.05 303.8,301.56 312.5,297.32 321.2,297.24 329.9,300.29 338.6,297.18 347.3,296.03 356.0,297.76 364.7,294.05 373.4,280.86 382.1,274.68 390.8,278.63 399.5,279.30 408.2,248.34 416.9,247.55 425.6,256.92 434.3,267.99 443.0,276.04 451.7,277.13 460.4,284.15 469.1,286.73 477.8,289.12 486.5,294.03 495.2,287.25 503.9,280.62 512.6,254.24 521.3,232.66 530.0,230.90" fill="none" stroke="#007568" stroke-width="2.7"  stroke-linejoin="round"/>
+<rect fill="white" x="573" y="129" rx="9" width="519" height="204"/>
+<text x="635" y="155" text-anchor="start" font-size="15" font-weight="600" fill="#18374d">Impuls od 0,90 s (Pa·s)</text>
+<text x="625" y="305.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">0</text>
+<path d="M635 301.0L1070 301.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="272.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">90</text>
+<path d="M635 268.5L1070 268.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="240.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">180</text>
+<path d="M635 236.0L1070 236.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="207.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">270</text>
+<path d="M635 203.5L1070 203.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="175.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">360</text>
+<path d="M635 171.0L1070 171.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="635.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">0,9</text>
+<text x="722.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,0</text>
+<text x="809.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,1</text>
+<text x="896.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,2</text>
+<text x="983.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,3</text>
+<text x="1070.0" y="322" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,4</text>
+<path d="M782.9 171L782.9 301" fill="none" stroke="#517677" stroke-width="1.4" stroke-dasharray="3 3"/>
+<polyline points="635.0,301.00 643.7,301.00 652.4,301.00 661.1,301.00 669.8,301.00 678.5,301.00 687.2,301.00 695.9,301.00 704.6,301.00 713.3,301.00 722.0,301.00 730.7,301.00 739.4,301.00 748.1,300.99 756.8,300.81 765.5,300.40 774.2,297.97 782.9,294.75 791.6,291.55 800.3,288.08 809.0,284.54 817.7,281.15 826.4,278.11 835.1,275.07 843.8,272.14 852.5,269.31 861.2,266.55 869.9,263.88 878.6,261.11 887.3,257.69 896.0,254.64 904.7,251.79 913.4,248.93 922.1,246.00 930.8,243.02 939.5,240.00 948.2,236.91 956.9,233.76 965.6,230.46 974.3,227.10 983.0,223.67 991.7,220.18 1000.4,216.62 1009.1,212.94 1017.8,209.16 1026.5,205.19 1035.2,200.91 1043.9,196.25 1052.6,191.42 1061.3,186.32 1070.0,180.92" fill="none" stroke="#79889b" stroke-width="2.7" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<polyline points="635.0,301.00 643.7,301.00 652.4,301.00 661.1,301.00 669.8,301.00 678.5,301.00 687.2,301.00 695.9,301.00 704.6,301.00 713.3,301.00 722.0,301.00 730.7,301.00 739.4,301.00 748.1,301.00 756.8,301.00 765.5,301.00 774.2,301.00 782.9,301.00 791.6,301.00 800.3,301.00 809.0,301.00 817.7,301.00 826.4,301.00 835.1,301.00 843.8,301.00 852.5,301.00 861.2,301.00 869.9,301.00 878.6,300.36 887.3,299.56 896.0,299.24 904.7,298.89 913.4,298.16 922.1,297.00 930.8,295.92 939.5,294.58 948.2,293.36 956.9,291.78 965.6,290.26 974.3,288.80 983.0,287.32 991.7,285.82 1000.4,284.29 1009.1,282.70 1017.8,280.99 1026.5,279.14 1035.2,276.92 1043.9,274.59 1052.6,271.93 1061.3,268.96 1070.0,265.67" fill="none" stroke="#ce561b" stroke-width="2.7"  stroke-linejoin="round"/>
+<polyline points="635.0,301.00 643.7,300.93 652.4,300.85 661.1,300.79 669.8,300.72 678.5,300.63 687.2,300.56 695.9,300.46 704.6,300.39 713.3,300.21 722.0,300.15 730.7,300.02 739.4,299.83 748.1,299.65 756.8,299.47 765.5,299.22 774.2,298.92 782.9,298.22 791.6,297.04 800.3,296.54 809.0,296.01 817.7,295.58 826.4,294.82 835.1,294.91 843.8,294.93 852.5,294.77 861.2,294.60 869.9,294.57 878.6,294.40 887.3,294.18 896.0,294.04 904.7,293.73 913.4,292.83 922.1,291.66 930.8,290.67 939.5,289.70 948.2,287.36 956.9,284.99 965.6,283.03 974.3,281.56 983.0,280.45 991.7,279.39 1000.4,278.64 1009.1,278.01 1017.8,277.48 1026.5,277.17 1035.2,276.56 1043.9,275.65 1052.6,273.58 1061.3,270.54 1070.0,267.42" fill="none" stroke="#007568" stroke-width="2.7"  stroke-linejoin="round"/>
+<text x="35" y="360" text-anchor="start" font-size="18" font-weight="700" fill="#18374d">Příčný krok 3,33 cm   ·   krok do 1 ms</text>
+<text x="1090" y="360" text-anchor="end" font-size="16" font-weight="600" fill="#31536b">Impuls   142,3 → 114,6 Pa·s     /     měření 93,0 Pa·s</text>
+<rect fill="white" x="33" y="374" rx="9" width="519" height="204"/>
+<text x="95" y="400" text-anchor="start" font-size="15" font-weight="600" fill="#18374d">Průměr tlaku za 10 ms (Pa)</text>
+<text x="85" y="550.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">0</text>
+<path d="M95 546.0L530 546.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="517.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">400</text>
+<path d="M95 513.5L530 513.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="485.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">800</text>
+<path d="M95 481.0L530 481.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="452.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">1200</text>
+<path d="M95 448.5L530 448.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="85" y="420.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">1600</text>
+<path d="M95 416.0L530 416.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="95.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">0,9</text>
+<text x="182.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,0</text>
+<text x="269.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,1</text>
+<text x="356.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,2</text>
+<text x="443.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,3</text>
+<text x="530.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,4</text>
+<path d="M242.9 416L242.9 546" fill="none" stroke="#517677" stroke-width="1.4" stroke-dasharray="3 3"/>
+<polyline points="103.7,546.00 112.4,546.00 121.1,546.00 129.8,546.00 138.5,546.00 147.2,546.00 155.9,546.00 164.6,546.00 173.3,546.00 182.0,546.00 190.7,546.00 199.4,546.00 208.1,546.00 216.8,546.00 225.5,546.00 234.2,546.00 242.9,546.00 251.6,546.00 260.3,546.00 269.0,546.00 277.7,546.00 286.4,546.00 295.1,546.00 303.8,546.00 312.5,546.00 321.2,546.00 329.9,546.00 338.6,543.40 347.3,528.85 356.0,531.37 364.7,533.42 373.4,529.35 382.1,524.56 390.8,500.43 399.5,495.17 408.2,493.72 416.9,479.61 425.6,480.30 434.3,482.88 443.0,486.25 451.7,489.88 460.4,490.96 469.1,486.97 477.8,482.95 486.5,481.74 495.2,478.67 503.9,474.49 512.6,472.18 521.3,469.16 530.0,465.44" fill="none" stroke="#79889b" stroke-width="2.7" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<polyline points="103.7,546.00 112.4,546.00 121.1,546.00 129.8,546.00 138.5,546.00 147.2,546.00 155.9,546.00 164.6,546.00 173.3,546.00 182.0,546.00 190.7,546.00 199.4,546.00 208.1,546.00 216.8,546.00 225.5,546.00 234.2,546.00 242.9,546.00 251.6,546.00 260.3,546.00 269.0,546.00 277.7,546.00 286.4,546.00 295.1,546.00 303.8,546.00 312.5,546.00 321.2,546.00 329.9,545.99 338.6,532.32 347.3,526.64 356.0,535.51 364.7,533.51 373.4,526.38 382.1,521.37 390.8,516.92 399.5,516.50 408.2,510.95 416.9,507.14 425.6,506.51 434.3,506.48 443.0,505.08 451.7,502.67 460.4,501.06 469.1,499.80 477.8,496.86 486.5,498.20 495.2,492.19 503.9,484.15 512.6,480.10 521.3,466.97 530.0,459.48" fill="none" stroke="#ce561b" stroke-width="2.7"  stroke-linejoin="round"/>
+<polyline points="103.7,544.46 112.4,544.27 121.1,544.52 129.8,544.38 138.5,544.04 147.2,544.36 155.9,543.80 164.6,544.39 173.3,542.01 182.0,544.72 190.7,543.10 199.4,541.70 208.1,541.96 216.8,541.88 225.5,540.26 234.2,539.26 242.9,530.29 251.6,519.49 260.3,534.87 269.0,534.07 277.7,536.24 286.4,528.84 295.1,548.05 303.8,546.56 312.5,542.32 321.2,542.24 329.9,545.29 338.6,542.18 347.3,541.03 356.0,542.76 364.7,539.05 373.4,525.86 382.1,519.68 390.8,523.63 399.5,524.30 408.2,493.34 416.9,492.55 425.6,501.92 434.3,512.99 443.0,521.04 451.7,522.13 460.4,529.15 469.1,531.73 477.8,534.12 486.5,539.03 495.2,532.25 503.9,525.62 512.6,499.24 521.3,477.66 530.0,475.90" fill="none" stroke="#007568" stroke-width="2.7"  stroke-linejoin="round"/>
+<rect fill="white" x="573" y="374" rx="9" width="519" height="204"/>
+<text x="635" y="400" text-anchor="start" font-size="15" font-weight="600" fill="#18374d">Impuls od 0,90 s (Pa·s)</text>
+<text x="625" y="550.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">0</text>
+<path d="M635 546.0L1070 546.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="517.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">40</text>
+<path d="M635 513.5L1070 513.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="485.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">80</text>
+<path d="M635 481.0L1070 481.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="452.5" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">120</text>
+<path d="M635 448.5L1070 448.5" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="625" y="420.0" text-anchor="end" font-size="13" font-weight="400" fill="#4e677a">160</text>
+<path d="M635 416.0L1070 416.0" fill="none" stroke="#d1dce3" stroke-width="1" />
+<text x="635.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">0,9</text>
+<text x="722.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,0</text>
+<text x="809.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,1</text>
+<text x="896.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,2</text>
+<text x="983.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,3</text>
+<text x="1070.0" y="567" text-anchor="middle" font-size="13" font-weight="400" fill="#4e677a">1,4</text>
+<path d="M782.9 416L782.9 546" fill="none" stroke="#517677" stroke-width="1.4" stroke-dasharray="3 3"/>
+<polyline points="635.0,546.00 643.7,546.00 652.4,546.00 661.1,546.00 669.8,546.00 678.5,546.00 687.2,546.00 695.9,546.00 704.6,546.00 713.3,546.00 722.0,546.00 730.7,546.00 739.4,546.00 748.1,546.00 756.8,546.00 765.5,546.00 774.2,546.00 782.9,546.00 791.6,546.00 800.3,546.00 809.0,546.00 817.7,546.00 826.4,546.00 835.1,546.00 843.8,546.00 852.5,546.00 861.2,546.00 869.9,546.00 878.6,545.74 887.3,544.02 896.0,542.56 904.7,541.30 913.4,539.64 922.1,537.49 930.8,532.94 939.5,527.85 948.2,522.63 956.9,515.99 965.6,509.42 974.3,503.10 983.0,497.13 991.7,491.52 1000.4,486.01 1009.1,480.11 1017.8,473.81 1026.5,467.38 1035.2,460.65 1043.9,453.50 1052.6,446.11 1061.3,438.43 1070.0,430.37" fill="none" stroke="#79889b" stroke-width="2.7" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<polyline points="635.0,546.00 643.7,546.00 652.4,546.00 661.1,546.00 669.8,546.00 678.5,546.00 687.2,546.00 695.9,546.00 704.6,546.00 713.3,546.00 722.0,546.00 730.7,546.00 739.4,546.00 748.1,546.00 756.8,546.00 765.5,546.00 774.2,546.00 782.9,546.00 791.6,546.00 800.3,546.00 809.0,546.00 817.7,546.00 826.4,546.00 835.1,546.00 843.8,546.00 852.5,546.00 861.2,546.00 869.9,546.00 878.6,544.63 887.3,542.69 896.0,541.65 904.7,540.40 913.4,538.43 922.1,535.97 930.8,533.06 939.5,530.11 948.2,526.61 956.9,522.72 965.6,518.77 974.3,514.82 983.0,510.73 991.7,506.40 1000.4,501.90 1009.1,497.28 1017.8,492.37 1026.5,487.59 1035.2,482.21 1043.9,476.02 1052.6,469.43 1061.3,461.53 1070.0,452.88" fill="none" stroke="#ce561b" stroke-width="2.7"  stroke-linejoin="round"/>
+<polyline points="635.0,546.00 643.7,545.85 652.4,545.67 661.1,545.52 669.8,545.36 678.5,545.17 687.2,545.00 695.9,544.78 704.6,544.62 713.3,544.22 722.0,544.09 730.7,543.80 739.4,543.37 748.1,542.97 756.8,542.56 765.5,541.98 774.2,541.31 782.9,539.74 791.6,537.09 800.3,535.97 809.0,534.78 817.7,533.81 826.4,532.09 835.1,532.29 843.8,532.35 852.5,531.98 861.2,531.61 869.9,531.54 878.6,531.15 887.3,530.66 896.0,530.33 904.7,529.64 913.4,527.62 922.1,524.99 930.8,522.75 939.5,520.58 948.2,515.32 956.9,509.97 965.6,505.56 974.3,502.26 983.0,499.77 991.7,497.38 1000.4,495.69 1009.1,494.27 1017.8,493.08 1026.5,492.38 1035.2,491.01 1043.9,488.97 1052.6,484.29 1061.3,477.46 1070.0,470.45" fill="none" stroke="#007568" stroke-width="2.7"  stroke-linejoin="round"/>
+<text x="35" y="605" text-anchor="start" font-size="16" font-weight="400" fill="#46667c">Vodorovná osa udává čas v sekundách. Svislá čára značí začátek výrazného zatížení v měření (1,07 s).</text>
+</svg>

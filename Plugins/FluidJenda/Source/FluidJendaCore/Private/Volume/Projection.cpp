@@ -13,7 +13,9 @@ constexpr std::size_t none=std::size_t(-1);
 struct Row {
     double link[6]{}, diagonal=0, flux=0;
     std::size_t root=none;
-    bool surface=false;
+    std::size_t gasRoot=none;
+    double opening=0;
+    bool surface=false, cushion=false, seal=false;
 };
 struct Edge {
     double* speed;
@@ -73,15 +75,6 @@ class PressureProjection {
         return grid.cells[i].alpha>=(freeSurface ? .1 : 1.);
     }
 
-    // VOF alone cannot distinguish a moving sheet from a new hole in
-    // a partially filled cell. Require a fully resolved seal to trap air.
-    // Keep an existing seal until the interface passes the cell centre.
-    bool gasPath(std::size_t i) const
-    {
-        const auto& cell=grid.cells[i];
-        return cell.alpha<(cell.sealsAir ? .5 : 1.-1.e-12);
-    }
-
     StepResult retry(const char* reason) const
     {
         return {StepStatus::RetrySmallerDt,reason,c.id,worst,step*.5,error};
@@ -109,26 +102,36 @@ class PressureProjection {
         indices[x]=y;
     }
 
+    // Gas compliance in the units of the pressure matrix.
+    double storage(std::size_t i) const
+    {
+        return grid.cells[i].beta*(1-grid.cells[i].alpha)*c.material.DensityKgM3()*c.dx*c.dx/(c.airBulkPa*step*step);
+    }
+
     void cavities()
     {
         pockets=linkCount=0;
         if (!links) return;
         const auto top=n-stride[2];
         for (std::size_t i=0;i<n;++i) {
-            if (active(i) || !grid.cells[i].beta) continue;
-            const auto group=rows[i].root;
+            const auto group=rows[i].gasRoot;
             if (group>=top) continue;
+            if (rows[i].cushion) {
+                ++pockets;
+                continue;
+            }
             auto& row=rows[group];
             // In cell units the storage term is V rho dx^2 / (K dt^2).
             // The previous pressure is averaged by gas volume on merger.
-            const double volume=1-grid.cells[i].alpha;
-            const double storage=volume*c.material.DensityKgM3()*c.dx*c.dx/(c.airBulkPa*step*step);
-            row.diagonal+=storage;
-            row.flux+=storage*grid.cells[i].gasPa;
-            if (group==i) { ++pockets; pressure[i]=row.flux/row.diagonal; }
+            const double capacity=storage(i);
+            row.diagonal+=capacity;
+            row.flux+=capacity*grid.cells[i].gasPa;
+            if (group==i) ++pockets;
         }
         stats.maxPockets=std::max(stats.maxPockets,pockets);
         if (!pockets) return;
+        for (std::size_t i=0;i<top;++i)
+            if (rows[i].gasRoot==i && !active(i)) pressure[i]=rows[i].flux/rows[i].diagonal;
         for (std::size_t e=0;e<last[2];++e) {
             const auto& edge=edges[e];
             const bool left=active(edge.lo);
@@ -141,18 +144,22 @@ class PressureProjection {
         }
     }
 
-    StepResult topology(const std::vector<VolumeSource>& sources)
+    StepResult topology(const std::vector<VolumeSource>& sources,const VolumeTransport& transport)
     {
         const double area=c.dx*c.dx;
+        const bool traceAir=links || (freeSurface && c.experimentalImpact);
         for (std::size_t i=0;i<n;++i) {
             const double alpha=grid.cells[i].alpha;
             if (!freeSurface && alpha!=0 && alpha!=1)
                 return {StepStatus::Unsupported,"projection requires cell-aligned interfaces",c.id,i};
             pressure[i]=active(i) ? grid.cells[i].pressurePa : 0.;
-            if (links) indices[i]=i>=n-stride[2] ? none : i;
+            if (traceAir) indices[i]=i>=n-stride[2] ? none : i;
         }
         std::size_t count=0;
         for (int a=0;a<3;++a) {
+            // y = s y', v = s v'. Divergence se nemění, při převodu
+            // tlakového gradientu a zrychlení vzniknou dva faktory 1/s.
+            const double stretch=a==1 ? c.experimentalYScale : 1.;
             const int nx=c.nx+(a==0), ny=c.ny+(a==1), nz=c.nz+(a==2);
             std::size_t f=0;
             for (int z=0;z<nz;++z) for (int y=0;y<ny;++y) for (int x=0;x<nx;++x,++f) {
@@ -162,7 +169,7 @@ class PressureProjection {
                 if (!face.areaM2) continue; // includes every outer face
                 const std::size_t hi=(std::size_t(z)*c.ny+y)*c.nx+x,lo=hi-stride[a];
                 const bool left=active(lo), right=active(hi);
-                if (links && gasPath(lo) && gasPath(hi))
+                if (traceAir && grid.cells[lo].GasPath() && grid.cells[hi].GasPath())
                     joinGas(lo,hi);
                 if (!left && !right) {
                     // A sub-voxel remnant stranded away from the face by
@@ -182,13 +189,13 @@ class PressureProjection {
                 const double fraction=face.areaM2/area;
                 if (!(fraction>0)) return {StepStatus::Invalid,"face underflow",c.id,f};
                 const double wet=grid.cells[left ? lo : hi].alpha;
-                const double gradient=left && right ? 1. : 1./std::max(.1,wet-.5);
+                const double gradient=(left && right ? 1. : 1./std::max(.1,wet-.5))/(stretch*stretch);
                 edges[count++]={&face.speed,fraction,gradient,lo,hi};
                 if (left) rows[lo].diagonal+=gradient*fraction;
                 if (right) rows[hi].diagonal+=gradient*fraction;
                 if (left && right) {
-                    rows[lo].link[2*a+1]=fraction;
-                    rows[hi].link[2*a]=fraction;
+                    rows[lo].link[2*a+1]=fraction*gradient;
+                    rows[hi].link[2*a]=fraction*gradient;
                 } else rows[left ? lo : hi].surface=true;
             }
             last[a]=count;
@@ -206,8 +213,36 @@ class PressureProjection {
             haveSources=true;
         }
 
-        if (links) for (std::size_t i=0;i<n;++i)
-            if (!active(i) && grid.cells[i].beta) rows[i].root=findGas(i);
+        if (traceAir) for (std::size_t i=0;i<n;++i) {
+            const auto& cell=grid.cells[i];
+            if (!cell.beta || !cell.GasPath()) continue;
+            const auto group=findGas(i);
+            auto& row=rows[i];
+            if (group==none) {
+                // Skryté rozhraní v odvětrané smíšené buňce. Po aktivaci
+                // posledního souseda nezmizí volný prostor uvnitř buňky.
+                // Přibližná plocha (1-α) a vzdálenost α/2 v jednotkách dx.
+                // Otevřená stěna k plynu už obdobný člen v řádku má.
+                if (c.experimentalImpact && active(i) && !row.surface && !cell.flooded) {
+                    row.opening=2*(1-cell.alpha)/cell.alpha;
+                    row.diagonal+=row.opening;
+                    row.surface=true;
+                }
+                continue;
+            }
+            if (!links) continue;
+            if (!active(i)) row.root=group;
+            if (!active(group)) row.gasRoot=group;
+            else if (const auto seal=transport.WallGapSeal(i); seal<n) {
+                // No separate gas row left. Treat each sealed wall column
+                // as a local spring. Incoming water compresses its void
+                // instead of stopping instantly at the cell boundary.
+                row.gasRoot=i;
+                rows[seal].seal=true;
+                row.surface=row.cushion=true;
+                row.diagonal+=storage(i);
+            }
+        }
         auto* queue=indices.get();
         for (std::size_t i=0;i<n;++i) {
             if (!active(i) || rows[i].root!=none) continue;
@@ -399,6 +434,52 @@ class PressureProjection {
         return {};
     }
 
+    // Překryv stopy odtržené vody s původní buňkou po pádu těžiště.
+    // Tloušťka vrstvy nad suchou částí je v jednotkách dx. Rychlost
+    // v ose Y je už ve výpočetních souřadnicích, stejně jako šířka.
+    double landing(int x,int y,int z,double thickness,double down,double span) const
+    {
+        if (down<0) return 0.;
+        const double distance=span*(1.-.5*std::clamp(thickness,0.,1.));
+        const double speed=down+std::sqrt(down*down+2*c.gravity*c.dx*distance);
+        if (!(speed>0)) return 0.;
+        const double u=.5*(grid.Face(MacAxis::X,x,y,z)->speed+grid.Face(MacAxis::X,x+1,y,z)->speed);
+        const double v=.5*(grid.Face(MacAxis::Y,x,y,z)->speed+grid.Face(MacAxis::Y,x,y+1,z)->speed);
+        const auto overlap=[&](double velocity) {
+            return std::max(0.,1.-2*distance*std::abs(velocity)/speed);
+        };
+        return overlap(u)*overlap(v);
+    }
+
+    // Dopad je známý až po omezení toků. Promítnout ho na stejnou
+    // plochu jako ostatní členy, aniž bychom znovu započetli plyn.
+    StepResult deposits(double time,const std::vector<WallProbe>& probes,const VolumeTransport& transport)
+    {
+        for (std::size_t q=0;q<probes.size();++q) {
+            const auto& p=probes[q];
+            if (p.region!=c.id || p.normal!=MacAxis::Z || p.intoFluid!=1) continue;
+            double sum=0,weight=0;
+            for (int u=0;u<2;++u) for (int v=0;v<2;++v) {
+                const double w=(u ? std::abs(p.u) : 1-std::abs(p.u))*
+                               (v ? std::abs(p.v) : 1-std::abs(p.v));
+                const int x=p.i+(p.u<0 ? -u : u),y=p.j+(p.v<0 ? -v : v);
+                const auto* cell=grid.Cell(x,y,p.k);
+                if (!w || !cell || !cell->beta || grid.Face(p.normal,x,y,p.k)->areaM2) continue;
+                weight+=w;
+                sum+=w*transport.Deposit(cell-grid.cells.get());
+            }
+            auto& out=stats.walls[q];
+            const double impulse=sum/weight;
+            out.dropImpulsePaS+=impulse;
+            out.impulsePaS+=impulse;
+            out.pressurePa+=impulse/step;
+            if (!(std::isfinite(out.impulsePaS) && std::isfinite(out.pressurePa)))
+                return {StepStatus::Invalid,"Neplatný impuls kapek",c.id,q};
+            if (out.pressurePa>out.peakPa) { out.peakPa=out.pressurePa; out.peakTime=time; }
+        }
+        return {};
+    }
+
     // Sample the projected field *before* moving the interface. Recover
     // the wall value with dp/dn = rho g.n, using the next wet centre to
     // estimate the quadratic term. No extrapolation across an air gap.
@@ -429,6 +510,10 @@ class PressureProjection {
                 }
                 weight+=w;
                 const auto idx=std::size_t(cell-grid.cells.get());
+                const double du=p.u-(p.u<0 ? -u : u),dv=p.v-(p.v<0 ? -v : v);
+                double column=0;
+                const double area=freeSurface ? transport.WetFace(idx,a,sign<0,du,dv,column) : double(active(idx));
+                wet+=w*area;
                 if (!active(idx)) {
                     if (freeSurface) gas+=w*pressure[idx];
                     // A sub-threshold basal film carries its own weight
@@ -436,11 +521,7 @@ class PressureProjection {
                     if (freeSurface && cell->alpha>0 && head>0) {
                         const auto* above=grid.Cell(pos[0],pos[1],pos[2]+1);
                         if (!above || !above->alpha) {
-                            double column=0;
-                            const double du=p.u-(p.u<0 ? -u : u),dv=p.v-(p.v<0 ? -v : v);
-                            const double area=transport.WetFace(idx,a,false,du,dv,column);
-                            wet+=w*area;
-                            sum+=w*head*std::min(column,area);
+                            sum+=w*head*cell->beta*std::min(column,area);
                             raw+=w*head*cell->alpha;
                         }
                     }
@@ -448,27 +529,37 @@ class PressureProjection {
                 }
                 pos[a]+=sign;
                 const auto* inner=grid.Face(p.normal,pos[0],pos[1],pos[2]);
-                double value=pressure[idx]+.5*head;
+                // Střed tlaku zůstává na původní síti. U rovinného
+                // řezu je poloha stěny posunuta o pevnou část buňky.
+                const double distance=c.experimentalCuts ? cell->beta-.5 : .5;
+                double value=pressure[idx]+distance*head;
                 bool covered=false;
                 if (inner && inner->areaM2) {
                     const auto j=sign>0 ? idx+stride[a] : idx-stride[a];
                     covered=active(j);
-                    if (active(j)) value+=(pressure[idx]-pressure[j]-head)*.125;
+                    if (active(j)) value+=(pressure[idx]-pressure[j]-head)*(.5*distance*distance);
                     else if (head>0 && cell->alpha<.6)
-                        value=pressure[idx]+(cell->alpha-.1)*head;
+                        value=pressure[idx]+(cell->beta*cell->alpha-.1)*head;
                 }
-                const double du=p.u-(p.u<0 ? -u : u),dv=p.v-(p.v<0 ? -v : v);
-                double column=0;
-                const double area=freeSurface ? transport.WetFace(idx,a,sign<0,du,dv,column) : 1.;
-                wet+=w*area;
                 sum+=w*area*value;
                 // A liquid sheet can span the column before it touches the
                 // wall. Transfer the unresolved normal reaction in proportion
                 // to the liquid volume over the dry part of the footprint.
                 // Use the mixed-cell pressure, without the head of a fictitious
-                // water column across the gas gap. Never count wet area twice.
-                if (freeSurface && covered && column>area)
-                    film+=w*(column-area)*pressure[idx];
+                // water column across the gas gap. Pressure already carried
+                // by the gas must not be added again as a film load.
+                const auto group=rows[idx].gasRoot;
+                const double gasPa=group==none ? 0. : pressure[group];
+                gas+=w*(1-area)*gasPa;
+                if (freeSurface && covered && column>area) {
+                    // Jen vodorovná podlaha s odvětranou mezerou. Kapalina
+                    // mimo stopu dál putuje skutečným tokem. Sonda nesmí
+                    // měnit pole rychlostí ani tlak uzavřené kapsy.
+                    const double support=c.experimentalSpray && a==2 && sign>0 &&
+                        group==none && area<1. ? landing(pos[0],pos[1],p.k,
+                            (column-area)/(1-area),-inner->speed,cell->beta) : 1.;
+                    film+=w*(column-area)*support*(pressure[idx]-gasPa);
+                }
                 raw+=w*value;
             }
             auto& out=stats.walls[q];
@@ -510,10 +601,13 @@ class PressureProjection {
         }
         for (std::size_t i=0;i<n;++i)
             rhs[i]=active(i) ? (rhs[i]+rows[i].flux/area)/scale : rows[i].flux;
+        if (pockets) for (std::size_t i=0;i<n;++i)
+            if (rows[i].cushion) rhs[i]+=storage(i)*grid.cells[i].gasPa;
         if (auto result=solve(); !result) return result;
         if (pockets) for (std::size_t i=0;i<n;++i) {
-            if (active(i) || rows[i].root>=n-stride[2]) continue;
-            pressure[i]=pressure[rows[i].root];
+            if (rows[i].gasRoot==none) continue;
+            if (!active(i)) pressure[i]=pressure[rows[i].gasRoot];
+            else if (!rows[i].cushion) continue;
             stats.maxAbsGasPa=std::max(stats.maxAbsGasPa,std::abs(pressure[i]));
         }
         stats.residual=std::max(stats.residual,error);
@@ -534,6 +628,7 @@ class PressureProjection {
                 image[edge.hi]-=edge.area*speed;
             }
             bound+=peak;
+            if (a==1) peak*=c.experimentalYScale; // Fyzická mez, CFL výše zůstává na síti.
             speedSquared+=peak*peak;
         }
         grid.UpdateStepLimit(bound);
@@ -542,7 +637,12 @@ class PressureProjection {
         const double speed=std::sqrt(speedSquared); // conservative bound from axis maxima
         if (speed>stats.peakSpeed) { stats.peakSpeed=speed; stats.peakTime=time; }
         for (std::size_t i=0;i<n;++i) if (active(i)) {
-            const double mismatch=step*std::abs(image[i]-rows[i].flux/area)/(grid.cells[i].beta*c.dx);
+            const double compression=rows[i].cushion ?
+                storage(i)*scale*(pressure[i]-grid.cells[i].gasPa) : 0.;
+            // Tok k vnitřnímu rozhraní mění zaplnění, nikoli průtok
+            // pevnou stěnou. Vodu stále přenášejí jen skutečné stěny.
+            const double interfaceFlux=rows[i].opening*scale*pressure[i];
+            const double mismatch=step*std::abs(image[i]+compression+interfaceFlux-rows[i].flux/area)/(grid.cells[i].beta*c.dx);
             if (!(mismatch<=c.divergenceTolerance))
                 return {StepStatus::RetrySmallerDt,"divergence tolerance",c.id,i,step*.5,error};
             stats.maxDivergenceDt=std::max(stats.maxDivergenceDt,mismatch);
@@ -577,6 +677,10 @@ public:
     {
         const bool prescribed=inputs.mode==VolumeMode::Advection;
         freeSurface=inputs.mode==VolumeMode::FreeSurface;
+        if (c.experimentalYScale!=1. && (!freeSurface || !inputs.sources.empty()))
+            return {StepStatus::Unsupported,"Měřítko Y vyžaduje volnou hladinu bez zdrojů",c.id};
+        if ((c.experimentalCuts || c.experimentalDeposition || c.boundaryDrag || c.obstacleDrag || c.experimentalFlight) && (!freeSurface || !inputs.sources.empty()))
+            return {StepStatus::Unsupported,"Průřezy, výstřik, dopady a odpor stěn vyžadují volnou hladinu bez zdrojů",c.id};
         settleTraces=inputs.settleTraces;
         VolumeTransport transport(grid,prescribed);
         if (freeSurface || prescribed) {
@@ -603,7 +707,7 @@ public:
         direction=residual+n;
         image=direction+n;
         if (!freeSurface) {
-            if (auto result=topology(sources); !result) return result;
+            if (auto result=topology(sources,transport); !result) return result;
         }
         for (double end:ends) {
             step=end-start;
@@ -611,18 +715,29 @@ public:
                 std::fill_n(rows.get(),n,Row{});
                 std::fill_n(components.get(),n,Component{});
                 stats.components=stats.closed=0;
-                if (auto result=topology(sources); !result) return result;
+                if (auto result=topology(sources,transport); !result) return result;
             }
             if (auto result=advance(end,sources); !result) return result;
             if (auto result=measure(end,inputs.walls,transport); !result) return result;
             if (freeSurface) {
                 for (std::size_t i=0;i<n;++i) {
-                    grid.cells[i].gasPa=active(i) ? 0. : pressure[i];
+                    const auto group=rows[i].gasRoot;
+                    grid.cells[i].gasPa=group==none ? 0. : pressure[group];
                     grid.cells[i].pressurePa=active(i) ? pressure[i] : 0.;
-                    grid.cells[i].sealsAir=false;
+                    // Suppress nucleation by residuals without blocking
+                    // lateral vent paths through mixed cells.
+                    auto& cell=grid.cells[i];
+                    cell.flooded=links && (cell.flooded || cell.alpha>=1.-1.e-12);
+                    cell.sealsAir=rows[i].seal;
                 }
-                for (std::size_t k=0;k<linkCount;++k) grid.cells[links[k].water].sealsAir=true;
+                for (std::size_t k=0;k<linkCount;++k) {
+                    const auto i=links[k].water;
+                    if (rows[i].gasRoot==none) grid.cells[i].sealsAir=true;
+                }
                 if (auto result=transport.Step(step); !result) return result;
+                if (c.experimentalDeposition) {
+                    if (auto result=deposits(end,inputs.walls,transport); !result) return result;
+                }
             }
             start=end;
         }

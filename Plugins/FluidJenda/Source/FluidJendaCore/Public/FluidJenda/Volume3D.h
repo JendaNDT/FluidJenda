@@ -32,6 +32,24 @@ struct VolumeConfig {
     double pressureTolerance=1.e-9, divergenceTolerance=1.e-6;
     // Linearised adiabatic air at one atmosphere. Zero vents every cavity.
     double airBulkPa=1.4*101325.;
+    // Pokus v68 pro volnou hladinu. Mění přenos hybnosti a projekci
+    // u odvětraného rozhraní. Čas a síla nárazu zatím závisejí na síti.
+    bool experimentalImpact=false;
+    // Pokus v68 pro rozptýlenou vodu a přenos zatížení nad mezerou.
+    bool experimentalSpray=false;
+    // Laboratorní transformace pro volnou hladinu bez zdrojů. Síť,
+    // rychlosti stěn a objemy zůstávají ve výpočetních souřadnicích.
+    // Fyzické y, vy a objem násobí volající měřítkem s. Tlak v Pa
+    // se nemění. Pro běžnou krychlovou síť je s = 1.
+    double experimentalYScale=1.;
+    // Pokusná volná hladina se zadanými průřezy a dopadem kapek.
+    bool experimentalCuts=false, experimentalDeposition=false;
+    // Bezrozměrný kvadratický odpor tečného pohybu u pevných stěn.
+    // Nula zachovává volný skluz. Spodní hranice Y může být rovinou souměrnosti.
+    double boundaryDrag=0, obstacleDrag=0;
+    bool symmetryLowY=false;
+    // Přenos nerozlišeného výstřiku bez předpokladu jediné rovinné hladiny.
+    bool experimentalFlight=false;
     Point3 Upper() const { return origin+Point3{nx*dx,ny*dx,nz*dx}; }
 };
 
@@ -47,8 +65,12 @@ struct VolumeBudget {
 struct VolumeCell {
     double alpha=0, beta=1; // liquid/open volume, open/total volume
     double pressurePa=0;    // gauge at cell centre
-    double gasPa=0;         // excess pressure carried by a resolved air pocket
+    double gasPa=0;         // gauge in a cavity or sealed wall gap, also in mixed cells
     bool sealsAir=false;    // previous liquid boundary of a resolved pocket
+    bool flooded=false;     // suppress wall-gap nucleation in formerly full water
+    // A continuous sheet traps air. An existing seal opens when the
+    // interface passes the centre, even across a change of gas model.
+    bool GasPath() const { return alpha<(sealsAir ? .5 : 1.-1.e-12); }
 };
 struct VolumeFace {
     double speed=0, areaM2=0, wallSpeed=0; // normal speeds along +axis in m/s
@@ -61,6 +83,29 @@ struct VolumeSeed {
     virtual VolumeCell Cell(int,int,int,VolumeCell box) const { return box; }
     virtual VolumeFace Face(MacAxis,int,int,int,VolumeFace box) const { return box; }
 };
+// Jediný nepohyblivý kvádr rovnoběžný s osami. Meze jsou v počtech
+// buněk od počátku sítě. Převod z metrů může být na každé ose jiný.
+struct VolumeObstacle {
+    Point3 low, high;
+    double Solid(int i,int j,int k,int face=-1) const {
+        const double a[]={low.x,low.y,low.z}, b[]={high.x,high.y,high.z};
+        const int index[]={i,j,k};
+        double product=1.;
+        for (int d=0;d<3;++d) {
+            const double x=index[d];
+            if (face==d) {
+                if (x<a[d] || x>b[d]) return 0.;
+            } else {
+                const double left=a[d]>x ? a[d] : x;
+                const double right=b[d]<x+1 ? b[d] : x+1;
+                if (right<=left) return 0.;
+                product*=right-left;
+            }
+        }
+        return product;
+    }
+};
+
 struct VolumeRegion {
     VolumeConfig config;
     const VolumeSeed* seed=nullptr; // borrowed only for Prepare
@@ -86,6 +131,7 @@ struct VolumeSource {
 struct TransportStats {
     std::size_t sweeps=0, limited=0;
     std::size_t remaps=0;
+    double depositedNs=0; // svislá hybnost předaná dnu ve výpočetní oblasti
     double maxVolumeErrorM3=0, roundoffM3=0, maxCourant=0;
     double minAlpha=1, maxAlpha=0;
 };
@@ -104,10 +150,11 @@ struct WallReading {
     // Area-averaged gauge pressure at the last projection, integral over
     // all accepted substeps in the interval, positive peak and its time.
     double pressurePa=0, impulsePaS=0, peakPa=0, peakTime=0;
-    // Pressure-bearing fraction at the last projection, and a diagnostic
+    // Wetted fraction at the last projection, and a diagnostic
     // integral with the same interpolation but without wet-area weighting.
     double wetFraction=0, unweightedImpulsePaS=0;
     double gasImpulsePaS=0, filmImpulsePaS=0;
+    double dropImpulsePaS=0; // samostatná část celkového impulsu
 };
 struct ProjectionStats {
     static constexpr std::size_t MaxProbes=16;
@@ -115,7 +162,7 @@ struct ProjectionStats {
     std::size_t steps=0, iterations=0, components=0, closed=0;
     double minDt=0, maxDt=0;
     double residual=0, maxDivergenceDt=0, peakSpeed=0, peakTime=0;
-    std::size_t maxPockets=0;
+    std::size_t maxPockets=0; // resolved gas regions plus local sealed wall columns
     double maxAbsGasPa=0;
     // Extremes of linear extrapolation from the first two wet layers at the floor.
     bool hasFloor=false;

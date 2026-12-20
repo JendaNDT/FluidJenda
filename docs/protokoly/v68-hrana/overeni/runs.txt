@@ -1,0 +1,13 @@
+marin-24-1000.csv   SurfaceLab marin 24 1000 200 --crest
+grid=103x12x40 cells_per_m=32,24,32 crest_m=0.15625 front_m=0.84375 layers=5
+first_retry=corrected velocity step limit at 1.16
+p95_ms=1551.9184
+steps=2033 retries=16 minDt=0.000833333333333 maxDt=0.001 limited=254045393 roundoff_m3=1.15820579911e-12 worstStep_m3=1.49510033983e-14 residual=4.99996695544e-08 peak=9.16493246818 maxPockets=1 maxGasPa=1495.02615245 gas7_Pa_s=0 film7_Pa_s=126.3540211
+elapsed_s=158.0674513
+
+marin-28-1000.csv   SurfaceLab marin 28 1000 200 --crest
+grid=103x14x40 cells_per_m=32,28,32 crest_m=0.15625 front_m=0.84375 layers=5
+first_retry=corrected velocity step limit at 0.62
+p95_ms=3615.2403
+steps=2102 retries=110 minDt=0.00015625 maxDt=0.001 limited=344476863 roundoff_m3=1.26488392196e-12 worstStep_m3=1.52259157663e-14 residual=4.99990809935e-08 peak=11.6348652027 maxPockets=2 maxGasPa=4612.96928664 gas7_Pa_s=0 film7_Pa_s=176.269460534
+elapsed_s=247.079984

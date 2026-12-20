@@ -2,23 +2,47 @@
 
 ## Pohyblivá hladina v68
 
-[Kontakt a vzduch](../../docs/protokoly/Kontakt-v68.md) · [Přenos tvaru](../../docs/protokoly/Opravy-v68.md) · [Původní D04–D06](../../docs/protokoly/Povrch-v68.md) · [Scénáře](SurfaceLab.cpp) · [Interaktivní graf MARIN](../../docs/protokoly/v68-kontakt/marin.html)
+### Let vody nad překážkou
+
+[Vyhodnocení výstřiku](../../docs/protokoly/Vystrik-v68.md) · [Porovnání výšky, polohy a P7](../../docs/protokoly/v68-vystrik/let.html) · [Tabulka P5 až P8](../../docs/protokoly/v68-vystrik/let.md)
+
+Nejprve sestav obě zkušební aplikace. Test `Drag` ověří analytický útlum rychlosti podél stěn. Test `FlightReport` porovná dráhu těžiště s vrhem v tíhovém poli a vypíše také původní variantu. Dále je uveden jeden úplný běh se třemi přepínači navíc a opakování celé hlavní řady. Výsledky ukládej do nového adresáře. Archiv SPHERIC 2 v1.1 musí být uložen pod uvedeným názvem, čtení tabulek měření vyžaduje balíček Pythonu `xlrd`.
+
+```powershell
+cmake -S . -B build/v68 -DBUILD_TESTING=ON
+cmake --build build/v68 --config Release --target SurfaceLab TransportTests
+& ./build/v68/Release/TransportTests.exe Drag
+& ./build/v68/Release/TransportTests.exe FlightReport
+& ./build/v68/Release/TransportTests.exe Landing
+& ./build/v68/Release/SurfaceLab.exe marin 30 1000 200 --crest --spray --cut --deposit --plume --flight --track > build/v68/marin-30-1000.csv 2> build/v68/marin-30-1000.log
+python Tools/surface_cases.py build/v68/vystrik --exe build/v68/Release/SurfaceLab.exe --archive build/v68/spheric.zip --air-control --crest --spray --cut --deposit --plume --flight --track
+python Tests/Reference/JetComparison.py build/v68/spheric.zip docs/protokoly/v68-vystrik --html build/v68/let.html
+```
+
+- `--plume` zapíná odpor stěn a souměrnost u dolní hranice Y. `--flight` mění přenos tenkého proudu. Přepínače jsou samostatné a oba vyžadují `--spray --cut --deposit`. Výchozí režim zůstává beze změny.
+- `Landing` ověří místo a čas dopadu i předání svislé hybnosti dnu. Sloupec `rozptylSigma_m` udává směrodatnou odchylku polohy zásahu v metrech.
+- `--track` vyžaduje `--spray --cut`. Zapíše do protokolu řádky `rez,` podle záhlaví v [JetComparison.py](../../Tests/Reference/JetComparison.py). Zahrnuje výšku, rychlosti a průtoky v řezu i impulsy a smáčení čtyř míst na horní ploše. Výstup na standardním výstupu má dál 28 sloupců s volbou `--deposit`. Pro přesměrování do souborů použij PowerShell 7.4 nebo novější.
+- Úplná řada vrací nenulový kód, pokud některý požadavek neprojde. Poslední příkaz nezávisle znovu načte **uložené** řezy tří variant (původní, pouze odpor, odpor s letem), ověří časovou osu a P7 a vytvoří porovnání. Vychází i ze starších [průřezů](../../docs/protokoly/v68-prurezy/runs.txt). Pro každou další sérii jsou příkazy a skutečné rozměry v jejím souboru `runs.txt`.
+
+### Předchozí pokusy
+
+[Přesnost u hrany](../../docs/protokoly/Hrana-v68.md) · [Čas zatížení P7](../../docs/protokoly/v68-hrana/marin.html) · [Špičky a čas nárazu](../../docs/protokoly/Naraz-v68.md) · [Interaktivní graf MARIN](../../docs/protokoly/v68-celo/marin.html) · [Vzduch v mezeře u stěny](../../docs/protokoly/Mezera-v68.md) · [První model kontaktu](../../docs/protokoly/Kontakt-v68.md) · [Přenos tvaru](../../docs/protokoly/Opravy-v68.md) · [Původní D04–D06](../../docs/protokoly/Povrch-v68.md) · [Scénáře](SurfaceLab.cpp)
 
 ```powershell
 cmake -S . -B build/v68 -DBUILD_TESTING=ON
 cmake --build build/v68 --config Release --target SurfaceLab TransportTests
 ctest --test-dir build/v68 -C Release -R 'FluidJenda.Transport[.]' --output-on-failure
 & ./build/v68/Release/SurfaceLab.exe jet 40 1000 35
-python Tests/Reference/SurfaceChecks.py --synthetic docs/protokoly/v68-kontakt
+python Tests/Reference/SurfaceChecks.py --synthetic docs/protokoly/v68-celo
 ```
 
-Po názvu případu následuje počet buněk na metr, převrácená hodnota nejdelšího kroku v sekundách a počet intervalů. Standardní výstup obsahuje CSV, diagnostika jde na stderr. Při překročení limitu se interval půlí nejvýše do hloubky 12. Pro skutečné kroky viz [záznam běhů](../../docs/protokoly/v68-kontakt/runs.txt).
+Po názvu případu následuje počet buněk na metr, převrácená hodnota nejdelšího kroku v sekundách a počet intervalů. Standardní výstup obsahuje CSV, diagnostika jde na stderr. Při překročení limitu se interval půlí nejvýše do hloubky 12. Skutečné kroky uvádí [záznam běhů](../../docs/protokoly/v68-celo/runs.txt).
 
 | Případ | Interval | Veličiny |
 |---|---|---|
 | `translate`, `rotate` | 1 s | Tvar, těžiště a bilance po jedné nebo 60 periodách. `maxHalfPeriodL1` zahrnuje i mezilehlé půlperiody. |
 | `channel`, `full`, `pbf` | 10 ms | Kanál se symetrií, celá šířka na mřížce a částice. Obě měrky a objem. |
-| `marin`, `sensor`, `vent` | 10 ms | H2, H4, P1, P7. Druhá varianta ukládá deset vzorků na interval. Třetí odvětrá všechny rozlišené kapsy a ponechá model filmu. |
+| `marin`, `sensor`, `vent` | 10 ms | H2, H4, P1, P7. Druhá varianta ukládá deset vzorků na interval. Třetí vypne přetlak v kapsách i mezerách a ponechá odečet filmu. |
 | `fall` | 2 ms | Těžiště, vzduchová mezera a kontakt s tůní. |
 | `jet` | 10 ms | Svislý profil každých 50 ms, α a rychlosti v ose X a Z. |
 
@@ -26,21 +50,69 @@ Přepočet celé matice vyžaduje desítky minut na CPU. [Archiv měření SPHER
 
 ```powershell
 python -m pip install xlrd
-$data = "docs/protokoly/v68-kontakt"
+$data = "docs/protokoly/v68-celo"
+python Tests/Reference/ImpactComparison.py build/v68/spheric.zip docs/protokoly/v68-mezera $data marin-30-1000.csv marin-36-1000.csv marin-36-2000.csv marin-40-1000.csv marin-40-2000.csv
 python Tests/Reference/SurfaceChecks.py --archive build/v68/spheric.zip "$data/marin-40-1000.csv"
 python Tests/Reference/SurfaceChecks.py --impact --archive build/v68/spheric.zip "$data/marin-30-1000.csv" "$data/marin-36-1000.csv" "$data/marin-36-2000.csv" "$data/marin-40-1000.csv" "$data/marin-40-2000.csv"
-python Tools/surface_cases.py build/v68/repeat --exe build/v68/Release/SurfaceLab.exe --archive build/v68/spheric.zip
+python Tools/surface_cases.py build/v68/repeat --air-control --exe build/v68/Release/SurfaceLab.exe --archive build/v68/spheric.zip
 ```
+
+### Směrové zjemnění u pokusu MARIN
+
+Volba `--crest` u pokusů `marin`, `sensor` a `vent` zachová zadané příčné rozlišení Y (sudé číslo od 16 do 100). V rovině proudu X/Z použije nejméně 32 buněk na metr v celé doméně, aby na výšku překážky připadlo alespoň pět buněk. Bez této volby se počítá původní krychlová síť. V názvu souboru zůstává příčné rozlišení. Skutečné dělení os je v řádku `cells_per_m` v protokolu a v popisku grafu.
+
+```powershell
+& ./build/v68/Release/SurfaceLab.exe marin 20 2000 200 --crest
+python Tools/surface_cases.py build/v68/crest --air-control --crest --exe build/v68/Release/SurfaceLab.exe --archive build/v68/spheric.zip
+$data = "docs/protokoly/v68-hrana"
+python Tests/Reference/ImpactComparison.py build/v68/spheric.zip docs/protokoly/v68-celo $data marin-20-500.csv marin-20-1000.csv marin-20-2000.csv marin-30-1000.csv marin-30-2000.csv
+```
+
+[Porovnání nárazu](../../Tests/Reference/ImpactComparison.py) vypíše tlaky, příchod vody na H2, smáčení a rozklad impulsu P7 před a po 1,20 s. Porovnává celé dvě sekundy. Pokud se podle protokolu liší dělení, připouští jen rozdíl objemu odpovídající zaokrouhlení délky zásobníku. Spolu s CSV ponech soubor `runs.txt` nebo příslušný `.log`. Časy prahu, maxima a podílů impulsu mají rozlišení 10 ms. Diagnostika nemění kritéria D05.
+
+`experimentalYScale` je poměr fyzické šířky k výpočetnímu kroku. Rozsah 1 až 2 platí pro tuto laboratoř. Měřítko odlišné od 1 vyžaduje `experimentalImpact` a volnou hladinu bez zdrojů. Souřadnice Y a rychlosti ve směru Y se při vstupu do sítě dělí měřítkem. Při čtení ze sítě se jím násobí včetně objemu a hmotnosti. Tlak v Pa a čas v sekundách zůstávají stejné. Výstup laboratoře už převody zahrnuje.
+
+V [laboratoři](SurfaceLab.cpp) má každá mřížka zapnutou volbu `VolumeConfig::experimentalImpact` pro zkoušení nové projekce tlaku a přenosu hybnosti. V jádře má volba výchozí hodnotu `false` (vypnuto), protože na hrubších sítích se zhoršila shoda impulsu P7 s měřením. Pro vlastní pokus v C++ nastav `config.experimentalImpact = true;` před přípravou oblasti metodou `Prepare`. Používej stejnou volbu během celého pokusu i při jeho obnově.
+
+### Průřezy překážky a svislá hybnost kapek
+
+Pro pokus MARIN lze k `--spray` samostatně přidat `--cut` pro přesné objemy a plochy kvádru a `--deposit` pro záchyt svislé hybnosti rozptýlené vody na vodorovném dně. Přepínač `--crest` nadále určuje pouze směrové zjemnění. Bez něj se počítá na krychlích. Nové volby jsou ve výchozím stavu vypnuté. V C++ odpovídají polím `experimentalCuts` a `experimentalDeposition` ve struktuře `VolumeConfig`. Jsou určené pro volnou hladinu bez zdrojů. Při ořezu musí počáteční data dodat jak volný podíl objemu `beta`, tak plochu otevřené části každé stěny `areaM2`. Příklad je v [SurfaceLab.cpp](SurfaceLab.cpp).
+
+```powershell
+$exe = "./build/v68/Release/SurfaceLab.exe"
+& $exe marin 30 1000 200 --crest --spray --cut
+& $exe marin 30 1000 200 --crest --spray --cut --deposit
+python Tools/surface_cases.py build/v68/prurezy --air-control --crest --spray --cut --deposit --exe $exe --archive build/v68/spheric.zip
+python Tests/Reference/ImpactComparison.py build/v68/spheric.zip docs/protokoly/v68-rozstrik docs/protokoly/v68-prurezy marin-20-1000.csv marin-30-1000.csv
+```
+
+První dva příkazy porovnají dopad na stejném kvádru při kroku nejvýše 1 ms. Třetí spustí 61 běhů a vytvoří přehled. Překročení mezí přesnosti vede k návratovému kódu 1. Poslední příkaz porovná uložené běhy bez nového výpočtu. Sloupec `drop7_Pa_s` uvádí příspěvek kapek za jednotlivý výstupní interval, zahrnutý již v celkovém impulsu `i7_Pa_s`. Nepřičítat podruhé. [Výsledky, meze a další kontroly](../../docs/protokoly/Prurezy-v68.md).
+
+### Pád kapek a vzduchová mezera
+
+Volba `--spray` zapíná pokusný přenos izolovaných stop vody a odhad, jaká část proudu po pádu zůstane nad původní buňkou. V C++ nastav `config.experimentalSpray = true;` spolu s `experimentalImpact` před přípravou oblasti. Výchozí hodnota je vypnuto. [Výsledky a omezení](../../docs/protokoly/Rozstrik-v68.md) rozlišují chybu tlakového impulsu a zpoždění nárazu.
+
+```powershell
+& ./build/v68/Release/SurfaceLab.exe jet 20 1000 35 --spray
+& ./build/v68/Release/SurfaceLab.exe marin 20 1000 200 --crest --spray
+python Tools/surface_cases.py build/v68/spray --air-control --crest --spray --exe build/v68/Release/SurfaceLab.exe --archive build/v68/spheric.zip
+$data = "docs/protokoly/v68-rozstrik"
+python Tests/Reference/ImpactComparison.py build/v68/spheric.zip docs/protokoly/v68-hrana $data marin-20-500.csv marin-20-1000.csv marin-20-2000.csv marin-30-1000.csv marin-30-2000.csv
+```
+
+První příkaz ověří proud přes hranu police. Druhý počítá dvě sekundy při nejdelším kroku 1 ms. Třetí zopakuje matici 61 běhů. V ní se `--spray` používá pro `marin`, `sensor` a `vent`. Syntetické kontroly zůstávají srovnatelné s dosavadními výsledky. Proud přes polici se zapnutou volbou ověřují navíc testy `JetSpray` a `JetSprayFine`. Při překročení mezí vrací vyhodnocení matice nenulový kód i po úspěšném výpočtu. Doplňkové příkazy jsou v [protokolu kontrol](../../docs/protokoly/v68-rozstrik/overeni/runs.txt).
+
+V CSV pokusu MARIN přibudou tři pole pro sloupec se středem P7. `gap7_cells` počítá vrstvy s méně než 10 % vody od stěny po první vrstvu s alespoň 10 % vody. Hodnota −1 znamená, že taková vrstva chybí. `trace7_m` sčítá množství vody v těchto řídkých vrstvách jako výšku v metrech. `base7_alpha` je objemový podíl vody těsně nad stěnou. Smáčený podíl plochy sondy `wet7` se určuje samostatně z geometrie rozhraní. Nula v `gap7_cells` ještě nedokazuje kontakt.
 
 ### Tlak na stěně
 
-Ve `FreeSurface` určuje `VolumeConfig::airBulkPa` objemový modul vzduchu v Pa. Výchozí hodnota 141 855 Pa odpovídá linearizaci kolem jedné atmosféry. Nula vypne tlakovou vazbu rozlišených kapes. Buňky u horního okraje odvětrávají nádrž. Změny objemu plynné fáze v kapse vstupují do tlakové projekce. Přenos zatížení pod rozlišením mřížky ovlivňuje pouze odečet sondy.
+Ve `FreeSurface` určuje `VolumeConfig::airBulkPa` objemový modul vzduchu v Pa. Výchozí hodnota 141 855 Pa odpovídá linearizaci kolem jedné atmosféry. Nula vypne tlakovou vazbu vzduchu. Buňky u horního okraje odvětrávají nádrž. Do výpočtu tlaku a rychlosti vstupují společné kapsy i uzavřené mezery pod souvislou vrstvou vody. U odvětrané mezery je přenos zatížení přes film nadále aproximací při odečtu sondy.
 
-Sloupce `gas1_Pa_s`, `gas7_Pa_s` uvádějí příspěvek rozlišeného plynu, `film1_Pa_s`, `film7_Pa_s` příspěvek vrstvy pod rozlišením mřížky. Oba jsou už součástí celkového impulsu. `maxPockets` a `maxGas_Pa` jsou průběžná maxima počtu kapes a absolutní velikosti přetlaku v celé nádrži.
+Sloupce `gas1_Pa_s`, `gas7_Pa_s` uvádějí příspěvek plynu, `film1_Pa_s`, `film7_Pa_s` dodatečný příspěvek filmu po odečtení přetlaku plynu. Oba jsou už součástí celkového impulsu. `maxPockets` zahrnuje společné kapsy i jednotlivé uzavřené sloupce u stěny. Spolu s absolutní velikostí přetlaku `maxGas_Pa` jde o průběžná maxima v celé nádrži. Volba `--air-control` přidá tři srovnání s odvětráním a tři kombinace sítě a kroku. Graf porovná celkový impuls P7 se stejnou sítí a krokem při vypnutém přetlaku.
 
 V režimech `FreeSurface` a `Dynamics` přijímá `VolumeInputs::walls` až 16 sond. Například `in.walls={{1,MacAxis::Z,3,3,0}}` umístí sondu na dno pod buňkou (3, 3, 0) v oblasti 1. Volitelné posuny `u,v` vůči středu jsou v násobcích Δx v rozsahu ±0,5 podél dalších dvou os v cyklickém pořadí. Poslední parametr `intoFluid` je +1 nebo −1 podle směru od stěny. Po potvrzení kroku odpovídá index v `grid.Projection().walls` pořadí ve vstupu pro danou oblast v rámci celého seznamu. Impulsy jednotlivých potvrzených intervalů se sčítají, maxima se porovnávají.
 
-V CSV znamená číslice 1 nebo 7 příslušnou sondu. `p1_Pa` a `wet1` jsou poslední tlak a podíl plochy nesoucí tlak. `i1_Pa_s` a `peak1_Pa` zahrnují všechny přijaté podkroky od předchozího řádku. `raw1_Pa_s` vynechává vážení smáčením. `cell1_Pa` je původní bodový odečet pro kontrolu. U čidla P7 platí stejné značení. Průměrný tlak za interval je jeho impuls dělený dobou trvání.
+V CSV znamená číslice 1 nebo 7 příslušnou sondu. `p1_Pa` a `wet1` jsou poslední tlak a smáčený podíl plochy. Na suchou část může působit vzduch. `i1_Pa_s` a `peak1_Pa` zahrnují všechny přijaté podkroky od předchozího řádku. `raw1_Pa_s` vynechává vážení smáčením. `cell1_Pa` je původní bodový odečet pro kontrolu. U čidla P7 platí stejné značení. Průměrný tlak za interval je jeho impuls dělený dobou trvání.
 
 V API nastav `inputs.mode=VolumeMode::FreeSurface`. Příkaz `inputs.gates={{c.id,4,2}}` na začátku intervalu otevře spodní dvě vrstvy na rovině mezi sloupci 3 a 4 přes celou šířku, ostatní uzavře. Další interval bez příkazu zachová stav. Při chybě znovu použij poslední potvrzenou revizi. `grid.Transport()` obsahuje rozsah α, největší Courantovo číslo, změnu objemu, zaokrouhlení a počet omezení toku. `VolumeMode::Advection` slouží pouze k předepsanému periodickému pohybu bez gravitace a tlaku.
 

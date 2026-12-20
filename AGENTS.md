@@ -11,6 +11,6 @@ Komunikuj s uživatelem česky. Česky piš i dokumentaci, návody, hlášení a
 ## Kde navázat
 
 - [Nádrž v69](docs/Nadrz-v69.md) počítá prostorovou vodu na CPU. Umí obnovit jeden stav. [Údolí](docs/Udoli-3D.md) se vytváří při hře na mapě `Entry`. Zachovej obě ukázky.
-- [Plán po v69](docs/Plan-3D.md#dva-rezimy) počítá s herním a filmovým režimem jednoho jádra před větším rozšířením Údolí ve v70. Záznam celé simulace a přehrání bez nového výpočtu zatím chybí. Testy D07 a D10 zůstávají otevřené.
+- [Plán po v69](docs/Plan-3D.md#dva-rezimy) počítá s herním a filmovým režimem jednoho jádra před větším rozšířením Údolí ve v70. [Porovnání nádrže](docs/protokoly/Film-nadrze.md) pokrývá první sekundu hry na síti 7,5 cm a filmu na síti 3,75 cm. [Kontrola vlny na síti 2,5 cm a rozbor zpomalení](docs/protokoly/Vlna-nadrze.md) používají zvýšený limit průchodů jen v pokusu. Rozpočet a odezva hry i testy D07 a D10 zůstávají otevřené.
 - `Plugins/FluidJenda/Source` obsahuje jádro a propojení s Unrealem. `Source/FluidJendaLab` a `Content` patří ukázkovému projektu. Přenosné testy jsou v `Tests`. Nezaměňuj metry jádra za centimetry editoru.
 - [První spuštění](START.md) · [Testy jádra](Lab/Volume3D/README.md) · [ChatGPT a Codex](docs/asistenti/ChatGPT-Codex.md) · [Claude Code](docs/asistenti/Claude-Code.md) · [Google Antigravity](docs/asistenti/Google-Antigravity.md)

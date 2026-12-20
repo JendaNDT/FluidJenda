@@ -2,7 +2,7 @@
 
 Začni [společnými pravidly](../../AGENTS.md). Komunikuj s uživatelem česky. Česky piš i dokumentaci, návody, hlášení a všechny uživatelské výstupy. Vlastní rozhraní pluginu musí být české i v anglickém editoru. Zachovej ustálené odborné názvy, fyzikální symboly a jednotky. Přesné názvy souborů, příkazy, klíče, API a položky cizích rozhraní neměň. Při prvním použití stručně vysvětli jejich význam česky.
 
-Přečti [stav nádrže a testů obnovy](../Nadrz-v69.md), [návod k Údolí](../Udoli-3D.md) a [další krok po v69](../Plan-3D.md#dva-rezimy). Obnova jednoho stavu je dostupná. Herní a filmový režim se záznamem celého průběhu se teprve plánují.
+Přečti [stav nádrže a testů obnovy](../Nadrz-v69.md), [návod k Údolí](../Udoli-3D.md) a [další krok po v69](../Plan-3D.md#dva-rezimy). Nádrž umí obnovit jeden stav i přehrát záznam bez přepočtu. [Porovnání hry a filmu](../protokoly/Film-nadrze.md) zahrnuje první sekundu na sítích 7,5 a 3,75 cm.
 
 ## ChatGPT v prohlížeči
 
